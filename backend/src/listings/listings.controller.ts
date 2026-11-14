@@ -238,12 +238,14 @@ export class ListingsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Add image to listing (authenticated)' })
   async addImage(
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() body: { imageUrl?: string; thumbnailUrl?: string; imageBase64?: string },
+    @Request() req: any,
   ) {
     if (body.imageBase64) {
       const image = await this.listingsService.addImageWithCompression(
-        parseInt(id),
+        id,
+        req.user.id,
         body.imageBase64,
       );
       return {
@@ -254,7 +256,8 @@ export class ListingsController {
     }
 
     const image = await this.listingsService.addImage(
-      parseInt(id),
+      id,
+      req.user.id,
       body.imageUrl,
       body.thumbnailUrl,
     );
