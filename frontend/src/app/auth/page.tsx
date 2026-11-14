@@ -33,7 +33,7 @@ export default function AuthPage() {
       });
       if (res.ok) {
         const data = await res.json();
-        localStorage.setItem('auth_token', data.data.access_token);
+        localStorage.setItem('auth_token', data.token);
         window.location.href = '/seller/dashboard';
       } else {
         const body = await res.json().catch(() => null);
@@ -82,12 +82,12 @@ export default function AuthPage() {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, otp }),
+        body: JSON.stringify({ phone, code: otp }),
       });
       if (res.ok) {
         const data = await res.json();
         if (typeof window !== 'undefined') {
-          localStorage.setItem('auth_token', data.data.access_token);
+          localStorage.setItem('auth_token', data.token);
         }
         window.location.href = '/seller/dashboard';
       } else {

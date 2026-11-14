@@ -66,7 +66,7 @@ export async function login(phone: string) {
 export async function verifyOTP(phone: string, otp: string) {
   return apiCall('/auth/verify-otp', {
     method: 'POST',
-    body: JSON.stringify({ phone, otp }),
+    body: JSON.stringify({ phone, code: otp }),
   });
 }
 
