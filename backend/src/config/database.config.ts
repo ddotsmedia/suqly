@@ -1,4 +1,5 @@
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { SafeTypeOrmLogger } from './safe-typeorm.logger';
 import { User } from '../users/user.entity';
 import { Listing } from '../listings/listing.entity';
 import { ListingImage } from '../listings/listing-image.entity';
@@ -37,8 +38,12 @@ export const databaseConfig: TypeOrmModuleOptions = {
   ],
   migrations: ['src/database/migrations/*.ts'],
   migrationsRun: process.env.DB_RUN_MIGRATIONS === 'true',
+  // Still load-bearing: production has no migration runner yet, so the schema is built by sync.
+  // Turning this off is tracked separately (audit T2) and needs a schema baseline and backup first.
   synchronize: true,
-  logging: true,
+  // Errors, slow queries, schema and migration messages only; parameters are never logged (audit T3).
+  logging: ['error', 'warn', 'schema', 'migration'],
+  logger: new SafeTypeOrmLogger(),
   maxQueryExecutionTime: 5000,
   ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
   retryAttempts: 0,
