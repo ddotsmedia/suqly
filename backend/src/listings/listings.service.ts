@@ -314,12 +314,41 @@ export class ListingsService {
     return this.listingsRepository.save(listing);
   }
 
+  // Images may only be attached by the listing's owner. userId is never part of a listing update,
+  // so ownership cannot change between this check and the insert.
+  private async assertListingOwner(listingId: number, userId: number): Promise<Listing> {
+    const listing = await this.findById(listingId);
+    if (!userId || listing.userId !== userId) {
+      throw new ForbiddenException('Cannot add images to another user\'s listing');
+    }
+    return listing;
+  }
+
+  private static assertImageUrl(value: unknown, field: string, required: boolean): void {
+    if (value === undefined || value === null || value === '') {
+      if (required) throw new BadRequestException(`${field} is required`);
+      return;
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(String(value));
+    } catch {
+      throw new BadRequestException(`${field} must be a valid URL`);
+    }
+    if (String(value).length > 2048 || !['http:', 'https:'].includes(parsed.protocol)) {
+      throw new BadRequestException(`${field} must be an http(s) URL`);
+    }
+  }
+
   async addImage(
     listingId: number,
+    userId: number,
     imageUrl: string,
     thumbnailUrl: string,
   ): Promise<ListingImage> {
-    const listing = await this.findById(listingId);
+    ListingsService.assertImageUrl(imageUrl, 'imageUrl', true);
+    ListingsService.assertImageUrl(thumbnailUrl, 'thumbnailUrl', false);
+    await this.assertListingOwner(listingId, userId);
 
     const image = this.imagesRepository.create({
       listingId,
@@ -332,9 +361,10 @@ export class ListingsService {
 
   async addImageWithCompression(
     listingId: number,
+    userId: number,
     imageBase64: string,
   ): Promise<ListingImage> {
-    const listing = await this.findById(listingId);
+    await this.assertListingOwner(listingId, userId);
 
     const buffer = Buffer.from(imageBase64, 'base64');
     const { thumbnail, full } = await this.imageCompressionService.compressImage(buffer);
