@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import MakeOffer from '@/components/MakeOffer';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ReviewForm } from '@/components/ReviewForm';
@@ -96,6 +97,7 @@ export default function ListingDetailContent() {
   const isOwner = viewerId !== null && viewerId === listing.userId;
   const sold = listing.status === 'sold';
   const chatHref = `/messages/${listing.userId}?listing=${listing.id}`;
+  const canOffer = !isOwner && !sold && Number(listing.price) > 0;
   const priceText =
     listing.price === null || listing.price === undefined
       ? 'Price on request'
@@ -151,6 +153,7 @@ export default function ListingDetailContent() {
           </dl>
 
           <div className="mt-5 hidden md:block">{contactAction}</div>
+          {canOffer && <MakeOffer chatHref={chatHref} price={listing.price} />}
 
           {listing.userId && (
             <AppealForm listingId={listing.id} ownerId={listing.userId} />

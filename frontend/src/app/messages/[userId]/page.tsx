@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { connectMessagesSocket, currentUserId } from '@/lib/messagesSocket';
 import { findRiskyPhrases } from '@/lib/scamWarnings';
+import { formatAed, offerMessage, parseOffer } from '@/lib/offers';
 
 const QUICK_REPLIES = [
   'Is this still available?',
@@ -41,16 +42,27 @@ export default function ConversationPage() {
   const [linkListingId, setLinkListingId] = useState<number | undefined>();
   const [about, setAbout] = useState<{ id: number; title: string; price: number | null } | null>(null);
   const [selfChat, setSelfChat] = useState(false);
+  // Set when opened from "Make an offer"; the offer message is prefilled, never sent automatically.
+  const [linkOffer, setLinkOffer] = useState<number | undefined>();
 
   // Replies go on the listing of the latest message in this thread, else the listing the chat was opened from.
   const listingId = [...messages].reverse().find((m) => m.listingId)?.listingId ?? linkListingId;
 
   useEffect(() => {
-    const fromLink = Number(new URLSearchParams(window.location.search).get('listing'));
+    const params = new URLSearchParams(window.location.search);
+    const fromLink = Number(params.get('listing'));
+    const offer = Number(params.get('offer'));
     if (Number.isInteger(fromLink) && fromLink > 0) {
       setLinkListingId(fromLink);
+      if (Number.isFinite(offer) && offer > 0) setLinkOffer(Math.round(offer));
       apiCall(`/listings/${fromLink}`)
-        .then((res) => res?.data && setAbout({ id: res.data.id, title: res.data.title, price: res.data.price }))
+        .then((res) => {
+          if (!res?.data) return;
+          setAbout({ id: res.data.id, title: res.data.title, price: res.data.price });
+          if (Number.isFinite(offer) && offer > 0) {
+            setDraft((d) => d || offerMessage(Math.round(offer), res.data.title));
+          }
+        })
         .catch(() => {});
     }
   }, []);
@@ -136,7 +148,7 @@ export default function ConversationPage() {
         {!signedIn && (
           <p className="text-gray-700">
             <Link
-              href={`/auth?next=${encodeURIComponent(`/messages/${partnerId}${linkListingId ? `?listing=${linkListingId}` : ''}`)}`}
+              href={`/auth?next=${encodeURIComponent(`/messages/${partnerId}${linkListingId ? `?listing=${linkListingId}${linkOffer ? `&offer=${linkOffer}` : ''}` : ''}`)}`}
               className="text-blue-600 font-semibold"
             >
               Sign in
@@ -151,6 +163,7 @@ export default function ConversationPage() {
         <ul className="space-y-3 mb-6">
           {messages.map((m, i) => {
             const mine = me !== null && m.senderId === me;
+            const offer = parseOffer(m.content);
             return (
               <li
                 key={m.id === -1 ? `pending-${i}` : m.id}
@@ -160,6 +173,11 @@ export default function ConversationPage() {
                   <span>{mine ? 'You' : m.sender?.displayName || `User #${m.senderId}`}</span>
                   <span>{new Date(m.createdAt).toLocaleString()}</span>
                 </div>
+                {offer !== null && (
+                  <p className="mb-2 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-400 to-orange-400 px-3 py-1 text-sm font-bold text-gray-900">
+                    {mine ? 'Your offer' : 'Offer'} · AED {formatAed(offer)}
+                  </p>
+                )}
                 <p className="text-gray-800 whitespace-pre-wrap">{m.content}</p>
                 {!mine && findRiskyPhrases(m.content).length > 0 && (
                   <p className="mt-2 text-xs text-amber-800">
@@ -180,7 +198,13 @@ export default function ConversationPage() {
         {signedIn && !selfChat && !loading && listingId && (
           <>
           <div className="mb-3 flex flex-wrap gap-2" aria-label="Quick replies">
-            {QUICK_REPLIES.map((text) => (
+            {(() => {
+              const last = messages[messages.length - 1];
+              const offered = last && last.senderId === partnerId ? parseOffer(last.content) : null;
+              return offered === null
+                ? QUICK_REPLIES
+                : [`Yes, AED ${formatAed(offered)} works for me. When can you collect?`, 'Sorry, the price is firm.', ...QUICK_REPLIES.slice(0, 1)];
+            })().map((text) => (
               <button
                 key={text}
                 type="button"
