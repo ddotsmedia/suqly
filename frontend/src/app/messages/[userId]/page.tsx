@@ -37,13 +37,32 @@ export default function ConversationPage() {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const socketRef = useRef<Socket | null>(null);
+  // Set when the chat was opened from a listing ("Chat with seller"), so a first message can be sent.
+  const [linkListingId, setLinkListingId] = useState<number | undefined>();
+  const [about, setAbout] = useState<{ id: number; title: string; price: number | null } | null>(null);
+  const [selfChat, setSelfChat] = useState(false);
 
-  // Replies go on the listing of the latest message in this thread.
-  const listingId = [...messages].reverse().find((m) => m.listingId)?.listingId;
+  // Replies go on the listing of the latest message in this thread, else the listing the chat was opened from.
+  const listingId = [...messages].reverse().find((m) => m.listingId)?.listingId ?? linkListingId;
+
+  useEffect(() => {
+    const fromLink = Number(new URLSearchParams(window.location.search).get('listing'));
+    if (Number.isInteger(fromLink) && fromLink > 0) {
+      setLinkListingId(fromLink);
+      apiCall(`/listings/${fromLink}`)
+        .then((res) => res?.data && setAbout({ id: res.data.id, title: res.data.title, price: res.data.price }))
+        .catch(() => {});
+    }
+  }, []);
 
   useEffect(() => {
     if (!localStorage.getItem('auth_token')) {
       setSignedIn(false);
+      setLoading(false);
+      return;
+    }
+    if (currentUserId() === partnerId) {
+      setSelfChat(true);
       setLoading(false);
       return;
     }
@@ -99,11 +118,33 @@ export default function ConversationPage() {
         <Link href="/messages" className="text-blue-600 text-sm font-semibold">← All messages</Link>
         <h1 className="text-3xl font-bold text-gray-900 mt-2 mb-6">Conversation</h1>
 
+        {about && (
+          <Link
+            href={`/listings/${about.id}`}
+            className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white p-4 hover:border-blue-300"
+          >
+            <span>
+              <span className="block text-xs text-gray-500">About this listing</span>
+              <span className="font-semibold text-gray-900">{about.title}</span>
+            </span>
+            <span className="shrink-0 font-bold text-gray-900">
+              {about.price === null || about.price === undefined ? 'Price on request' : `AED ${Number(about.price).toLocaleString('en-US')}`}
+            </span>
+          </Link>
+        )}
+
         {!signedIn && (
           <p className="text-gray-700">
-            <Link href="/auth" className="text-blue-600 font-semibold">Sign in</Link> to view this conversation.
+            <Link
+              href={`/auth?next=${encodeURIComponent(`/messages/${partnerId}${linkListingId ? `?listing=${linkListingId}` : ''}`)}`}
+              className="text-blue-600 font-semibold"
+            >
+              Sign in
+            </Link>{' '}
+            to message this seller.
           </p>
         )}
+        {selfChat && <p className="text-gray-700">This is your own listing, so there is no one to message here.</p>}
         {signedIn && loading && <p className="text-gray-600">Loading…</p>}
         {error && <p className="text-red-600 mb-4">{error}</p>}
 
@@ -130,11 +171,13 @@ export default function ConversationPage() {
           })}
         </ul>
 
-        {signedIn && !loading && messages.length === 0 && (
-          <p className="text-gray-600 mb-6">No messages yet. Start the conversation from a listing.</p>
+        {signedIn && !selfChat && !loading && messages.length === 0 && (
+          <p className="text-gray-600 mb-6">
+            {listingId ? 'Say hello and ask the seller about the item.' : 'No messages yet. Open a listing and choose "Chat with seller" to start.'}
+          </p>
         )}
 
-        {signedIn && !loading && listingId && (
+        {signedIn && !selfChat && !loading && listingId && (
           <>
           <div className="mb-3 flex flex-wrap gap-2" aria-label="Quick replies">
             {QUICK_REPLIES.map((text) => (

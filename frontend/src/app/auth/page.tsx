@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Button, Input, Alert, Card } from '@/components';
+import { safeNextPath } from '@/lib/safe-next';
 
 // Shows the API's own message (e.g. "Please wait a minute…", "Too many wrong codes…") when it sends one.
 async function apiErrorMessage(res: Response, fallback: string): Promise<string> {
@@ -46,7 +47,7 @@ export default function AuthPage() {
       if (res.ok) {
         const data = await res.json();
         localStorage.setItem('auth_token', data.token);
-        window.location.href = '/seller/dashboard';
+        window.location.href = safeNextPath(new URLSearchParams(window.location.search).get('next'));
       } else {
         const body = await res.json().catch(() => null);
         const message = body?.error ?? body?.message;
@@ -101,7 +102,7 @@ export default function AuthPage() {
         if (typeof window !== 'undefined') {
           localStorage.setItem('auth_token', data.token);
         }
-        window.location.href = '/seller/dashboard';
+        window.location.href = safeNextPath(new URLSearchParams(window.location.search).get('next'));
       } else {
         setError(await apiErrorMessage(res, 'Invalid OTP'));
       }

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { absoluteUrl, API_URL, findCategory, findEmirate, primaryImage } from '@/lib/site';
 import { breadcrumbJsonLd, keywordsFor } from '@/lib/seo';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import ListingDetailContent from './client';
 
 async function loadListing(id: string) {
@@ -93,7 +95,8 @@ export default async function ListingDetailPage({
     : null;
 
   return (
-    <>
+    <main className="min-h-screen bg-white pb-20 md:pb-0">
+      <Header />
       {productJsonLd && (
         <script
           type="application/ld+json"
@@ -107,6 +110,7 @@ export default async function ListingDetailPage({
         />
       )}
       <ListingDetailContent />
-    </>
+      <Footer />
+    </main>
   );
 }

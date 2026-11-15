@@ -13,12 +13,9 @@ import { AppealForm } from '@/components/AppealForm';
 import PriceHistory from '@/components/PriceHistory';
 import SimilarListings from '@/components/SimilarListings';
 
-const CONDITION_LABELS: Record<string, string> = {
-  new: 'New',
-  'like-new': 'Like new',
-  used: 'Used',
-  'for-parts': 'For parts',
-};
+import ListingGallery from '@/components/ListingGallery';
+import { CONDITION_LABELS, findCategory, findEmirate, timeAgo } from '@/lib/site';
+import { currentUserId } from '@/lib/messagesSocket';
 
 export default function ListingDetailContent() {
   const params = useParams();
@@ -28,6 +25,11 @@ export default function ListingDetailContent() {
   const [reviewsKey, setReviewsKey] = useState(0);
   const [shareUrl, setShareUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  const [viewerId, setViewerId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setViewerId(currentUserId());
+  }, []);
 
   useEffect(() => {
     setShareUrl(window.location.href);
@@ -88,57 +90,105 @@ export default function ListingDetailContent() {
     fetchListing();
   }, [id]);
 
-  if (loading) return <div className="container py-8">Loading...</div>;
-  if (!listing) return <div className="container py-8">Listing not found</div>;
+  if (loading) return <div className="max-w-7xl mx-auto px-4 py-8">Loading...</div>;
+  if (!listing) return <div className="max-w-7xl mx-auto px-4 py-8">Listing not found</div>;
+
+  const isOwner = viewerId !== null && viewerId === listing.userId;
+  const sold = listing.status === 'sold';
+  const chatHref = `/messages/${listing.userId}?listing=${listing.id}`;
+  const priceText =
+    listing.price === null || listing.price === undefined
+      ? 'Price on request'
+      : `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}`;
+  const emirateName = findEmirate(listing.emirate)?.name ?? listing.emirate;
+  const memberSince = listing.user?.createdAt
+    ? new Date(listing.user.createdAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+    : null;
+
+  const contactAction = isOwner ? (
+    <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
+      Edit your listing
+    </Link>
+  ) : sold ? (
+    <p className="rounded-xl bg-gray-100 px-5 py-3 text-center font-semibold text-gray-600">This item has been sold</p>
+  ) : (
+    <Link href={chatHref} className="block w-full rounded-xl bg-blue-600 px-5 py-3 text-center font-semibold text-white hover:bg-blue-700">
+      Chat with seller
+    </Link>
+  );
 
   return (
-    <div className="container py-8">
-      <div className="grid md:grid-cols-2 gap-8">
-        {/* Images */}
-        <div>
-          {listing.images?.[0] && (
-            <img
-              src={listing.images[0].imageUrl}
-              alt={listing.title}
-              fetchPriority="high"
-              decoding="async"
-              className="w-full h-96 object-cover rounded-lg"
-            />
-          )}
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="grid md:grid-cols-5 gap-8">
+        {/* Photos */}
+        <div className="md:col-span-3">
+          <ListingGallery images={listing.images ?? []} title={listing.title} />
         </div>
 
         {/* Details */}
-        <div>
-          {listing.status === 'sold' && (
+        <div className="md:col-span-2 md:row-span-2">
+          {sold && (
             <p role="status" className="mb-3 inline-block rounded-full bg-gray-900 px-3 py-1 text-sm font-semibold text-white">
               Sold
             </p>
           )}
-          <h1 className="text-3xl font-bold mb-2">{listing.title}</h1>
+          <p className="text-3xl font-bold text-gray-900">{priceText}</p>
+          <h1 className="mt-1 text-2xl font-semibold text-gray-900">{listing.title}</h1>
+          <p className="mt-2 text-sm text-gray-600">
+            {[listing.community, emirateName].filter(Boolean).join(', ')}
+            {(listing.publishedAt || listing.createdAt) && <> · Posted {timeAgo(listing.publishedAt ?? listing.createdAt)}</>}
+          </p>
+
+          <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
+            <div className="rounded-lg bg-gray-50 p-3">
+              <dt className="text-gray-500">Condition</dt>
+              <dd className="font-semibold text-gray-900">{CONDITION_LABELS[listing.condition] || 'Not specified'}</dd>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-3">
+              <dt className="text-gray-500">Category</dt>
+              <dd className="font-semibold text-gray-900">{findCategory(listing.category)?.name ?? listing.category}</dd>
+            </div>
+          </dl>
+
+          <div className="mt-5 hidden md:block">{contactAction}</div>
 
           {listing.userId && (
             <AppealForm listingId={listing.id} ownerId={listing.userId} />
           )}
 
-          {/* Seller info with rating */}
-          <div className="mb-4 p-4 bg-gray-50 rounded-lg">
-            <p className="text-sm text-gray-600 mb-2">Seller</p>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <p className="font-semibold">{listing.user?.displayName}</p>
+          {/* Seller */}
+          <section className="mt-6 rounded-xl border border-gray-200 p-4" aria-labelledby="seller-heading">
+            <h2 id="seller-heading" className="text-sm text-gray-500 mb-1">Seller</h2>
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-gray-900">{listing.user?.displayName || 'Suqly seller'}</p>
               <SellerRatingBadge sellerId={listing.userId} />
             </div>
-            {listing.user?.phoneVerified && <PhoneVerifiedBadge />}
+            {memberSince && <p className="text-sm text-gray-600">Member since {memberSince}</p>}
             <div className="mt-2">
               <SellerResponseBadge sellerId={listing.userId} />
             </div>
-          </div>
+            {listing.user?.phoneVerified ? (
+              <div className="mt-3">
+                <PhoneVerifiedBadge />
+                <p className="mt-1 text-xs text-gray-500">
+                  This seller confirmed a phone number by SMS code. It does not confirm their identity or the item.
+                </p>
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-gray-500">This seller has not verified a phone number yet.</p>
+            )}
+            <Link href={`/sellers/${listing.userId}`} className="mt-3 inline-block text-sm font-semibold text-blue-700 hover:underline">
+              View seller profile and other listings
+            </Link>
+          </section>
 
-          <div className="text-2xl font-bold text-green-600 mb-4">
-            AED {listing.price}
-          </div>
+          <p className="mt-4 rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+            Stay safe: meet in a public place, check the item before paying, and never pay a deposit to someone you have not met.{' '}
+            <Link href="/safety" className="font-semibold underline">Safety tips</Link>
+          </p>
 
           {shareUrl && (
-            <div className="flex flex-wrap gap-3 mb-6">
+            <div className="flex flex-wrap gap-3 mt-6 mb-6">
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(`${listing.title} - AED ${listing.price} ${shareUrl}`)}`}
                 target="_blank"
@@ -169,22 +219,20 @@ export default function ListingDetailContent() {
             </div>
           )}
 
-          <div className="space-y-2 mb-6">
-            <p><strong>Category:</strong> {listing.category}</p>
-            <p><strong>Emirate:</strong> {listing.emirate}</p>
-            <p><strong>Condition:</strong> {CONDITION_LABELS[listing.condition] || 'Not specified'}</p>
-            <p><strong>Posted:</strong> {new Date(listing.createdAt).toLocaleDateString()}</p>
-            {listing.refreshCount > 0 && (
-              <p><strong>Bumped:</strong> {listing.refreshCount} {listing.refreshCount === 1 ? 'time' : 'times'}</p>
-            )}
-          </div>
-
-          <div className="mb-6">
-            <h3 className="font-semibold mb-2">Description</h3>
-            <p className="text-gray-700">{listing.description}</p>
-          </div>
-
           <PriceHistory listingId={listing.id} />
+        </div>
+
+        <div className="md:col-span-3">
+          <h2 className="text-xl font-semibold mb-3">Description</h2>
+          <p className="text-gray-700 whitespace-pre-line">{listing.description || 'No description provided.'}</p>
+        </div>
+      </div>
+
+      {/* Sticky contact bar on phones */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 backdrop-blur px-4 py-3 md:hidden">
+        <div className="flex items-center gap-3">
+          <p className="min-w-0 flex-1 truncate font-bold text-gray-900">{priceText}</p>
+          <div className="w-1/2">{contactAction}</div>
         </div>
       </div>
 
