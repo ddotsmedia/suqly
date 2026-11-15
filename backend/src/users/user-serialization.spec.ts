@@ -59,7 +59,7 @@ describe('User serialization (private fields never leak)', () => {
   afterAll(() => app.close());
 
   it('strips private seller fields from listing lists', async () => {
-    const body = await (await fetch(`${base}/listings`)).json();
+    const body: any = await (await fetch(`${base}/listings`)).json();
     const user = body.data[0].user;
     for (const key of PRIVATE) expect(user).not.toHaveProperty(key);
     expect(user).toMatchObject({ id: 7, displayName: 'Seller Seven', phoneVerified: true });
@@ -68,13 +68,13 @@ describe('User serialization (private fields never leak)', () => {
   });
 
   it('strips private seller fields from a single listing', async () => {
-    const body = await (await fetch(`${base}/listing`)).json();
+    const body: any = await (await fetch(`${base}/listing`)).json();
     for (const key of PRIVATE) expect(body.data.user).not.toHaveProperty(key);
     expect(body.data.user.createdAt).toBe('2026-01-01T00:00:00.000Z');
   });
 
   it("keeps the signed-in user's own email and phone on /users/me-style responses", async () => {
-    const body = await (await fetch(`${base}/me`)).json();
+    const body: any = await (await fetch(`${base}/me`)).json();
     expect(body.data).toMatchObject({ email: 'seller7@example.com', phone: '+971500000007' });
   });
 });
