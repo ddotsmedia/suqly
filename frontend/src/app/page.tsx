@@ -1,6 +1,8 @@
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
-import HomePhotoStrip from '@/components/HomePhotoStrip';
+import HomeFreshListings from '@/components/HomeFreshListings';
+import HomeHowItWorks from '@/components/HomeHowItWorks';
+import HomeSellCta from '@/components/HomeSellCta';
 import FeaturedListings from '@/components/FeaturedListings';
 import CategoriesGrid from '@/components/CategoriesGrid';
 import EmiratesGrid from '@/components/EmiratesGrid';
@@ -31,13 +33,15 @@ export default function Home() {
     <main className="min-h-screen bg-white">
       <Header />
       <Hero />
-      <HomePhotoStrip />
-      <HomeTools />
       <CategoriesGrid />
+      <HomeFreshListings />
+      <FeaturedListings />
+      <HomeHowItWorks />
+      <EmiratesGrid />
       <HomeBrowseByType />
       <HomeRecentlyViewed />
-      <EmiratesGrid />
-      <FeaturedListings />
+      <HomeTools />
+      <HomeSellCta />
       <Footer />
     </main>
   );

@@ -1,48 +1,54 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { CirclePlus, Menu, Search, UserRound, X } from 'lucide-react';
 import { CATEGORIES, EMIRATES } from '@/lib/site';
 
+function SearchForm({ id, className = '' }: { id: string; className?: string }) {
+  return (
+    <form action="/listings" method="get" role="search" className={`relative ${className}`}>
+      <label htmlFor={id} className="sr-only">Search listings</label>
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+      <input
+        id={id}
+        name="q"
+        type="search"
+        maxLength={100}
+        placeholder="Search listings…"
+        className="w-full rounded-lg border-2 border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+      />
+    </form>
+  );
+}
+
 export default function Header() {
-  const [searchFocus, setSearchFocus] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    try {
+      setSignedIn(Boolean(localStorage.getItem('auth_token')));
+    } catch {
+      setSignedIn(false);
+    }
+  }, []);
+
+  const navLink = 'text-gray-700 hover:text-blue-600 font-medium transition';
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-soft">
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-200 shadow-soft">
       <div className="max-w-7xl mx-auto px-4 py-3">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 lg:gap-6">
           <Link href="/" className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
             Suqly
           </Link>
 
-          <form
-            action="/listings"
-            method="get"
-            role="search"
-            className={`flex-1 max-w-xs relative transition-all duration-200 ${searchFocus ? 'max-w-md' : ''}`}
-          >
-            <label htmlFor="header-search" className="sr-only">Search listings</label>
-            <input
-              id="header-search"
-              name="q"
-              type="search"
-              placeholder="Search listings, sellers..."
-              onFocus={() => setSearchFocus(true)}
-              onBlur={() => setSearchFocus(false)}
-              className="w-full px-4 py-2.5 rounded-lg border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm transition-all"
-            />
-            {searchFocus && (
-              <div className="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-card mt-1 p-3">
-                <p className="text-sm text-gray-600">Popular searches</p>
-              </div>
-            )}
-          </form>
+          <SearchForm id="header-search" className="hidden md:block flex-1 max-w-sm" />
 
-          <nav className="hidden lg:flex gap-8 items-center">
+          <nav className="hidden lg:flex gap-7 items-center" aria-label="Main">
             <div className="relative group">
-              <Link href="/categories" className="text-gray-700 hover:text-blue-600 font-medium transition">
-                Categories
-              </Link>
+              <Link href="/categories" className={navLink}>Categories</Link>
               <div className="absolute left-0 top-full pt-3 hidden group-hover:block group-focus-within:block">
                 <ul className="bg-white border border-gray-200 rounded-lg shadow-card py-2 w-56">
                   {CATEGORIES.map((c) => (
@@ -56,9 +62,7 @@ export default function Header() {
               </div>
             </div>
             <div className="relative group">
-              <Link href="/emirates" className="text-gray-700 hover:text-blue-600 font-medium transition">
-                Emirates
-              </Link>
+              <Link href="/emirates" className={navLink}>Emirates</Link>
               <div className="absolute left-0 top-full pt-3 hidden group-hover:block group-focus-within:block">
                 <ul className="bg-white border border-gray-200 rounded-lg shadow-card py-2 w-56">
                   {EMIRATES.map((e) => (
@@ -71,32 +75,75 @@ export default function Header() {
                 </ul>
               </div>
             </div>
-            <Link href="/listings" className="text-gray-700 hover:text-blue-600 font-medium transition">
-              Browse
-            </Link>
-            <Link href="/auth" className="text-gray-700 hover:text-blue-600 font-medium transition">
-              Sell
-            </Link>
-            <Link href="/messages" className="text-gray-700 hover:text-blue-600 font-medium transition">
-              Messages
-            </Link>
+            <Link href="/listings" className={navLink}>Browse</Link>
+            <Link href="/messages" className={navLink}>Messages</Link>
           </nav>
 
-          <div className="flex gap-3">
+          <div className="ml-auto flex items-center gap-2">
             <Link
-              href="/auth"
-              className="px-4 py-2.5 text-blue-600 border-2 border-blue-600 rounded-lg hover:bg-blue-50 font-semibold text-sm transition-all"
+              href="/sell"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-300"
             >
-              Login
+              <CirclePlus className="h-4 w-4" aria-hidden="true" /> Post an ad
             </Link>
-            <Link
-              href="/auth"
-              className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:shadow-md font-semibold text-sm transition-all"
+            {signedIn ? (
+              <Link
+                href="/seller/dashboard"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border-2 border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50"
+              >
+                <UserRound className="h-4 w-4" aria-hidden="true" /> My account
+              </Link>
+            ) : (
+              <Link
+                href="/auth"
+                className="hidden sm:inline-block rounded-lg border-2 border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50"
+              >
+                Sign in
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-700"
             >
-              Sign Up
-            </Link>
+              {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+            </button>
           </div>
         </div>
+
+        {menuOpen && (
+          <div id="mobile-menu" className="lg:hidden mt-3 border-t border-gray-100 pt-3 pb-2 space-y-3">
+            <SearchForm id="mobile-search" className="md:hidden" />
+            <nav className="grid grid-cols-2 gap-2" aria-label="Mobile">
+              {[
+                ['/listings', 'Browse'],
+                ['/categories', 'Categories'],
+                ['/emirates', 'Emirates'],
+                ['/messages', 'Messages'],
+                ['/wishlist', 'Saved items'],
+                ['/help', 'Help'],
+              ].map(([href, label]) => (
+                <Link key={href} href={href} className="rounded-lg bg-gray-50 px-3 py-3 font-medium text-gray-800 hover:bg-blue-50">
+                  {label}
+                </Link>
+              ))}
+            </nav>
+            <div className="grid grid-cols-2 gap-2 sm:hidden">
+              <Link href="/sell" className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3 py-3 font-bold text-gray-900">
+                <CirclePlus className="h-4 w-4" aria-hidden="true" /> Post an ad
+              </Link>
+              <Link
+                href={signedIn ? '/seller/dashboard' : '/auth'}
+                className="inline-flex items-center justify-center rounded-lg border-2 border-blue-600 px-3 py-3 font-semibold text-blue-600"
+              >
+                {signedIn ? 'My account' : 'Sign in'}
+              </Link>
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );

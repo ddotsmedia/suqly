@@ -4,8 +4,8 @@ import { subcategoriesFor } from '@/lib/subcategories';
 
 export default function HomeBrowseByType() {
   return (
-    <section className="py-16 px-4 bg-white">
-      <div className="max-w-6xl mx-auto">
+    <section className="py-14 px-4 bg-white">
+      <div className="max-w-7xl mx-auto">
         <h2 className="text-3xl font-bold text-gray-900 mb-2">Browse by type</h2>
         <p className="text-gray-600 mb-8">Jump straight to what you are looking for</p>
         <div className="space-y-6">
