@@ -187,9 +187,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Security check
-        run: npm audit --audit-level=moderate || true
-        continue-on-error: true
+      # Blocking: a critical advisory in production dependencies stops the deploy.
+      # Raise to --audit-level=high once the NestJS 11 upgrade clears the remaining highs.
+      - name: Security check (blocks on critical)
+        run: npm audit --omit=dev --audit-level=critical
+
+      # Report only: full list including dev dependencies and lower severities.
+      - name: Security report (all severities)
+        if: always()
+        run: npm audit || true
 
   # Production deploy: auto-deploys on push to main after build succeeds.
   # Also supports manual deploy via workflow_dispatch with confirmation.
