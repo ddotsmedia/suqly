@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, MapPin } from 'lucide-react';
 import { EMIRATES } from '@/lib/site';
 
-const GRADIENTS = [
+export const GRADIENTS = [
   'from-sky-500 to-blue-700',
   'from-amber-500 to-orange-700',
   'from-emerald-500 to-teal-700',
@@ -12,6 +12,12 @@ const GRADIENTS = [
   'from-lime-500 to-green-700',
   'from-fuchsia-500 to-purple-700',
 ];
+
+// Stable gradient per emirate, matching the homepage tiles.
+export function emirateGradient(slug: string): string {
+  const i = EMIRATES.findIndex((e) => e.slug === slug);
+  return GRADIENTS[(i < 0 ? 0 : i) % GRADIENTS.length];
+}
 
 export default function EmiratesGrid() {
   return (

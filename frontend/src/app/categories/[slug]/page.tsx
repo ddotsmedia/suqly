@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import BrowseHero from '@/components/BrowseHero';
+import { EmirateTiles } from '@/components/BrowseLinks';
+import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
@@ -52,7 +55,7 @@ export default async function CategoryPage({
   });
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-gray-50">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -67,46 +70,60 @@ export default async function CategoryPage({
       />
       <Header />
 
-      <section className="bg-gradient-to-r from-blue-600 to-blue-700 text-white py-12 px-4">
-        <div className="max-w-6xl mx-auto">
-          <h1 className="text-4xl font-bold mb-2">{category.name} in the UAE</h1>
-          <p className="text-blue-100">{category.description}</p>
-        </div>
-      </section>
+      <BrowseHero
+        crumbs={[{ name: 'Home', href: '/' }, { name: 'Categories', href: '/categories' }, { name: category.name }]}
+        title={`${category.name} in the UAE`}
+        subtitle={category.description}
+        icon={(CATEGORY_STYLE[category.slug] ?? CATEGORY_FALLBACK).icon}
+        gradient={(CATEGORY_STYLE[category.slug] ?? CATEGORY_FALLBACK).tile}
+        scope={{ category: category.slug }}
+        searchLabel={`Search ${category.name.toLowerCase()}`}
+      />
 
-      <section className="max-w-6xl mx-auto px-4 pt-10">
-        <h2 className="text-xl font-semibold text-gray-900 mb-3">Browse {category.name} by type</h2>
-        <div className="flex flex-wrap gap-3">
-          <Link href={`/categories/${category.slug}`} className={`px-4 py-2 rounded-full border ${!subcategory ? 'border-blue-600 text-blue-600' : 'border-gray-300 text-gray-700 hover:border-blue-600 hover:text-blue-600'}`}>
-            All
+      <section className="max-w-6xl mx-auto px-4 pt-8">
+        <div className="flex gap-2 overflow-x-auto pb-2" role="list" aria-label={`${category.name} types`}>
+          <Link
+            role="listitem"
+            href={`/categories/${category.slug}`}
+            aria-current={!subcategory ? 'page' : undefined}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${!subcategory ? 'bg-gray-900 text-white shadow' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+          >
+            All {category.name.toLowerCase()}
           </Link>
           {subcategoriesFor(category.slug).map((s) => (
-            <Link key={s.slug} href={`/categories/${category.slug}?sub=${s.slug}`} className={`px-4 py-2 rounded-full border ${subcategory?.slug === s.slug ? 'border-blue-600 text-blue-600' : 'border-gray-300 text-gray-700 hover:border-blue-600 hover:text-blue-600'}`}>
+            <Link
+              role="listitem"
+              key={s.slug}
+              href={`/categories/${category.slug}?sub=${s.slug}`}
+              aria-current={subcategory?.slug === s.slug ? 'page' : undefined}
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${subcategory?.slug === s.slug ? 'bg-gray-900 text-white shadow' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+            >
               {s.name}
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="max-w-6xl mx-auto px-4 py-10">
-        <ListingCards listings={listings} />
-        <div className="mt-8">
-          <Link href="/listings" className="text-blue-600 font-semibold hover:text-blue-700">
-            See all listings →
+      <section className="max-w-6xl mx-auto px-4 py-8">
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <h2 className="text-2xl font-bold text-gray-900">
+            {subcategory ? subcategory.name : `Latest ${category.name.toLowerCase()}`}
+          </h2>
+          <Link href={`/listings?category=${category.slug}`} className="shrink-0 text-sm font-semibold text-blue-700 hover:text-blue-800">
+            Filter and sort →
           </Link>
         </div>
+        <ListingCards
+          listings={listings}
+          emptyText={`No ${subcategory ? subcategory.name.toLowerCase() : category.name.toLowerCase()} listings yet. Be the first to post one.`}
+        />
       </section>
 
-      <section className="max-w-6xl mx-auto px-4 pb-12">
-        <h2 className="text-xl font-semibold text-gray-900 mb-3">Browse {category.name} by emirate</h2>
-        <div className="flex flex-wrap gap-3">
-          {EMIRATES.map((e) => (
-            <Link key={e.slug} href={`/emirates/${e.slug}/${category.slug}`} className="px-4 py-2 rounded-full border border-gray-300 text-gray-700 hover:border-blue-600 hover:text-blue-600">
-              {e.name}
-            </Link>
-          ))}
-        </div>
-      </section>
+      <EmirateTiles
+        title={`${category.name} by emirate`}
+        emirates={EMIRATES}
+        hrefFor={(e) => `/emirates/${e}/${category.slug}`}
+      />
 
       <Footer />
     </main>

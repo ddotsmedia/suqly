@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { MapPin } from 'lucide-react';
+import BrowseHero from '@/components/BrowseHero';
+import { CategoryTiles } from '@/components/BrowseLinks';
+import { emirateGradient } from '@/components/EmiratesGrid';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
@@ -43,7 +47,7 @@ export default async function EmiratePage({
   const listings = await fetchListingsFiltered({ emirate: emirate.slug });
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-gray-50">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -58,31 +62,32 @@ export default async function EmiratePage({
       />
       <Header />
 
-      <section className="bg-gradient-to-r from-blue-600 to-blue-700 text-white py-12 px-4">
-        <div className="max-w-6xl mx-auto">
-          <h1 className="text-4xl font-bold mb-2">Listings in {emirate.name}</h1>
-          <p className="text-blue-100">Browse items and services from sellers in {emirate.name}.</p>
-        </div>
-      </section>
+      <BrowseHero
+        crumbs={[{ name: 'Home', href: '/' }, { name: 'Emirates', href: '/emirates' }, { name: emirate.name }]}
+        title={`Buy and sell in ${emirate.name}`}
+        subtitle={`Browse items, cars, property and services from sellers in ${emirate.name}.`}
+        icon={MapPin}
+        gradient={emirateGradient(emirate.slug)}
+        scope={{ emirate: emirate.slug }}
+        searchLabel={`Search in ${emirate.name}`}
+      />
 
-      <section className="max-w-6xl mx-auto px-4 py-10">
-        <ListingCards listings={listings} />
-        <div className="mt-8">
-          <Link href="/listings" className="text-blue-600 font-semibold hover:text-blue-700">
-            See all listings →
-          </Link>
-        </div>
-      </section>
+      <div className="pt-8">
+        <CategoryTiles
+          title={`Shop by category in ${emirate.name}`}
+          categories={CATEGORIES}
+          hrefFor={(c) => `/emirates/${emirate.slug}/${c}`}
+        />
+      </div>
 
       <section className="max-w-6xl mx-auto px-4 pb-12">
-        <h2 className="text-xl font-semibold text-gray-900 mb-3">Browse by category in {emirate.name}</h2>
-        <div className="flex flex-wrap gap-3">
-          {CATEGORIES.map((c) => (
-            <Link key={c.slug} href={`/emirates/${emirate.slug}/${c.slug}`} className="px-4 py-2 rounded-full border border-gray-300 text-gray-700 hover:border-blue-600 hover:text-blue-600">
-              {c.name}
-            </Link>
-          ))}
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <h2 className="text-2xl font-bold text-gray-900">Latest in {emirate.name}</h2>
+          <Link href={`/listings?emirate=${emirate.slug}`} className="shrink-0 text-sm font-semibold text-blue-700 hover:text-blue-800">
+            Filter and sort →
+          </Link>
         </div>
+        <ListingCards listings={listings} emptyText={`No listings in ${emirate.name} yet. Be the first to post one.`} />
       </section>
 
       <Footer />
