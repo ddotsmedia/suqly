@@ -63,10 +63,15 @@ services:
       FIREBASE_CLIENT_EMAIL: ${FIREBASE_CLIENT_EMAIL}
       SENTRY_DSN: ${SENTRY_DSN}
       PORT: 3001
+      # Public base for uploaded photo URLs (nginx strips /api before the backend).
+      IMAGE_BASE_URL: ${IMAGE_BASE_URL:-https://suqly.com/api}
     ports:
       # Host port is configurable. 3021 is held by a stale process on the VPS,
       # so the default is 3023. Confirm the port is free before first deploy.
       - "127.0.0.1:${BACKEND_HOST_PORT:-3023}:3001"
+    volumes:
+      # Listing photos live outside the container so they survive deploys.
+      - uploads:/app/uploads
     healthcheck:
       test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:3001/health || exit 1"]
       interval: 30s
@@ -110,6 +115,8 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  uploads:
     driver: local
 
 networks:
