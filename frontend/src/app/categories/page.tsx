@@ -19,7 +19,7 @@ export default function CategoriesPage() {
         <p className="text-gray-700 mb-10">Choose a category to browse listings across the UAE.</p>
         <ul className="grid gap-6 sm:grid-cols-2">
           {CATEGORIES.map((category) => (
-            <li key={category.slug} className="border rounded-lg p-6 hover:shadow-sm transition">
+            <li key={category.slug} className="border rounded-lg p-6 hover:shadow-xs transition">
               <Link href={`/categories/${category.slug}`} className="block">
                 <h2 className="text-xl font-semibold text-gray-900 mb-2">{category.name}</h2>
                 <p className="text-gray-600">{category.description}</p>

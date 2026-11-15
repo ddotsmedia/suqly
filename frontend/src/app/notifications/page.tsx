@@ -71,7 +71,7 @@ export default function NotificationsPage() {
               <div className="flex justify-between gap-4">
                 <p className={`flex items-center gap-2 font-semibold ${n.isRead ? 'text-gray-800' : 'text-gray-900'}`}>
                   {drop && (
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 text-white">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-emerald-500 to-teal-500 text-white">
                       <TrendingDown className="h-4 w-4" aria-hidden="true" />
                     </span>
                   )}

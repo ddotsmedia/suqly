@@ -55,7 +55,7 @@ function StatTile({ icon: Icon, label, value, hint, tone }: { icon: LucideIcon; 
   return (
     <div className="rounded-2xl bg-white p-5 shadow-lg ring-1 ring-gray-100">
       <div className="flex items-center gap-3">
-        <span className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${tone} text-white shadow`}>
+        <span className={`flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br ${tone} text-white shadow-sm`}>
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
         <p className="text-sm font-medium text-gray-600">{label}</p>
@@ -129,15 +129,15 @@ export default function SellerDashboard() {
       <main className="min-h-screen bg-gray-50">
         <Header />
         <section className="max-w-xl mx-auto px-4 py-16">
-          <div className="rounded-3xl bg-white p-10 text-center shadow-sm ring-1 ring-gray-100">
-            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 text-white shadow-lg">
+          <div className="rounded-3xl bg-white p-10 text-center shadow-xs ring-1 ring-gray-100">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-purple-600 text-white shadow-lg">
               <LayoutGrid className="h-8 w-8" aria-hidden="true" />
             </span>
             <h1 className="mt-6 text-2xl font-bold text-gray-900">Sign in to see your dashboard</h1>
             <p className="mt-2 text-gray-600">Manage your ads, see views and reply to buyers in one place.</p>
             <Link
               href="/auth?next=/seller/dashboard"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-blue-600 to-purple-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg"
             >
               Sign in <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -154,7 +154,7 @@ export default function SellerDashboard() {
     <main className="min-h-screen bg-gray-50">
       <Header />
 
-      <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-indigo-700 to-purple-700 text-white">
+      <section className="relative overflow-hidden bg-linear-to-br from-blue-700 via-indigo-700 to-purple-700 text-white">
         <div className="absolute -left-20 -bottom-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
         <div className="relative max-w-6xl mx-auto px-4 pt-10 pb-28 flex flex-wrap items-end justify-between gap-6">
           <div>
@@ -187,7 +187,7 @@ export default function SellerDashboard() {
       </section>
 
       <section className="max-w-6xl mx-auto px-4 py-10 grid gap-6 lg:grid-cols-[1fr_300px]">
-        <div className="min-w-0 rounded-3xl bg-white p-5 md:p-6 shadow-sm ring-1 ring-gray-100">
+        <div className="min-w-0 rounded-3xl bg-white p-5 md:p-6 shadow-xs ring-1 ring-gray-100">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-bold text-gray-900">My ads</h2>
             <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-gray-100 p-1" role="tablist" aria-label="Filter by status">
@@ -198,7 +198,7 @@ export default function SellerDashboard() {
                   aria-selected={tab === t.key}
                   onClick={() => setTab(t.key)}
                   className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
-                    tab === t.key ? 'bg-white text-indigo-700 shadow' : 'text-gray-600 hover:text-gray-900'
+                    tab === t.key ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'
                   }`}
                 >
                   {t.label} <span className="text-xs text-gray-400">{counts[t.key]}</span>
@@ -221,7 +221,7 @@ export default function SellerDashboard() {
                 {counts.all === 0 ? 'Post your first ad in about two minutes. It is free.' : 'No ads with this status.'}
               </p>
               {counts.all === 0 && (
-                <Link href="/sell/new" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-5 py-2.5 font-semibold text-white shadow">
+                <Link href="/sell/new" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-blue-600 to-purple-600 px-5 py-2.5 font-semibold text-white shadow-sm">
                   <PlusCircle className="h-4 w-4" aria-hidden="true" /> Post an ad
                 </Link>
               )}
@@ -287,7 +287,7 @@ export default function SellerDashboard() {
         </div>
 
         <aside className="space-y-4">
-          <nav className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-gray-100" aria-label="Seller shortcuts">
+          <nav className="rounded-3xl bg-white p-5 shadow-xs ring-1 ring-gray-100" aria-label="Seller shortcuts">
             <h2 className="font-bold text-gray-900">Shortcuts</h2>
             <ul className="mt-3 space-y-1">
               {[
@@ -306,7 +306,7 @@ export default function SellerDashboard() {
             </ul>
           </nav>
           {counts.draft > 0 && (
-            <div className="rounded-3xl bg-gradient-to-br from-amber-50 to-orange-50 p-5 ring-1 ring-amber-100">
+            <div className="rounded-3xl bg-linear-to-br from-amber-50 to-orange-50 p-5 ring-1 ring-amber-100">
               <p className="font-semibold text-amber-900">
                 {counts.draft} {counts.draft === 1 ? 'draft is' : 'drafts are'} not live yet
               </p>

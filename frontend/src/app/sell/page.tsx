@@ -25,7 +25,7 @@ export default function SellPage() {
     <main className="min-h-screen bg-white">
       <Header />
 
-      <section className="bg-gradient-to-br from-blue-600 to-purple-600 text-white py-20 px-4">
+      <section className="bg-linear-to-br from-blue-600 to-purple-600 text-white py-20 px-4">
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-4xl md:text-5xl font-bold mb-6">Sell on Suqly</h1>
           <p className="text-lg md:text-xl text-blue-100 mb-10 max-w-2xl mx-auto">
@@ -69,7 +69,7 @@ export default function SellPage() {
 
       <section className="py-16 px-4 text-center">
         <h2 className="text-3xl font-bold text-gray-900 mb-4">Ready to list your first item?</h2>
-        <Link href="/auth?next=/sell/new" className="inline-block px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all">
+        <Link href="/auth?next=/sell/new" className="inline-block px-8 py-3 bg-linear-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all">
           Create your account
         </Link>
       </section>

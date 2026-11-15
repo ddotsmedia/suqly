@@ -30,7 +30,7 @@ export default function EmiratesGrid() {
           <li key={emirate.slug}>
             <Link
               href={`/emirates/${emirate.slug}`}
-              className={`group relative flex h-32 flex-col justify-end overflow-hidden rounded-2xl bg-gradient-to-br ${GRADIENTS[i % GRADIENTS.length]} p-4 text-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl`}
+              className={`group relative flex h-32 flex-col justify-end overflow-hidden rounded-2xl bg-linear-to-br ${GRADIENTS[i % GRADIENTS.length]} p-4 text-white shadow-xs transition hover:-translate-y-1 hover:shadow-xl`}
             >
               <MapPin aria-hidden="true" className="absolute -right-3 -top-3 h-24 w-24 text-white/15 transition group-hover:scale-110" />
               <span className="relative text-lg font-bold">{emirate.name}</span>

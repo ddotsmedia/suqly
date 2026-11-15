@@ -174,7 +174,7 @@ export default function ConversationPage() {
                   <span>{new Date(m.createdAt).toLocaleString()}</span>
                 </div>
                 {offer !== null && (
-                  <p className="mb-2 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-400 to-orange-400 px-3 py-1 text-sm font-bold text-gray-900">
+                  <p className="mb-2 inline-flex items-center gap-2 rounded-lg bg-linear-to-r from-amber-400 to-orange-400 px-3 py-1 text-sm font-bold text-gray-900">
                     {mine ? 'Your offer' : 'Offer'} · AED {formatAed(offer)}
                   </p>
                 )}
@@ -227,7 +227,7 @@ export default function ConversationPage() {
               maxLength={2000}
               rows={2}
               placeholder="Write a reply…"
-              className="flex-1 rounded-xl border border-gray-300 p-3 focus:outline-none focus:border-blue-600"
+              className="flex-1 rounded-xl border border-gray-300 p-3 focus:outline-hidden focus:border-blue-600"
             />
             <button
               type="submit"

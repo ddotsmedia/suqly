@@ -28,7 +28,7 @@ export default function HomeFreshListings() {
   if (items !== null && items.length === 0) return null;
 
   return (
-    <section className="bg-gradient-to-b from-gray-50 to-white" aria-labelledby="fresh-heading">
+    <section className="bg-linear-to-b from-gray-50 to-white" aria-labelledby="fresh-heading">
       <div className="max-w-7xl mx-auto px-4 py-14">
         <div className="flex items-end justify-between gap-4 mb-8">
           <div>
@@ -46,7 +46,7 @@ export default function HomeFreshListings() {
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5" aria-hidden="true">
             {Array.from({ length: 4 }).map((_, i) => (
               <li key={i} className="rounded-xl border border-gray-200 bg-white overflow-hidden animate-pulse">
-                <div className="aspect-[4/3] bg-gray-200" />
+                <div className="aspect-4/3 bg-gray-200" />
                 <div className="p-4 space-y-2">
                   <div className="h-5 w-1/2 bg-gray-200 rounded" />
                   <div className="h-4 w-3/4 bg-gray-100 rounded" />

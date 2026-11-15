@@ -38,9 +38,9 @@ export default function HomeTools() {
             <li key={tool.href}>
               <Link
                 href={tool.href}
-                className="group flex h-full items-start gap-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100 transition hover:-translate-y-1 hover:shadow-lg"
+                className="group flex h-full items-start gap-4 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-gray-100 transition hover:-translate-y-1 hover:shadow-lg"
               >
-                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${tool.color} text-white shadow`}>
+                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br ${tool.color} text-white shadow-sm`}>
                   <Icon className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <span>

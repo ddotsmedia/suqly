@@ -80,7 +80,7 @@ export default function ListingsPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
-      <section className="bg-gradient-to-r from-blue-600 to-blue-700 text-white py-5 md:py-10 px-4">
+      <section className="bg-linear-to-r from-blue-600 to-blue-700 text-white py-5 md:py-10 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-2xl md:text-4xl font-bold md:mb-2">Browse listings across the UAE</h1>
           <p className="hidden sm:block text-blue-100">Used and new items from sellers in all seven emirates. Contact sellers directly to agree a deal.</p>
@@ -190,7 +190,7 @@ function ListingsContent() {
           onChange={(e) => setQInput(e.target.value)}
           placeholder="Search all listings, e.g. iPhone, sofa, bicycle"
           maxLength={100}
-          className="flex-1 px-4 py-3 rounded-lg border border-gray-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
+          className="flex-1 px-4 py-3 rounded-lg border border-gray-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-hidden"
         />
         <div className="flex gap-3">
           <label className="sr-only" htmlFor="listing-sort">Sort listings</label>
@@ -257,7 +257,7 @@ function ListingsContent() {
         </label>
       </div>
 
-      <div className="flex items-center justify-between mb-4 min-h-[1.5rem]" aria-live="polite">
+      <div className="flex items-center justify-between mb-4 min-h-6" aria-live="polite">
         {!loading && !error && (
           <p className="text-sm text-gray-700">
             {total.toLocaleString('en-US')} {total === 1 ? 'listing' : 'listings'}
@@ -275,7 +275,7 @@ function ListingsContent() {
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5" aria-hidden="true">
           {Array.from({ length: 8 }).map((_, i) => (
             <li key={i} className="rounded-xl border border-gray-200 bg-white overflow-hidden animate-pulse">
-              <div className="aspect-[4/3] bg-gray-200" />
+              <div className="aspect-4/3 bg-gray-200" />
               <div className="p-4 space-y-2">
                 <div className="h-5 w-1/2 bg-gray-200 rounded" />
                 <div className="h-4 w-3/4 bg-gray-100 rounded" />

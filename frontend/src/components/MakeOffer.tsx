@@ -35,7 +35,7 @@ export default function MakeOffer({ chatHref, price }: { chatHref: string; price
   }
 
   return (
-    <div className="mt-3 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 p-4 ring-1 ring-blue-100">
+    <div className="mt-3 rounded-2xl bg-linear-to-br from-blue-50 to-indigo-50 p-4 ring-1 ring-blue-100">
       <p className="flex items-center gap-2 font-semibold text-gray-900">
         <HandCoins className="h-5 w-5 text-blue-700" aria-hidden="true" /> Make an offer
       </p>
@@ -47,7 +47,7 @@ export default function MakeOffer({ chatHref, price }: { chatHref: string; price
               key={s}
               type="button"
               onClick={() => go(s)}
-              className="rounded-xl bg-white px-2 py-2 text-sm font-bold text-blue-700 shadow-sm ring-1 ring-blue-100 hover:ring-blue-400"
+              className="rounded-xl bg-white px-2 py-2 text-sm font-bold text-blue-700 shadow-xs ring-1 ring-blue-100 hover:ring-blue-400"
             >
               AED {formatAed(s)}
             </button>
@@ -66,7 +66,7 @@ export default function MakeOffer({ chatHref, price }: { chatHref: string; price
               setError('');
             }}
             placeholder="Your price"
-            className="w-full rounded-xl border border-gray-300 bg-white py-2 pl-11 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-xl border border-gray-300 bg-white py-2 pl-11 pr-3 text-sm focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-100"
           />
         </label>
         <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">

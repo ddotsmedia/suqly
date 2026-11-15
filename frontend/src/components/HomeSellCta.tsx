@@ -4,7 +4,7 @@ import { CirclePlus, Tag } from 'lucide-react';
 export default function HomeSellCta() {
   return (
     <section className="max-w-7xl mx-auto px-4 pb-16">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 p-8 md:p-12">
+      <div className="relative overflow-hidden rounded-3xl bg-linear-to-r from-amber-400 via-orange-400 to-pink-500 p-8 md:p-12">
         <Tag aria-hidden="true" className="absolute -right-6 -bottom-8 h-48 w-48 rotate-12 text-white/20" />
         <div className="relative max-w-xl">
           <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900">Have something to sell?</h2>

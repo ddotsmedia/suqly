@@ -25,9 +25,9 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
   return (
     <Link
       href={`/listings/${listing.id}`}
-      className="group flex w-full flex-col rounded-xl border border-gray-200 overflow-hidden bg-white hover:shadow-lg hover:border-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 transition"
+      className="group flex w-full flex-col rounded-xl border border-gray-200 overflow-hidden bg-white hover:shadow-lg hover:border-blue-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-blue-600 transition"
     >
-      <div className="relative aspect-[4/3] bg-gray-100">
+      <div className="relative aspect-4/3 bg-gray-100">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -43,7 +43,7 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
           </div>
         )}
         {condition && (
-          <span className="absolute left-2 top-2 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-gray-800 shadow-sm">
+          <span className="absolute left-2 top-2 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-gray-800 shadow-xs">
             {condition}
           </span>
         )}

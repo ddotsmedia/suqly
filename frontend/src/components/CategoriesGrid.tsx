@@ -34,9 +34,9 @@ export default function CategoriesGrid() {
             <li key={category.slug}>
               <Link
                 href={`/categories/${category.slug}`}
-                className={`group flex h-full flex-col items-center rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-gray-100 transition hover:-translate-y-1 hover:shadow-lg hover:ring-4 ${style.ring}`}
+                className={`group flex h-full flex-col items-center rounded-2xl bg-white p-5 text-center shadow-xs ring-1 ring-gray-100 transition hover:-translate-y-1 hover:shadow-lg hover:ring-4 ${style.ring}`}
               >
-                <span className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${style.tile} text-white shadow-md transition group-hover:scale-110`}>
+                <span className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br ${style.tile} text-white shadow-md transition group-hover:scale-110`}>
                   <Icon className="h-8 w-8" aria-hidden="true" />
                 </span>
                 <span className="mt-4 font-semibold text-gray-900">{category.name}</span>

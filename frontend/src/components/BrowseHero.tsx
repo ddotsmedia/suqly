@@ -26,8 +26,8 @@ export default function BrowseHero({
   searchLabel: string;
 }) {
   return (
-    <section className={`relative overflow-hidden bg-gradient-to-br ${gradient} text-white`}>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-black/0" aria-hidden="true" />
+    <section className={`relative overflow-hidden bg-linear-to-br ${gradient} text-white`}>
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/25 to-black/0" aria-hidden="true" />
       <Icon className="pointer-events-none absolute -right-10 -top-10 h-72 w-72 text-white/10" aria-hidden="true" />
       <div className="pointer-events-none absolute -left-16 bottom-0 h-56 w-56 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
       <div className="relative max-w-6xl mx-auto px-4 py-12 md:py-16">
@@ -47,7 +47,7 @@ export default function BrowseHero({
         </nav>
 
         <div className="mt-5 flex items-center gap-4">
-          <span className="hidden sm:flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 shadow-lg ring-1 ring-white/30 backdrop-blur">
+          <span className="hidden sm:flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 shadow-lg ring-1 ring-white/30 backdrop-blur-sm">
             <Icon className="h-8 w-8" aria-hidden="true" />
           </span>
           <div>
@@ -66,7 +66,7 @@ export default function BrowseHero({
               id="browse-q"
               name="q"
               placeholder={searchLabel}
-              className="min-w-0 flex-1 bg-transparent px-1 py-2 text-gray-900 placeholder:text-gray-400 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent px-1 py-2 text-gray-900 placeholder:text-gray-400 focus:outline-hidden"
             />
             <button type="submit" className="rounded-xl bg-gray-900 px-5 py-2.5 font-semibold text-white hover:bg-gray-800">
               Search

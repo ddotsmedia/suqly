@@ -58,9 +58,9 @@ export default function AIDescriptionEditor({
 
   if (!generated) {
     return (
-      <div className="bg-gradient-to-br from-purple-50 to-blue-50 rounded-lg p-6 border border-purple-200">
+      <div className="bg-linear-to-br from-purple-50 to-blue-50 rounded-lg p-6 border border-purple-200">
         <div className="flex items-start gap-4">
-          <Zap className="w-6 h-6 text-purple-600 flex-shrink-0" />
+          <Zap className="w-6 h-6 text-purple-600 shrink-0" />
           <div className="flex-1">
             <h3 className="text-lg font-bold text-gray-900 mb-2">AI-Powered Descriptions</h3>
             <p className="text-sm text-gray-600 mb-4">
@@ -92,7 +92,7 @@ export default function AIDescriptionEditor({
   return (
     <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-50 to-blue-50 p-4 border-b border-gray-200">
+      <div className="bg-linear-to-r from-purple-50 to-blue-50 p-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Zap className="w-5 h-5 text-purple-600" />

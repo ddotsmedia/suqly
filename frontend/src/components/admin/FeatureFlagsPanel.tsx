@@ -114,7 +114,7 @@ export default function FeatureFlagsPanel() {
     categoryFlags: FeatureFlag[],
   ) => (
     <div key={categoryKey} className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-      <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-6 border-b border-gray-200">
+      <div className="bg-linear-to-r from-gray-50 to-gray-100 p-6 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-2xl">{icon}</span>
@@ -229,7 +229,7 @@ export default function FeatureFlagsPanel() {
       </div>
 
       {/* Status Bar */}
-      <div className="bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-6">
+      <div className="bg-linear-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-6">
         <div className="flex items-center gap-4">
           <div className="text-4xl">🚀</div>
           <div>
@@ -259,9 +259,9 @@ export default function FeatureFlagsPanel() {
           }`}
         >
           {message.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
           ) : (
-            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
           )}
           <p
             className={
@@ -284,7 +284,7 @@ export default function FeatureFlagsPanel() {
       {/* Info Box */}
       <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
         <div className="flex items-start gap-3">
-          <AlertCircle className="w-6 h-6 text-yellow-600 flex-shrink-0 mt-0.5" />
+          <AlertCircle className="w-6 h-6 text-yellow-600 shrink-0 mt-0.5" />
           <div>
             <h3 className="font-bold text-yellow-900 mb-1">Free Tier Strategy</h3>
             <p className="text-sm text-yellow-800 mb-3">

@@ -112,7 +112,7 @@ export default function VisualSearchUpload() {
       {/* Error State */}
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+          <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
           <p className="text-red-800">{error}</p>
         </div>
       )}
@@ -126,7 +126,7 @@ export default function VisualSearchUpload() {
               <a
                 key={result.id}
                 href={`/listings/${result.id}`}
-                className="group bg-white rounded-lg shadow hover:shadow-lg transition-shadow overflow-hidden"
+                className="group bg-white rounded-lg shadow-sm hover:shadow-lg transition-shadow overflow-hidden"
               >
                 <div className="relative bg-gray-200 aspect-square">
                   <img

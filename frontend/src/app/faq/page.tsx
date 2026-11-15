@@ -62,7 +62,7 @@ export default function FaqPage() {
       />
       <Header />
 
-      <section className="bg-gradient-to-br from-blue-50 to-purple-50 py-16 px-4">
+      <section className="bg-linear-to-br from-blue-50 to-purple-50 py-16 px-4">
         <div className="max-w-3xl mx-auto text-center">
           <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">Frequently asked questions</h1>
           <p className="text-lg text-gray-700">Quick answers about using Suqly.</p>

@@ -21,7 +21,7 @@ export default function LiveSessionCard({ session }: { session: LiveSession }) {
 
   return (
     <Link href={`/live/${session.id}`}>
-      <div className="bg-white rounded-lg shadow hover:shadow-lg transition-shadow overflow-hidden h-full cursor-pointer">
+      <div className="bg-white rounded-lg shadow-sm hover:shadow-lg transition-shadow overflow-hidden h-full cursor-pointer">
         {/* Thumbnail */}
         <div className="relative bg-gray-900 aspect-video">
           {session.thumbnail ? (
@@ -31,7 +31,7 @@ export default function LiveSessionCard({ session }: { session: LiveSession }) {
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center">
+            <div className="w-full h-full bg-linear-to-br from-gray-800 to-gray-900 flex items-center justify-center">
               <Play className="w-12 h-12 text-gray-600" />
             </div>
           )}

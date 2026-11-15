@@ -29,7 +29,7 @@ RUN npm ci --workspace=frontend --include=dev --no-audit --no-fund
 
 # Copy source code and config
 COPY frontend/src ./frontend/src
-COPY frontend/next.config.js frontend/security-headers.js frontend/tsconfig.json frontend/postcss.config.js frontend/tailwind.config.js ./frontend/
+COPY frontend/next.config.js frontend/security-headers.js frontend/tsconfig.json frontend/postcss.config.js ./frontend/
 
 # Build the application
 WORKDIR /app/frontend
