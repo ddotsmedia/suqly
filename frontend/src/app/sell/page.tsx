@@ -3,6 +3,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
 export const metadata = {
+  alternates: { canonical: '/sell' },
   title: 'Sell on Suqly',
   description: 'List your items on Suqly in a few simple steps and reach buyers across the UAE.',
 };

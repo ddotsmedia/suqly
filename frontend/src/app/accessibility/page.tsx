@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import StaticPage from '@/components/StaticPage';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/accessibility' },
   title: 'Accessibility Statement',
   description: 'How Suqly works to make its marketplace usable for everyone, in English and Arabic.',
 };

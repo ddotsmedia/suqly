@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
 import { absoluteUrl, CATEGORIES, EMIRATES, fetchListingsFiltered, findCategory } from '@/lib/site';
 import { findSubcategory, subcategoriesFor } from '@/lib/subcategories';
-import { breadcrumbJsonLd, keywordsFor } from '@/lib/seo';
+import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
 
 export function generateStaticParams() {
   return CATEGORIES.map((c) => ({ slug: c.slug }));
@@ -56,7 +56,7 @@ export default async function CategoryPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
+          __html: jsonLdHtml(
             breadcrumbJsonLd([
               { name: 'Home', path: '/' },
               { name: 'Categories', path: '/categories' },
