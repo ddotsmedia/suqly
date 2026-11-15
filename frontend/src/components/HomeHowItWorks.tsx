@@ -34,7 +34,7 @@ export default function HomeHowItWorks() {
             return (
               <li key={step.title} className="relative rounded-2xl bg-white/5 p-6 ring-1 ring-white/10">
                 <span className="absolute right-5 top-4 text-5xl font-black text-white/10" aria-hidden="true">{i + 1}</span>
-                <span className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${step.color}`}>
+                <span className={`flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br ${step.color}`}>
                   <Icon className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>

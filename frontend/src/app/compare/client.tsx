@@ -124,7 +124,7 @@ export default function CompareClient() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Listing number, e.g. 42"
-            className="px-4 py-2 rounded-lg border border-gray-300 w-56 focus:outline-none focus:border-blue-600"
+            className="px-4 py-2 rounded-lg border border-gray-300 w-56 focus:outline-hidden focus:border-blue-600"
           />
           <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700">
             Add

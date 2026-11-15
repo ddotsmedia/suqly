@@ -34,7 +34,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
   return (
     <main className="min-h-screen bg-white">
       <Header />
-      <section className="bg-gradient-to-r from-blue-600 to-blue-700 text-white py-12 px-4">
+      <section className="bg-linear-to-r from-blue-600 to-blue-700 text-white py-12 px-4">
         <div className="max-w-6xl mx-auto">
           <p className="text-blue-100 text-sm mb-2">
             <Link href="/emirates/dubai" className="hover:underline">Dubai</Link> / {area.name}

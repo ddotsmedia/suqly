@@ -39,11 +39,11 @@ export default function HelpPage() {
     <main className="min-h-screen bg-white">
       <Header />
 
-      <section className="bg-gradient-to-br from-blue-50 to-purple-50 py-16 px-4">
+      <section className="bg-linear-to-br from-blue-50 to-purple-50 py-16 px-4">
         <div className="max-w-3xl mx-auto text-center">
           <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">Help center</h1>
           <p className="text-lg text-gray-700 mb-8">Find guides for buying, selling and managing your account.</p>
-          <Link href="/faq" className="inline-block px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all">
+          <Link href="/faq" className="inline-block px-6 py-3 bg-linear-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all">
             Read the FAQ
           </Link>
         </div>

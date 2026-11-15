@@ -106,9 +106,9 @@ export default function SellerVerificationPage() {
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-start gap-3">
                     {verification.verified_phone ? (
-                      <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
+                      <CheckCircle className="w-6 h-6 text-green-600 shrink-0" />
                     ) : (
-                      <div className="w-6 h-6 rounded-full bg-gray-300 flex-shrink-0"></div>
+                      <div className="w-6 h-6 rounded-full bg-gray-300 shrink-0"></div>
                     )}
                     <div>
                       <h3 className="font-bold text-gray-900">Phone Verification</h3>
@@ -126,9 +126,9 @@ export default function SellerVerificationPage() {
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-start gap-3">
                     {verification.verified_id ? (
-                      <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
+                      <CheckCircle className="w-6 h-6 text-green-600 shrink-0" />
                     ) : (
-                      <div className="w-6 h-6 rounded-full bg-gray-300 flex-shrink-0"></div>
+                      <div className="w-6 h-6 rounded-full bg-gray-300 shrink-0"></div>
                     )}
                     <div>
                       <h3 className="font-bold text-gray-900">ID Verification</h3>
@@ -166,9 +166,9 @@ export default function SellerVerificationPage() {
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-start gap-3">
                     {verification.verified_bank ? (
-                      <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
+                      <CheckCircle className="w-6 h-6 text-green-600 shrink-0" />
                     ) : (
-                      <div className="w-6 h-6 rounded-full bg-gray-300 flex-shrink-0"></div>
+                      <div className="w-6 h-6 rounded-full bg-gray-300 shrink-0"></div>
                     )}
                     <div>
                       <h3 className="font-bold text-gray-900">Bank Account Verification</h3>

@@ -103,7 +103,7 @@ export default function SellerProfileContent({ id }: { id: string }) {
     <main className="min-h-screen bg-gray-50">
       <Header />
 
-      <section className="relative h-44 md:h-56 overflow-hidden bg-gradient-to-br from-blue-700 via-indigo-700 to-purple-700">
+      <section className="relative h-44 md:h-56 overflow-hidden bg-linear-to-br from-blue-700 via-indigo-700 to-purple-700">
         <Store className="pointer-events-none absolute -right-8 -top-8 h-64 w-64 text-white/10" aria-hidden="true" />
         <div className="pointer-events-none absolute -left-16 bottom-0 h-56 w-56 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
       </section>
@@ -115,7 +115,7 @@ export default function SellerProfileContent({ id }: { id: string }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={seller.avatarUrl} alt={name} className="-mt-20 h-28 w-28 rounded-3xl object-cover shadow-lg ring-4 ring-white" />
             ) : (
-              <div className="-mt-20 flex h-28 w-28 items-center justify-center rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 text-3xl font-bold text-white shadow-lg ring-4 ring-white">
+              <div className="-mt-20 flex h-28 w-28 items-center justify-center rounded-3xl bg-linear-to-br from-amber-400 to-orange-500 text-3xl font-bold text-white shadow-lg ring-4 ring-white">
                 {initials}
               </div>
             )}
@@ -178,7 +178,7 @@ export default function SellerProfileContent({ id }: { id: string }) {
         ) : (
           <ul className="grid gap-4 md:grid-cols-2">
             {reviews.map((r) => (
-              <li key={r.id} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+              <li key={r.id} className="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-gray-100">
                 <div className="flex items-center justify-between gap-4 text-sm">
                   <span className="inline-flex items-center gap-2 font-semibold text-gray-900">
                     <Stars value={r.rating} /> {r.rating} / 5
@@ -210,7 +210,7 @@ function Stars({ value }: { value: number }) {
 function Stat({ icon: Icon, tone, label, value }: { icon: LucideIcon; tone: string; label: string; value: string | number }) {
   return (
     <div className="rounded-2xl bg-gray-50 p-4 ring-1 ring-gray-100">
-      <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${tone} text-white`}>
+      <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br ${tone} text-white`}>
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
       <p className="mt-3 text-sm text-gray-600">{label}</p>

@@ -43,7 +43,7 @@ function readDimensions(url: string): Promise<{ width: number; height: number }>
 }
 
 const inputClass =
-  'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100';
+  'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 shadow-xs focus:border-blue-500 focus:outline-hidden focus:ring-4 focus:ring-blue-100';
 
 export default function NewListingPage() {
   const router = useRouter();
@@ -231,15 +231,15 @@ export default function NewListingPage() {
       <main className="min-h-screen bg-gray-50">
         <Header />
         <section className="max-w-xl mx-auto px-4 py-16">
-          <div className="rounded-3xl bg-white p-10 text-center shadow-sm ring-1 ring-gray-100">
-            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 text-white shadow-lg">
+          <div className="rounded-3xl bg-white p-10 text-center shadow-xs ring-1 ring-gray-100">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-purple-600 text-white shadow-lg">
               <ImagePlus className="h-8 w-8" aria-hidden="true" />
             </span>
             <h1 className="mt-6 text-2xl font-bold text-gray-900">Sign in to post your ad</h1>
             <p className="mt-2 text-gray-600">It takes a minute with your UAE mobile number. Posting is free.</p>
             <Link
               href="/auth?next=/sell/new"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-blue-600 to-purple-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg"
             >
               Sign in to continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -254,7 +254,7 @@ export default function NewListingPage() {
     <main className="min-h-screen bg-gray-50">
       <Header />
 
-      <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-indigo-700 to-purple-700 text-white">
+      <section className="relative overflow-hidden bg-linear-to-br from-blue-700 via-indigo-700 to-purple-700 text-white">
         <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
         <div className="relative max-w-5xl mx-auto px-4 pt-10 pb-24">
           <h1 className="text-3xl md:text-4xl font-bold">Post your ad</h1>
@@ -313,7 +313,7 @@ export default function NewListingPage() {
                             selected ? 'border-indigo-600 bg-indigo-50 shadow-md' : 'border-gray-100 bg-white'
                           }`}
                         >
-                          <span className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${style.tile} text-white shadow`}>
+                          <span className={`flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br ${style.tile} text-white shadow-sm`}>
                             <Icon className="h-6 w-6" aria-hidden="true" />
                           </span>
                           <span className="mt-2 font-semibold text-gray-900">{c.name}</span>
@@ -402,7 +402,7 @@ export default function NewListingPage() {
                       dragging ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300 bg-gray-50 hover:border-indigo-400 hover:bg-indigo-50/50'
                     }`}
                   >
-                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-purple-500 text-white shadow-md">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-purple-500 text-white shadow-md">
                       <ImagePlus className="h-7 w-7" aria-hidden="true" />
                     </span>
                     <p className="mt-3 font-semibold text-gray-900">Drag photos here or click to choose</p>
@@ -568,7 +568,7 @@ export default function NewListingPage() {
                 <span />
               )}
               {step < 3 ? (
-                <button type="button" onClick={next} className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg">
+                <button type="button" onClick={next} className="inline-flex items-center gap-1.5 rounded-xl bg-linear-to-r from-blue-600 to-purple-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg">
                   Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               ) : (
@@ -576,7 +576,7 @@ export default function NewListingPage() {
                   <button type="button" disabled={busy} onClick={() => submit(false)} className="rounded-xl border-2 border-indigo-600 px-5 py-2.5 font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50">
                     Save as draft
                   </button>
-                  <button type="button" disabled={busy} onClick={() => submit(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg disabled:opacity-50">
+                  <button type="button" disabled={busy} onClick={() => submit(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-linear-to-r from-emerald-500 to-teal-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg disabled:opacity-50">
                     <Check className="h-4 w-4" aria-hidden="true" /> Publish ad
                   </button>
                 </div>
@@ -585,11 +585,11 @@ export default function NewListingPage() {
           </div>
 
           <aside className="lg:sticky lg:top-6 h-fit space-y-4">
-            <p className="text-sm font-semibold text-gray-700 lg:text-white lg:drop-shadow">Live preview</p>
+            <p className="text-sm font-semibold text-gray-700 lg:text-white lg:drop-shadow-sm">Live preview</p>
             <div className="pointer-events-none select-none" aria-hidden="true">
               <ListingCard listing={preview} />
             </div>
-            <div className="rounded-2xl bg-white p-5 text-sm text-gray-600 shadow-sm ring-1 ring-gray-100">
+            <div className="rounded-2xl bg-white p-5 text-sm text-gray-600 shadow-xs ring-1 ring-gray-100">
               <p className="font-semibold text-gray-900">Tips for a quick sale</p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>Use daylight photos from several angles.</li>

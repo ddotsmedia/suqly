@@ -36,7 +36,7 @@ export default function Select({
         value={value}
         onChange={(e) => onChange?.(e.target.value)}
         disabled={disabled}
-        className={`w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 ${className}`}
+        className={`w-full border border-gray-300 rounded px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 ${className}`}
       >
         <option value="">{placeholder}</option>
         {options.map((opt) => (

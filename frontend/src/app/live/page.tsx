@@ -30,9 +30,9 @@ export default async function LivePage() {
   const scheduledSessions = sessions.filter((s) => s.status === 'scheduled');
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+    <div className="min-h-screen bg-linear-to-b from-gray-50 to-white">
       {/* Header */}
-      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white py-12">
+      <div className="bg-linear-to-r from-red-600 to-red-700 text-white py-12">
         <div className="max-w-7xl mx-auto px-4">
           <h1 className="text-4xl font-bold mb-4">Live Selling</h1>
           <p className="text-red-100 text-lg">

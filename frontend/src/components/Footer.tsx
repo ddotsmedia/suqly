@@ -3,11 +3,11 @@ import { SUPPORT_WHATSAPP, supportWhatsAppUrl } from '@/lib/site';
 
 export default function Footer() {
   return (
-    <footer className="bg-gradient-to-br from-gray-900 to-gray-800 text-gray-400 mt-16">
+    <footer className="bg-linear-to-br from-gray-900 to-gray-800 text-gray-400 mt-16">
       <div className="max-w-7xl mx-auto px-4 py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 mb-12">
           <div className="sm:col-span-2 lg:col-span-1">
-            <h3 className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent mb-2">
+            <h3 className="text-2xl font-bold bg-linear-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent mb-2">
               Suqly
             </h3>
             <p className="text-sm leading-relaxed text-gray-500 mb-4">

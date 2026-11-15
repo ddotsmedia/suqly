@@ -22,7 +22,7 @@ export default function EmiratesIndexPage() {
             <li key={emirate.slug}>
               <Link
                 href={`/emirates/${emirate.slug}`}
-                className="block border rounded-lg p-5 text-gray-900 font-semibold hover:shadow-sm transition"
+                className="block border rounded-lg p-5 text-gray-900 font-semibold hover:shadow-xs transition"
               >
                 {emirate.name}
               </Link>

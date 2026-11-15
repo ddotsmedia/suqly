@@ -24,7 +24,7 @@ export default function Hero() {
   };
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-indigo-700 to-violet-800 text-white">
+    <section className="relative overflow-hidden bg-linear-to-br from-blue-700 via-indigo-700 to-violet-800 text-white">
       {/* Decorative dot grid and soft light */}
       <div
         aria-hidden="true"
@@ -35,12 +35,12 @@ export default function Hero() {
       <div aria-hidden="true" className="absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-cyan-400/25 blur-3xl" />
 
       <div className="relative max-w-7xl mx-auto px-4 pt-14 pb-16 md:pt-20 md:pb-24">
-        <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium backdrop-blur">
+        <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium backdrop-blur-sm">
           <MapPin className="h-4 w-4" aria-hidden="true" /> Across all seven emirates
         </p>
-        <h1 className="mt-5 max-w-3xl text-4xl md:text-6xl font-extrabold leading-tight tracking-tight">
+        <h1 className="mt-5 max-w-3xl text-4xl md:text-6xl font-extrabold leading-tight md:leading-none tracking-tight">
           Buy and sell anything
-          <span className="block bg-gradient-to-r from-amber-200 via-pink-200 to-cyan-200 bg-clip-text text-transparent">
+          <span className="block bg-linear-to-r from-amber-200 via-pink-200 to-cyan-200 bg-clip-text text-transparent">
             near you in the UAE
           </span>
         </h1>
@@ -63,7 +63,7 @@ export default function Hero() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="What are you looking for?"
               maxLength={100}
-              className="w-full py-3 text-gray-900 placeholder:text-gray-400 outline-none"
+              className="w-full py-3 text-gray-900 placeholder:text-gray-400 outline-hidden"
             />
           </div>
           <label htmlFor="hero-category" className="sr-only">Category</label>
@@ -80,7 +80,7 @@ export default function Hero() {
           </select>
           <button
             type="submit"
-            className="rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-6 py-3 font-semibold text-white hover:from-blue-700 hover:to-violet-700"
+            className="rounded-xl bg-linear-to-r from-blue-600 to-violet-600 px-6 py-3 font-semibold text-white hover:from-blue-700 hover:to-violet-700"
           >
             Search
           </button>

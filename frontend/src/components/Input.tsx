@@ -43,7 +43,7 @@ export default function Input({
         value={value}
         onChange={onChange}
         disabled={disabled}
-        className={`w-full border-2 rounded-md transition-all duration-200 focus:outline-none ${
+        className={`w-full border-2 rounded-md transition-all duration-200 focus:outline-hidden ${
           error
             ? 'border-red-500 focus:ring-2 focus:ring-red-200'
             : 'border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100'

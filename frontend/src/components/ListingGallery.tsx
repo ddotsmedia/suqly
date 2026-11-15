@@ -25,7 +25,7 @@ export default function ListingGallery({ images, title }: { images: GalleryImage
 
   if (count === 0) {
     return (
-      <div className="aspect-[4/3] w-full rounded-xl bg-gray-100 flex items-center justify-center text-gray-400">
+      <div className="aspect-4/3 w-full rounded-xl bg-gray-100 flex items-center justify-center text-gray-400">
         No photos yet
       </div>
     );
@@ -52,7 +52,7 @@ export default function ListingGallery({ images, title }: { images: GalleryImage
   return (
     <div>
       <div
-        className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-gray-900 outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-gray-900 outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600"
         tabIndex={0}
         role="region"
         aria-roledescription="carousel"
@@ -76,7 +76,7 @@ export default function ListingGallery({ images, title }: { images: GalleryImage
               type="button"
               onClick={() => go(-1)}
               aria-label="Previous photo"
-              className="absolute left-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 text-gray-900 text-xl shadow hover:bg-white"
+              className="absolute left-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 text-gray-900 text-xl shadow-sm hover:bg-white"
             >
               ‹
             </button>
@@ -84,7 +84,7 @@ export default function ListingGallery({ images, title }: { images: GalleryImage
               type="button"
               onClick={() => go(1)}
               aria-label="Next photo"
-              className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 text-gray-900 text-xl shadow hover:bg-white"
+              className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 text-gray-900 text-xl shadow-sm hover:bg-white"
             >
               ›
             </button>

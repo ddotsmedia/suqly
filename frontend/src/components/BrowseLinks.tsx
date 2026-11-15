@@ -24,9 +24,9 @@ export function CategoryTiles({
             <li key={c.slug}>
               <Link
                 href={hrefFor(c.slug)}
-                className="group flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-gray-100 transition hover:-translate-y-0.5 hover:shadow-md"
+                className="group flex items-center gap-3 rounded-2xl bg-white p-3 shadow-xs ring-1 ring-gray-100 transition hover:-translate-y-0.5 hover:shadow-md"
               >
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${style.tile} text-white`}>
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br ${style.tile} text-white`}>
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="font-semibold text-gray-800 group-hover:text-indigo-700">{c.name}</span>
@@ -57,7 +57,7 @@ export function EmirateTiles({
           <li key={e.slug}>
             <Link
               href={hrefFor(e.slug)}
-              className={`group relative flex h-20 items-end overflow-hidden rounded-2xl bg-gradient-to-br ${emirateGradient(e.slug)} p-3 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg`}
+              className={`group relative flex h-20 items-end overflow-hidden rounded-2xl bg-linear-to-br ${emirateGradient(e.slug)} p-3 text-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-lg`}
             >
               <MapPin className="absolute -right-2 -top-2 h-16 w-16 text-white/15 transition group-hover:scale-110" aria-hidden="true" />
               <span className="relative font-bold">{e.name}</span>

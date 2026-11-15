@@ -21,7 +21,7 @@ export default function PriceSuggestionCard({
   const isHigher = difference > 0;
 
   return (
-    <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-6 border border-blue-200">
+    <div className="bg-linear-to-br from-blue-50 to-blue-100 rounded-lg p-6 border border-blue-200">
       <div className="flex items-start justify-between mb-6">
         <div>
           <h3 className="text-lg font-bold text-gray-900 mb-2">AI Price Suggestion</h3>
@@ -86,7 +86,7 @@ export default function PriceSuggestionCard({
 
       {/* Tip */}
       <div className="bg-blue-100 border border-blue-200 rounded-lg p-3 flex items-start gap-3">
-        <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+        <AlertCircle className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
         <p className="text-sm text-blue-800">
           {isHigher
             ? `You could increase your price by AED ${Math.abs(difference).toLocaleString()} to match market demand`

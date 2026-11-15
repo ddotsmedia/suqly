@@ -16,7 +16,7 @@ function SearchForm({ id, className = '' }: { id: string; className?: string }) 
         type="search"
         maxLength={100}
         placeholder="Search listings…"
-        className="w-full rounded-lg border-2 border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        className="w-full rounded-lg border-2 border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-hidden transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
       />
     </form>
   );
@@ -37,10 +37,10 @@ export default function Header() {
   const navLink = 'text-gray-700 hover:text-blue-600 font-medium transition';
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-200 shadow-soft">
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-soft">
       <div className="max-w-7xl mx-auto px-4 py-3">
         <div className="flex items-center gap-4 lg:gap-6">
-          <Link href="/" className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          <Link href="/" className="text-3xl font-bold bg-linear-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
             Suqly
           </Link>
 

@@ -232,7 +232,7 @@ export default function ListingDetailContent() {
       </div>
 
       {/* Sticky contact bar on phones */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 backdrop-blur px-4 py-3 md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 backdrop-blur-sm px-4 py-3 md:hidden">
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 truncate font-bold text-gray-900">{priceText}</p>
           <div className="w-1/2">{contactAction}</div>

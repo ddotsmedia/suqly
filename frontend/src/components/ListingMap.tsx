@@ -48,7 +48,7 @@ export function ListingMap({
             alt="Map"
             className="w-full h-full object-cover"
           />
-          <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded text-xs text-gray-600 shadow">
+          <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded text-xs text-gray-600 shadow-sm">
             {filteredListings.length} listings
           </div>
         </div>

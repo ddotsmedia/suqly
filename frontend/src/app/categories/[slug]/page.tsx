@@ -86,7 +86,7 @@ export default async function CategoryPage({
             role="listitem"
             href={`/categories/${category.slug}`}
             aria-current={!subcategory ? 'page' : undefined}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${!subcategory ? 'bg-gray-900 text-white shadow' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${!subcategory ? 'bg-gray-900 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
           >
             All {category.name.toLowerCase()}
           </Link>
@@ -96,7 +96,7 @@ export default async function CategoryPage({
               key={s.slug}
               href={`/categories/${category.slug}?sub=${s.slug}`}
               aria-current={subcategory?.slug === s.slug ? 'page' : undefined}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${subcategory?.slug === s.slug ? 'bg-gray-900 text-white shadow' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${subcategory?.slug === s.slug ? 'bg-gray-900 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
             >
               {s.name}
             </Link>
