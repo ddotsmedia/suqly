@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Briefcase, Building2, Car, House, ShoppingBag, Wrench, type LucideIcon } from 'lucide-react';
 import { CATEGORIES } from '@/lib/site';
 
-const STYLE: Record<string, { icon: LucideIcon; tile: string; ring: string }> = {
+export const CATEGORY_STYLE: Record<string, { icon: LucideIcon; tile: string; ring: string }> = {
   goods: { icon: ShoppingBag, tile: 'from-pink-500 to-rose-500', ring: 'hover:ring-rose-200' },
   property: { icon: House, tile: 'from-emerald-500 to-teal-500', ring: 'hover:ring-emerald-200' },
   motors: { icon: Car, tile: 'from-blue-500 to-indigo-500', ring: 'hover:ring-blue-200' },
@@ -11,7 +11,7 @@ const STYLE: Record<string, { icon: LucideIcon; tile: string; ring: string }> = 
   businesses: { icon: Building2, tile: 'from-cyan-500 to-sky-500', ring: 'hover:ring-cyan-200' },
 };
 
-const FALLBACK = { icon: ShoppingBag, tile: 'from-gray-500 to-gray-600', ring: 'hover:ring-gray-200' };
+export const CATEGORY_FALLBACK = { icon: ShoppingBag, tile: 'from-gray-500 to-gray-600', ring: 'hover:ring-gray-200' };
 
 export default function CategoriesGrid() {
   return (
@@ -28,7 +28,7 @@ export default function CategoriesGrid() {
 
       <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {CATEGORIES.map((category) => {
-          const style = STYLE[category.slug] ?? FALLBACK;
+          const style = CATEGORY_STYLE[category.slug] ?? CATEGORY_FALLBACK;
           const Icon = style.icon;
           return (
             <li key={category.slug}>
