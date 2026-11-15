@@ -6,6 +6,7 @@ import {
   UpdateDateColumn,
   OneToMany,
 } from 'typeorm';
+import { Exclude } from 'class-transformer';
 import { Listing } from '../listings/listing.entity';
 import { Message } from '../messages/message.entity';
 
@@ -17,12 +18,17 @@ export class User {
   @Column({ type: 'varchar', length: 50, unique: true })
   username: string;
 
+  // Private fields are stripped from every API response by the global ClassSerializerInterceptor.
+  // Endpoints that show a user their own email/phone (e.g. GET /users/me) build a plain object instead.
+  @Exclude({ toPlainOnly: true })
   @Column({ type: 'varchar', length: 100, unique: true })
   email: string;
 
+  @Exclude({ toPlainOnly: true })
   @Column({ type: 'varchar', length: 20, nullable: true })
   phone: string;
 
+  @Exclude({ toPlainOnly: true })
   @Column({ type: 'varchar', length: 255, name: 'password_hash' })
   passwordHash: string;
 
@@ -36,9 +42,11 @@ export class User {
   @Column({ type: 'boolean', default: false, name: 'email_verified' })
   emailVerified: boolean;
 
+  @Exclude({ toPlainOnly: true })
   @Column({ type: 'varchar', length: 64, nullable: true, name: 'email_verification_token_hash' })
   emailVerificationTokenHash: string | null;
 
+  @Exclude({ toPlainOnly: true })
   @Column({ type: 'timestamp', nullable: true, name: 'email_verification_expires_at' })
   emailVerificationExpiresAt: Date | null;
 

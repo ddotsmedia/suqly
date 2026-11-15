@@ -1,8 +1,8 @@
-import { NestFactory } from '@nestjs/core';
+import { NestFactory, Reflector } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { ValidationPipe } from '@nestjs/common';
+import { ClassSerializerInterceptor, ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import * as Sentry from '@sentry/node';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -45,7 +45,9 @@ async function bootstrap() {
 
   // Global filters, interceptors, guards
   app.useGlobalFilters(new HttpExceptionFilter());
-  app.useGlobalInterceptors(new LoggingInterceptor());
+  // ClassSerializerInterceptor applies @Exclude on entities (e.g. User.passwordHash, email, phone)
+  // to every HTTP response, including entities nested inside plain wrapper objects.
+  app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)), new LoggingInterceptor());
   app.useGlobalGuards(new RateLimitGuard());
 
   // CORS
