@@ -61,16 +61,48 @@ export interface ListingSummary {
   emirate?: string;
   community?: string;
   updatedAt?: string;
+  publishedAt?: string;
+  createdAt?: string;
+  condition?: string;
+  user?: { displayName?: string; phoneVerified?: boolean };
   images?: { thumbnailUrl?: string; fullUrl?: string; imageUrl?: string }[];
 }
 
-// The API may wrap the paginated body in { success, data }. Read both shapes.
-export function readListingsBody(json: any): { items: ListingSummary[]; pages: number } {
-  const body = json?.data && !Array.isArray(json.data) ? json.data : json ?? {};
+export const CONDITION_LABELS: Record<string, string> = {
+  new: 'New',
+  'like-new': 'Like new',
+  used: 'Used',
+  'for-parts': 'For parts',
+};
+
+// Reads GET /listings in every shape it has used:
+//   { success, data: [...], pagination: { pages, total } }   (current API)
+//   { success, data: { data: [...], pages, total } }          (older wrapper)
+//   { data: [...], pages, total }                             (unwrapped)
+export function readListingsBody(json: any): { items: ListingSummary[]; pages: number; total: number } {
+  const inner = json?.data && !Array.isArray(json.data) ? json.data : json ?? {};
+  const items = Array.isArray(json?.data) ? json.data : Array.isArray(inner?.data) ? inner.data : [];
+  const paging = json?.pagination ?? inner?.pagination ?? inner ?? {};
   return {
-    items: Array.isArray(body?.data) ? body.data : [],
-    pages: Number(body?.pages) || 1,
+    items,
+    pages: Math.max(Number(paging.pages) || 1, 1),
+    total: Number(paging.total) || items.length,
   };
+}
+
+// "Just now", "5 min ago", "3 h ago", "2 days ago", then a short date after a week.
+export function timeAgo(value?: string | Date | null, now: number = Date.now()): string {
+  if (!value) return '';
+  const then = new Date(value).getTime();
+  if (Number.isNaN(then)) return '';
+  const mins = Math.floor(Math.max(now - then, 0) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+  return new Date(then).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 export function primaryImage(listing: ListingSummary): string | null {
