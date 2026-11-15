@@ -17,7 +17,7 @@
     "start": "npm run start:prod --workspace=backend & npm run start:prod --workspace=frontend"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
-    "typescript": "^5.7.0"
+    "@types/node": "^24.19.2",
+    "typescript": "^6.0.3"
   }
 }
