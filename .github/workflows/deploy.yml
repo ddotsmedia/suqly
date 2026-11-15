@@ -187,7 +187,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Blocking: a critical advisory in production dependencies stops the deploy.
       # Blocks on high and critical production advisories (0 of each after the Nov 2026 upgrades).
       - name: Security check (blocks on high and critical)
         run: npm audit --omit=dev --audit-level=high
