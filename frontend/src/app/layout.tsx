@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Analytics from '@/components/Analytics';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import { SITE_URL, SUPPORT_WHATSAPP } from '@/lib/site';
-import { keywordsFor } from '@/lib/seo';
+import { jsonLdHtml, keywordsFor } from '@/lib/seo';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -19,7 +19,6 @@ export const metadata: Metadata = {
     type: 'website',
     siteName: 'Suqly',
     locale: 'en_AE',
-    url: SITE_URL,
   },
   twitter: {
     card: 'summary_large_image',
@@ -71,7 +70,7 @@ export default function RootLayout({
         <meta charSet="utf-8" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify([organizationJsonLd, websiteJsonLd]) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml([organizationJsonLd, websiteJsonLd]) }}
         />
       </head>
       <body>

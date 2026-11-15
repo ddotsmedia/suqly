@@ -1,6 +1,7 @@
 import VisualSearchUpload from '@/components/VisualSearchUpload';
 
 export const metadata = {
+  alternates: { canonical: '/search/visual' },
   title: 'Visual Search',
   description: 'Search for items using images',
 };
