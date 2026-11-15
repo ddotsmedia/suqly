@@ -1,0 +1,64 @@
+// Pure helpers for the seller dashboard. Status names and allowed transitions
+// mirror backend/src/listings/listings.service.ts (publish, pause, resume, markSold).
+
+export interface MyListing {
+  id: number;
+  title: string;
+  status: string;
+  price?: number | string | null;
+  currency?: string;
+  viewCount?: number;
+  createdAt?: string;
+  publishedAt?: string | null;
+  emirate?: string;
+  community?: string;
+  images?: { thumbnailUrl?: string; fullUrl?: string; imageUrl?: string }[];
+}
+
+export type StatusTab = 'all' | 'active' | 'draft' | 'paused' | 'sold' | 'other';
+
+export const STATUS_META: Record<string, { label: string; badge: string }> = {
+  active: { label: 'Live', badge: 'bg-emerald-100 text-emerald-800' },
+  draft: { label: 'Draft', badge: 'bg-gray-100 text-gray-700' },
+  paused: { label: 'Paused', badge: 'bg-amber-100 text-amber-800' },
+  sold: { label: 'Sold', badge: 'bg-blue-100 text-blue-800' },
+  pending_review: { label: 'In review', badge: 'bg-violet-100 text-violet-800' },
+  on_hold: { label: 'On hold', badge: 'bg-orange-100 text-orange-800' },
+  expired: { label: 'Expired', badge: 'bg-red-100 text-red-700' },
+};
+
+export function tabOf(status: string): StatusTab {
+  return status === 'active' || status === 'draft' || status === 'paused' || status === 'sold' ? status : 'other';
+}
+
+export function summarize(listings: MyListing[]) {
+  const counts: Record<StatusTab, number> = { all: listings.length, active: 0, draft: 0, paused: 0, sold: 0, other: 0 };
+  let views = 0;
+  for (const l of listings) {
+    counts[tabOf(l.status)]++;
+    views += Number(l.viewCount) || 0;
+  }
+  return { counts, views };
+}
+
+export type ListingAction = 'publish' | 'pause' | 'resume' | 'mark-sold';
+
+export const ACTION_REQUEST: Record<ListingAction, { method: 'POST' | 'PUT'; path: (id: number) => string; label: string }> = {
+  publish: { method: 'POST', path: (id) => `/listings/${id}/publish`, label: 'Publish' },
+  pause: { method: 'PUT', path: (id) => `/listings/${id}/pause`, label: 'Pause' },
+  resume: { method: 'PUT', path: (id) => `/listings/${id}/resume`, label: 'Resume' },
+  'mark-sold': { method: 'PUT', path: (id) => `/listings/${id}/mark-sold`, label: 'Mark sold' },
+};
+
+export function actionsFor(status: string): ListingAction[] {
+  switch (status) {
+    case 'draft':
+      return ['publish'];
+    case 'active':
+      return ['pause', 'mark-sold'];
+    case 'paused':
+      return ['resume', 'mark-sold'];
+    default:
+      return [];
+  }
+}
