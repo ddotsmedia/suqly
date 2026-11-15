@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import BrowseHero from '@/components/BrowseHero';
+import { CategoryTiles, EmirateTiles } from '@/components/BrowseLinks';
+import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
+import { emirateGradient } from '@/components/EmiratesGrid';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
@@ -41,54 +45,46 @@ export default async function EmirateCategoryPage({ params }: { params: Params }
   const listings = await fetchListingsFiltered({ emirate: emirate.slug, category: cat.slug });
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-gray-50">
       <Header />
 
-      <section className="bg-gradient-to-r from-blue-600 to-blue-700 text-white py-12 px-4">
-        <div className="max-w-6xl mx-auto">
-          <p className="text-blue-100 text-sm mb-2">
-            <Link href={`/emirates/${emirate.slug}`} className="hover:underline">{emirate.name}</Link>
-            {' / '}
-            <Link href={`/categories/${cat.slug}`} className="hover:underline">{cat.name}</Link>
-          </p>
-          <h1 className="text-4xl font-bold mb-2">{cat.name} in {emirate.name}</h1>
-          <p className="text-blue-100">{cat.description}</p>
-        </div>
-      </section>
+      <BrowseHero
+        crumbs={[
+          { name: 'Home', href: '/' },
+          { name: emirate.name, href: `/emirates/${emirate.slug}` },
+          { name: cat.name },
+        ]}
+        title={`${cat.name} in ${emirate.name}`}
+        subtitle={cat.description}
+        icon={(CATEGORY_STYLE[cat.slug] ?? CATEGORY_FALLBACK).icon}
+        gradient={emirateGradient(emirate.slug)}
+        scope={{ category: cat.slug, emirate: emirate.slug }}
+        searchLabel={`Search ${cat.name.toLowerCase()} in ${emirate.name}`}
+      />
 
       <section className="max-w-6xl mx-auto px-4 py-10">
-        <ListingCards listings={listings} />
-        <div className="mt-8 flex flex-wrap gap-6">
-          <Link href="/listings" className="text-blue-600 font-semibold hover:text-blue-700">
-            See all listings →
-          </Link>
-          <Link href={`/emirates/${emirate.slug}`} className="text-blue-600 font-semibold hover:text-blue-700">
-            All listings in {emirate.name} →
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <h2 className="text-2xl font-bold text-gray-900">Latest {cat.name.toLowerCase()} in {emirate.name}</h2>
+          <Link href={`/listings?category=${cat.slug}&emirate=${emirate.slug}`} className="shrink-0 text-sm font-semibold text-blue-700 hover:text-blue-800">
+            Filter and sort →
           </Link>
         </div>
+        <ListingCards
+          listings={listings}
+          emptyText={`No ${cat.name.toLowerCase()} listings in ${emirate.name} yet. Be the first to post one.`}
+        />
       </section>
 
-      <section className="max-w-6xl mx-auto px-4 pb-8">
-        <h2 className="text-xl font-semibold text-gray-900 mb-3">Other categories in {emirate.name}</h2>
-        <div className="flex flex-wrap gap-3">
-          {CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => (
-            <Link key={c.slug} href={`/emirates/${emirate.slug}/${c.slug}`} className="px-4 py-2 rounded-full border border-gray-300 text-gray-700 hover:border-blue-600 hover:text-blue-600">
-              {c.name}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="max-w-6xl mx-auto px-4 pb-12">
-        <h2 className="text-xl font-semibold text-gray-900 mb-3">{cat.name} in other emirates</h2>
-        <div className="flex flex-wrap gap-3">
-          {EMIRATES.filter((e) => e.slug !== emirate.slug).map((e) => (
-            <Link key={e.slug} href={`/emirates/${e.slug}/${cat.slug}`} className="px-4 py-2 rounded-full border border-gray-300 text-gray-700 hover:border-blue-600 hover:text-blue-600">
-              {e.name}
-            </Link>
-          ))}
-        </div>
-      </section>
+      <CategoryTiles
+        title={`Other categories in ${emirate.name}`}
+        categories={CATEGORIES.filter((c) => c.slug !== cat.slug)}
+        hrefFor={(c) => `/emirates/${emirate.slug}/${c}`}
+      />
+      <EmirateTiles
+        title={`${cat.name} in other emirates`}
+        emirates={EMIRATES.filter((e) => e.slug !== emirate.slug)}
+        hrefFor={(e) => `/emirates/${e}/${cat.slug}`}
+      />
 
       <Footer />
     </main>
