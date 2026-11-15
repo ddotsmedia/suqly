@@ -5,7 +5,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
 import { absoluteUrl, CATEGORIES, EMIRATES, fetchListingsFiltered, findEmirate } from '@/lib/site';
-import { breadcrumbJsonLd, keywordsFor } from '@/lib/seo';
+import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
 
 export function generateStaticParams() {
   return EMIRATES.map((e) => ({ slug: e.slug }));
@@ -47,7 +47,7 @@ export default async function EmiratePage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
+          __html: jsonLdHtml(
             breadcrumbJsonLd([
               { name: 'Home', path: '/' },
               { name: 'Emirates', path: '/emirates' },

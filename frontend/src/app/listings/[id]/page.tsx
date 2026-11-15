@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { absoluteUrl, API_URL, findCategory, findEmirate, primaryImage } from '@/lib/site';
-import { breadcrumbJsonLd, keywordsFor } from '@/lib/seo';
+import { absoluteUrl, API_URL, findCategory, findEmirate } from '@/lib/site';
+import { breadcrumbJsonLd, jsonLdHtml, keywordsFor, listingImageUrls, productJsonLd } from '@/lib/seo';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingDetailContent from './client';
@@ -37,7 +37,7 @@ export async function generateMetadata({
   const description = (listing.description ? `${listing.description} ${priceText}`.trim() : fallback)
     .toString()
     .slice(0, 160);
-  const image = primaryImage(listing);
+  const images = listingImageUrls(listing).slice(0, 4);
 
   return {
     title: `${listing.title} in ${emirateName}`,
@@ -53,7 +53,7 @@ export async function generateMetadata({
       description,
       url: absoluteUrl(`/listings/${id}`),
       type: 'website',
-      ...(image ? { images: [{ url: image }] } : {}),
+      ...(images.length ? { images: images.map((url) => ({ url, alt: listing.title })) } : {}),
     },
   };
 }
@@ -67,23 +67,7 @@ export default async function ListingDetailPage({
   const listing = await loadListing(id);
 
   // Product structured data is only added for real listings, and only with a price.
-  const productJsonLd =
-    listing && listing.price !== null && listing.price !== undefined
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'Product',
-          name: listing.title,
-          description: listing.description || undefined,
-          image: primaryImage(listing) || undefined,
-          url: absoluteUrl(`/listings/${id}`),
-          offers: {
-            '@type': 'Offer',
-            price: String(listing.price),
-            priceCurrency: listing.currency || 'AED',
-            url: absoluteUrl(`/listings/${id}`),
-          },
-        }
-      : null;
+  const product = listing ? productJsonLd(listing, `/listings/${id}`) : null;
 
   const categoryName = listing ? findCategory(listing.category)?.name ?? listing.category : null;
   const breadcrumbs = listing
@@ -97,16 +81,16 @@ export default async function ListingDetailPage({
   return (
     <main className="min-h-screen bg-white pb-20 md:pb-0">
       <Header />
-      {productJsonLd && (
+      {product && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml(product) }}
         />
       )}
       {breadcrumbs && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml(breadcrumbs) }}
         />
       )}
       <ListingDetailContent />

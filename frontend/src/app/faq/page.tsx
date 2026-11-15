@@ -1,7 +1,9 @@
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { jsonLdHtml } from '@/lib/seo';
 
 export const metadata = {
+  alternates: { canonical: '/faq' },
   title: 'FAQ',
   description: 'Answers to common questions about buying and selling on Suqly.',
 };
@@ -56,7 +58,7 @@ export default function FaqPage() {
     <main className="min-h-screen bg-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(faqJsonLd) }}
       />
       <Header />
 
