@@ -1,3 +1,6 @@
+# Installs exactly the versions in the root package-lock.json (npm workspaces),
+# so images match what CI tested instead of resolving fresh versions on each build.
+
 # Build stage
 FROM node:20-alpine AS builder
 
@@ -16,22 +19,20 @@ ENV NEXT_PUBLIC_ENABLE_ANALYTICS=$NEXT_PUBLIC_ENABLE_ANALYTICS
 ENV NEXT_PUBLIC_ENABLE_SENTRY=$NEXT_PUBLIC_ENABLE_SENTRY
 ENV NODE_ENV=production
 
-# Copy package files
-COPY frontend/package.json ./
-COPY frontend/package-lock.json* ./
+# Lockfile plus every workspace manifest (npm ci validates them all)
+COPY package.json package-lock.json ./
+COPY frontend/package.json ./frontend/
+COPY backend/package.json ./backend/
 
-# Install dependencies
-RUN npm install --legacy-peer-deps
+# typescript, tailwindcss and postcss are dev dependencies; NODE_ENV=production would skip them
+RUN npm ci --workspace=frontend --include=dev --no-audit --no-fund
 
 # Copy source code and config
-COPY frontend/src ./src
-COPY frontend/next.config.js ./
-COPY frontend/security-headers.js ./
-COPY frontend/tsconfig.json ./
-COPY frontend/postcss.config.js ./
-COPY frontend/tailwind.config.js ./
+COPY frontend/src ./frontend/src
+COPY frontend/next.config.js frontend/security-headers.js frontend/tsconfig.json frontend/postcss.config.js frontend/tailwind.config.js ./frontend/
 
 # Build the application
+WORKDIR /app/frontend
 RUN npm run build
 
 # Production stage
@@ -42,21 +43,23 @@ WORKDIR /app
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init
 
-# Copy package files
-COPY frontend/package.json ./
-COPY frontend/package-lock.json* ./
+COPY package.json package-lock.json ./
+COPY frontend/package.json ./frontend/
+COPY backend/package.json ./backend/
 
-# Install production dependencies only
-RUN npm install --production --legacy-peer-deps
+# Install production dependencies only, pinned by the lockfile
+RUN npm ci --workspace=frontend --omit=dev --no-audit --no-fund && npm cache clean --force
 
 # Copy built application from builder
-COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/frontend/.next ./frontend/.next
 # next start reads runtime settings (poweredByHeader, images) from the config file
-COPY --from=builder /app/next.config.js /app/security-headers.js ./
+COPY --from=builder /app/frontend/next.config.js /app/frontend/security-headers.js ./frontend/
 
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
 USER nodejs
+
+WORKDIR /app/frontend
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
