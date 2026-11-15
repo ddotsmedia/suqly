@@ -45,3 +45,16 @@ describe('timeAgo', () => {
     expect(timeAgo('not a date', now)).toBe('');
   });
 });
+
+import { SUPPORT_WHATSAPP, supportWhatsAppUrl } from '@/lib/site';
+
+describe('supportWhatsAppUrl', () => {
+  it('links to the Suqly support number', () => {
+    expect(SUPPORT_WHATSAPP.e164).toBe('+971509379212');
+    expect(supportWhatsAppUrl()).toBe('https://wa.me/971509379212');
+  });
+
+  it('prefills an encoded message', () => {
+    expect(supportWhatsAppUrl('Hello & help?')).toBe('https://wa.me/971509379212?text=Hello%20%26%20help%3F');
+  });
+});

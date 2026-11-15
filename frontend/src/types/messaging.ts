@@ -1,4 +1,4 @@
-export type ContactMethod = 'whatsapp' | 'telegram';
+export type ContactMethod = 'whatsapp';
 
 export interface ContactLink {
   url: string;
@@ -8,15 +8,11 @@ export interface ContactLink {
 
 export interface ContactMethods {
   whatsappEnabled: boolean;
-  telegramEnabled: boolean;
   whatsappLink?: string;
-  telegramLink?: string;
   maskedPhone?: string;
 }
 
 export interface ContactInfo {
   phoneNumber?: string;
-  telegramUsername?: string;
   whatsappEnabled?: boolean;
-  telegramEnabled?: boolean;
 }
