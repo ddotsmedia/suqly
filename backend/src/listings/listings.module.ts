@@ -32,6 +32,8 @@ import { FeaturedListing } from './featured-listing.entity';
 import { UsersModule } from '../users/users.module';
 import { ModerationModule } from '../moderation/moderation.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { Notification } from '../notifications/notification.entity';
+import { PriceDropService } from './price-drop.service';
 import { SavedSearchesEmailProcessor } from '../jobs/saved-searches-email.processor';
 import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expiry.processor';
 
@@ -46,6 +48,7 @@ import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expir
       WishlistItem,
       WishlistShare,
       FeaturedListing,
+      Notification,
     ]),
     UsersModule,
     ModerationModule,
@@ -63,6 +66,7 @@ import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expir
   ],
   providers: [
     ListingsService,
+    PriceDropService,
     ImageCompressionService,
     ImageUploadService,
     CsvImportService,
@@ -77,6 +81,7 @@ import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expir
   ],
   exports: [
     ListingsService,
+    PriceDropService,
     ImageCompressionService,
     ImageUploadService,
     CsvImportService,
