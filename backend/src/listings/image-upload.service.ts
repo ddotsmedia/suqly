@@ -2,7 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import sharp from 'sharp';
 import * as path from 'path';
 import * as fs from 'fs/promises';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID as uuidv4 } from 'crypto';
 
 interface CompressedImage {
   id: string;

@@ -31,7 +31,8 @@ async function bootstrap() {
       environment: process.env.NODE_ENV || 'development',
       tracesSampleRate: 1.0,
     });
-    app.use(Sentry.Handlers.requestHandler());
+    // Sentry 8+: request isolation is automatic; this adds the Express error handler.
+    Sentry.setupExpressErrorHandler(app.getHttpAdapter().getInstance());
   }
 
   // Global validation

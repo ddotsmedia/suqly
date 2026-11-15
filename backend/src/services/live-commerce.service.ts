@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { Listing } from '../listings/listing.entity';
 import { User } from '../users/user.entity';
 import * as AgoraAccessToken from 'agora-access-token';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID as uuidv4 } from 'crypto';
 
 @Injectable()
 export class LiveCommerceService {
