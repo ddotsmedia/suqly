@@ -207,9 +207,27 @@ jobs:
       group: production-deploy
       cancel-in-progress: false
     steps:
+      # Builds run in parallel, so an older commit's deploy can start after a newer one has
+      # already shipped and silently roll production back. Only the commit at the tip of
+      # main deploys; older runs skip, because the newer run contains their changes.
+      - name: Skip if a newer commit is on main
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)
+          if [ "$head" != "${{ github.sha }}" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::main is now at $head; skipping deploy of older commit ${{ github.sha }}"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.latest.outputs.skip != 'true'
 
       - name: Copy compose file to VPS
+        if: steps.latest.outputs.skip != 'true'
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -221,6 +239,7 @@ jobs:
           strip_components: 0
 
       - name: Deploy on VPS
+        if: steps.latest.outputs.skip != 'true'
         uses: appleboy/ssh-action@v1.0.3
         env:
           GHCR_USER: ${{ github.actor }}
@@ -293,6 +312,7 @@ jobs:
             echo "✅ Deployment complete: $IMAGE_TAG"
 
       - name: Verify frontend deployment
+        if: steps.latest.outputs.skip != 'true'
         run: |
           echo "Waiting for frontend to stabilize..."
           sleep 10
@@ -306,6 +326,7 @@ jobs:
           fi
 
       - name: Verify public health endpoints
+        if: steps.latest.outputs.skip != 'true'
         run: |
           echo "Verifying backend health..."
           if curl -sf https://suqly.com/api/health > /dev/null; then
