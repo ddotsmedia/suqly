@@ -1,87 +1,130 @@
 'use client';
 
+import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { Search, CirclePlus, MessageCircle, ShieldCheck, MapPin } from 'lucide-react';
+import { CATEGORIES } from '@/lib/site';
+
+const POPULAR = ['iPhone', 'Sofa', 'Bicycle', 'PlayStation', 'Dining table', 'Laptop'];
 
 export default function Hero() {
   const router = useRouter();
-  const [term, setTerm] = useState('');
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
 
-  function handleSearch(e: FormEvent<HTMLFormElement>) {
+  const handleSearch = (e: FormEvent) => {
     e.preventDefault();
-    const q = term.trim();
-    router.push(q ? `/listings?q=${encodeURIComponent(q)}` : '/listings');
-  }
+    const params = new URLSearchParams();
+    const q = query.trim();
+    if (q) params.set('q', q);
+    if (category) params.set('category', category);
+    const qs = params.toString();
+    router.push(qs ? `/listings?${qs}` : '/listings');
+  };
 
   return (
-    <section className="relative bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 overflow-hidden">
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl"></div>
-        <div className="absolute top-40 right-10 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl"></div>
-        <div className="absolute -bottom-8 left-1/2 w-72 h-72 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl"></div>
-      </div>
+    <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-indigo-700 to-violet-800 text-white">
+      {/* Decorative dot grid and soft light */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-20"
+        style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.35) 1px, transparent 1px)', backgroundSize: '22px 22px' }}
+      />
+      <div aria-hidden="true" className="absolute -top-32 -right-24 h-96 w-96 rounded-full bg-fuchsia-400/30 blur-3xl" />
+      <div aria-hidden="true" className="absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-cyan-400/25 blur-3xl" />
 
-      <div className="relative max-w-6xl mx-auto px-4 py-20 md:py-32">
-        <div className="text-center">
-          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-            Find Verified
-            <span className="block bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              Local Listings
-            </span>
-          </h1>
+      <div className="relative max-w-7xl mx-auto px-4 pt-14 pb-16 md:pt-20 md:pb-24">
+        <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium backdrop-blur">
+          <MapPin className="h-4 w-4" aria-hidden="true" /> Across all seven emirates
+        </p>
+        <h1 className="mt-5 max-w-3xl text-4xl md:text-6xl font-extrabold leading-tight tracking-tight">
+          Buy and sell anything
+          <span className="block bg-gradient-to-r from-amber-200 via-pink-200 to-cyan-200 bg-clip-text text-transparent">
+            near you in the UAE
+          </span>
+        </h1>
+        <p className="mt-5 max-w-2xl text-lg text-blue-100">
+          Phones, furniture, cars, property and more from people in your area. Chat with the seller, meet, and close the deal.
+        </p>
 
-          <p className="text-lg md:text-xl text-gray-700 mb-12 max-w-3xl mx-auto leading-relaxed">
-            Discover authentic listings from verified sellers in your neighborhood. Shop with confidence knowing every listing is genuine.
-          </p>
-
-          <form onSubmit={handleSearch} role="search" className="max-w-2xl mx-auto mb-12">
-            <div className="relative group">
-              <input
-                type="search"
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-                aria-label="Search listings"
-                placeholder="Search listings, categories, sellers..."
-                className="w-full px-6 py-4 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none text-lg shadow-md group-hover:shadow-lg transition-all"
-              />
-              <button
-                type="submit"
-                className="absolute right-3 top-1/2 -translate-y-1/2 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-2.5 rounded-lg hover:shadow-md transition-all font-semibold"
-              >
-                Search
-              </button>
-            </div>
-          </form>
-
-          <div className="flex flex-wrap justify-center gap-4 md:gap-6">
-            <Link
-              href="/listings"
-              className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:shadow-lg font-semibold transition-all inline-flex items-center gap-2"
-            >
-              Browse Listings
-              <span>→</span>
-            </Link>
-            <Link
-              href="/auth"
-              className="px-8 py-3 bg-white text-blue-600 border-2 border-blue-600 rounded-lg hover:bg-blue-50 font-semibold transition-all"
-            >
-              Start Selling
-            </Link>
+        <form
+          onSubmit={handleSearch}
+          role="search"
+          className="mt-8 flex flex-col sm:flex-row gap-2 rounded-2xl bg-white p-2 shadow-2xl shadow-indigo-950/30 max-w-3xl"
+        >
+          <label htmlFor="hero-search" className="sr-only">Search listings</label>
+          <div className="flex flex-1 items-center gap-2 px-3">
+            <Search className="h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
+            <input
+              id="hero-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="What are you looking for?"
+              maxLength={100}
+              className="w-full py-3 text-gray-900 placeholder:text-gray-400 outline-none"
+            />
           </div>
-
-          <ul className="mt-10 flex flex-wrap justify-center gap-3" aria-label="Trust features">
-            {['SSL Encrypted'].map((label) => (
-              <li
-                key={label}
-                className="flex items-center gap-2 rounded-full bg-white/80 border border-gray-200 px-4 py-2 text-sm font-medium text-gray-800 shadow-soft"
-              >
-                <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-green-100 text-green-700 text-xs font-bold">✓</span>
-                {label}
-              </li>
+          <label htmlFor="hero-category" className="sr-only">Category</label>
+          <select
+            id="hero-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-gray-700 sm:w-44"
+          >
+            <option value="">All categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c.slug} value={c.slug}>{c.name}</option>
             ))}
-          </ul>
+          </select>
+          <button
+            type="submit"
+            className="rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-6 py-3 font-semibold text-white hover:from-blue-700 hover:to-violet-700"
+          >
+            Search
+          </button>
+        </form>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-blue-100">Popular:</span>
+          {POPULAR.map((term) => (
+            <Link
+              key={term}
+              href={`/listings?q=${encodeURIComponent(term)}`}
+              className="rounded-full bg-white/15 px-3 py-1 font-medium hover:bg-white/25"
+            >
+              {term}
+            </Link>
+          ))}
         </div>
+
+        <div className="mt-10 flex flex-wrap gap-3">
+          <Link
+            href="/sell"
+            className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 font-bold text-gray-900 shadow-lg hover:bg-amber-300"
+          >
+            <CirclePlus className="h-5 w-5" aria-hidden="true" /> Post an ad
+          </Link>
+          <Link
+            href="/listings"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/40 px-6 py-3 font-semibold hover:bg-white/10"
+          >
+            Browse all listings
+          </Link>
+        </div>
+
+        <ul className="mt-10 grid gap-3 sm:grid-cols-3 max-w-3xl text-sm">
+          <li className="flex items-center gap-2 text-blue-100">
+            <MessageCircle className="h-5 w-5 text-cyan-200" aria-hidden="true" /> Chat with sellers in the app
+          </li>
+          <li className="flex items-center gap-2 text-blue-100">
+            <ShieldCheck className="h-5 w-5 text-emerald-200" aria-hidden="true" /> Report listings and get them reviewed
+          </li>
+          <li className="flex items-center gap-2 text-blue-100">
+            <MapPin className="h-5 w-5 text-pink-200" aria-hidden="true" /> Filter by emirate and area
+          </li>
+        </ul>
       </div>
     </section>
   );

@@ -1,49 +1,59 @@
 import Link from 'next/link';
+import { ArrowRight, Camera, Crown, Video, type LucideIcon } from 'lucide-react';
 
-const TOOLS = [
+const TOOLS: { href: string; title: string; description: string; icon: LucideIcon; color: string }[] = [
   {
     href: '/search/visual',
-    title: 'Visual Search',
+    title: 'Visual search',
     description: 'Upload a photo to find similar items on Suqly.',
-    icon: '🔍',
+    icon: Camera,
+    color: 'from-violet-500 to-fuchsia-500',
   },
   {
     href: '/live',
-    title: 'Live Sessions',
+    title: 'Live sessions',
     description: 'Watch sellers show items live and ask questions.',
-    icon: '🎥',
+    icon: Video,
+    color: 'from-rose-500 to-orange-500',
   },
   {
     href: '/subscriptions',
-    title: 'Seller Plans',
+    title: 'Seller plans',
     description: 'Compare plans to list more items and get featured.',
-    icon: '⭐',
+    icon: Crown,
+    color: 'from-amber-500 to-yellow-500',
   },
 ];
 
 export default function HomeTools() {
   return (
-    <section className="py-16 px-4 bg-white">
-      <div className="max-w-6xl mx-auto">
-        <h2 className="text-3xl font-bold text-gray-900 mb-2">Tools</h2>
-        <p className="text-gray-600 mb-8">More ways to search, buy and sell on Suqly</p>
+    <section className="max-w-7xl mx-auto px-4 py-14" aria-labelledby="tools-heading">
+      <h2 id="tools-heading" className="text-3xl font-bold text-gray-900">More ways to use Suqly</h2>
+      <p className="mt-1 mb-8 text-gray-600">Tools to search, buy and sell</p>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {TOOLS.map((tool) => (
-            <Link
-              key={tool.href}
-              href={tool.href}
-              className="group p-6 rounded-xl border border-gray-200 hover:border-blue-300 hover:shadow-md transition-all bg-white"
-            >
-              <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-3xl mb-4" aria-hidden="true">{tool.icon}</div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2 group-hover:text-blue-600">
-                {tool.title} <span aria-hidden="true">→</span>
-              </h3>
-              <p className="text-gray-600">{tool.description}</p>
-            </Link>
-          ))}
-        </div>
-      </div>
+      <ul className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {TOOLS.map((tool) => {
+          const Icon = tool.icon;
+          return (
+            <li key={tool.href}>
+              <Link
+                href={tool.href}
+                className="group flex h-full items-start gap-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100 transition hover:-translate-y-1 hover:shadow-lg"
+              >
+                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${tool.color} text-white shadow`}>
+                  <Icon className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="flex items-center gap-1 text-lg font-semibold text-gray-900 group-hover:text-blue-700">
+                    {tool.title} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                  <span className="mt-1 block text-sm text-gray-600">{tool.description}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
