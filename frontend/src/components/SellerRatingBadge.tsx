@@ -21,7 +21,8 @@ export function SellerRatingBadge({ sellerId }: { sellerId: number }) {
     fetchStats();
   }, [sellerId]);
 
-  if (!stats) return null;
+  // Hide when the stats call failed or the seller has no reviews yet, rather than showing "0.0 (0 reviews)".
+  if (!stats || typeof stats.avgRating !== 'number' || !(stats.totalReviews > 0)) return null;
 
   return (
     <div className="flex items-center gap-2 bg-yellow-50 px-3 py-1 rounded-full inline-block">
