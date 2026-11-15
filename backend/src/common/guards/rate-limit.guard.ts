@@ -6,8 +6,16 @@ export class RateLimitGuard implements CanActivate {
   private readonly LIMIT_PER_MIN = 100;
   private readonly USER_LIMIT_PER_MIN = 50;
   private readonly SKIP_PATHS = ['/health', '/api/docs'];
-  // Stricter per-IP limits on endpoints that send SMS or verify codes
-  private readonly AUTH_LIMITS: Record<string, number> = { '/auth/login': 5, '/auth/verify-otp': 10 };
+  // Stricter per-IP, per-minute limits on endpoints that send SMS/email, check credentials or verify codes
+  private readonly AUTH_LIMITS: Record<string, number> = {
+    '/auth/login': 5,
+    '/auth/verify-otp': 10,
+    '/auth/login-email': 10,
+    '/auth/login-admin': 5,
+    '/auth/register': 5,
+    '/auth/resend-verification': 3,
+    '/auth/verify-email': 10,
+  };
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();

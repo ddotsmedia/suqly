@@ -3,6 +3,18 @@
 import { useState } from 'react';
 import { Button, Input, Alert, Card } from '@/components';
 
+// Shows the API's own message (e.g. "Please wait a minute…", "Too many wrong codes…") when it sends one.
+async function apiErrorMessage(res: Response, fallback: string): Promise<string> {
+  if (res.status === 429) {
+    const body = await res.json().catch(() => null);
+    const message = body?.error ?? body?.message;
+    return typeof message === 'string' && message !== 'Too many requests' ? message : 'Too many attempts. Please wait a minute and try again.';
+  }
+  const body = await res.json().catch(() => null);
+  const message = body?.error ?? body?.message;
+  return typeof message === 'string' ? message : fallback;
+}
+
 export default function AuthPage() {
   const [tab, setTab] = useState<'signin' | 'register'>('signin');
   const [loading, setLoading] = useState(false);
@@ -63,7 +75,7 @@ export default function AuthPage() {
         setShowOtp(true);
         setError('');
       } else {
-        setError('Failed to send OTP');
+        setError(await apiErrorMessage(res, 'Failed to send OTP'));
       }
     } catch (err) {
       setError('Error sending OTP');
@@ -91,7 +103,7 @@ export default function AuthPage() {
         }
         window.location.href = '/seller/dashboard';
       } else {
-        setError('Invalid OTP');
+        setError(await apiErrorMessage(res, 'Invalid OTP'));
       }
     } catch (err) {
       setError('Error verifying OTP');

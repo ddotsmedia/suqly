@@ -1,4 +1,11 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -8,7 +15,17 @@ import { EmailService } from '../notifications/email.service';
 import * as crypto from 'crypto';
 import * as bcrypt from 'bcrypt';
 
-const otpStore = new Map<string, { code: string; expires: number }>();
+// In-memory OTP state: valid while the API runs as a single instance. Moving it to Redis is Phase 2.
+const otpStore = new Map<string, { code: string; expires: number; attempts: number; sentAt: number }>();
+const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_RESEND_MS = 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+
+function sameCode(a: string, b: string): boolean {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
 
 @Injectable()
 export class AuthService {
@@ -46,12 +63,19 @@ export class AuthService {
   }
 
   async sendOTP(phone: string): Promise<{ success: boolean; message: string }> {
+    const now = Date.now();
+    const existing = otpStore.get(phone);
+    // One SMS per phone per minute, whatever IP the requests come from.
+    if (existing && now - existing.sentAt < OTP_RESEND_MS && existing.expires > now) {
+      throw new HttpException('Please wait a minute before requesting another code', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    if (otpStore.size > 10000) {
+      for (const [k, v] of otpStore) if (v.expires < now) otpStore.delete(k);
+    }
+
     const otp = crypto.randomInt(100000, 999999).toString();
 
-    otpStore.set(phone, {
-      code: otp,
-      expires: Date.now() + 600000,
-    });
+    otpStore.set(phone, { code: otp, expires: now + OTP_TTL_MS, attempts: 0, sentAt: now });
 
     await this.smsService.sendOtp(phone, otp);
 
@@ -68,7 +92,13 @@ export class AuthService {
       throw new UnauthorizedException('OTP expired');
     }
 
-    if (otpData.code !== code) {
+    if (!sameCode(otpData.code, code)) {
+      otpData.attempts += 1;
+      // Cap guesses per code across all IPs; after that a new code must be requested.
+      if (otpData.attempts >= OTP_MAX_ATTEMPTS) {
+        otpStore.delete(phone);
+        throw new UnauthorizedException('Too many wrong codes. Request a new OTP.');
+      }
       throw new UnauthorizedException('Invalid OTP');
     }
 
