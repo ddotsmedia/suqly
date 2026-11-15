@@ -1,45 +1,93 @@
 import Link from 'next/link';
-import { ListingSummary, primaryImage } from '@/lib/site';
+import { CONDITION_LABELS, ListingSummary, findEmirate, primaryImage, timeAgo } from '@/lib/site';
 
-// Server-rendered grid used by category and emirate pages.
-export default function ListingCards({ listings }: { listings: ListingSummary[] }) {
+function formatPrice(listing: ListingSummary) {
+  if (listing.price === null || listing.price === undefined) return 'Price on request';
+  return `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}`;
+}
+
+function placeLabel(listing: ListingSummary) {
+  // Known slugs get their display name; anything else is title-cased rather than shown raw.
+  const emirate = listing.emirate
+    ? findEmirate(listing.emirate)?.name ??
+      listing.emirate.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    : '';
+  return [listing.community, emirate].filter(Boolean).join(', ');
+}
+
+export function ListingCard({ listing, priority = false }: { listing: ListingSummary; priority?: boolean }) {
+  const image = primaryImage(listing);
+  const photos = listing.images?.length ?? 0;
+  const condition = listing.condition ? CONDITION_LABELS[listing.condition] : undefined;
+  const posted = timeAgo(listing.publishedAt ?? listing.createdAt);
+  const place = placeLabel(listing);
+
+  return (
+    <Link
+      href={`/listings/${listing.id}`}
+      className="group flex w-full flex-col rounded-xl border border-gray-200 overflow-hidden bg-white hover:shadow-lg hover:border-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 transition"
+    >
+      <div className="relative aspect-[4/3] bg-gray-100">
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={image}
+            alt={listing.title}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm" aria-hidden="true">
+            No photo
+          </div>
+        )}
+        {condition && (
+          <span className="absolute left-2 top-2 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-gray-800 shadow-sm">
+            {condition}
+          </span>
+        )}
+        {photos > 1 && (
+          <span className="absolute right-2 bottom-2 rounded-md bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white">
+            {photos} photos
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col p-4">
+        <p className="text-lg font-bold text-gray-900">{formatPrice(listing)}</p>
+        <h3 className="mt-1 font-medium text-gray-800 line-clamp-2 group-hover:text-blue-700">{listing.title}</h3>
+        <div className="mt-auto pt-3 flex items-center justify-between gap-2 text-xs text-gray-500">
+          <span className="truncate">{place}</span>
+          {posted && <span className="shrink-0">{posted}</span>}
+        </div>
+        {listing.user?.phoneVerified && (
+          <p className="mt-2 text-xs font-medium text-green-700">✓ Phone-verified seller</p>
+        )}
+      </div>
+    </Link>
+  );
+}
+
+// Grid used by browse, category, emirate, community and seller pages.
+export default function ListingCards({
+  listings,
+  emptyText = 'No listings yet. Check back soon.',
+}: {
+  listings: ListingSummary[];
+  emptyText?: string;
+}) {
   if (listings.length === 0) {
-    return <p className="text-gray-600">No listings yet. Check back soon.</p>;
+    return <p className="text-gray-600">{emptyText}</p>;
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      {listings.map((listing) => {
-        const image = primaryImage(listing);
-        return (
-          <Link
-            key={listing.id}
-            href={`/listings/${listing.id}`}
-            className="block rounded-xl border border-gray-200 overflow-hidden hover:shadow-md transition-shadow bg-white"
-          >
-            {image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={image}
-                alt={listing.title}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-48 object-cover bg-gray-100"
-              />
-            ) : (
-              <div className="w-full h-48 bg-gray-100" aria-hidden="true" />
-            )}
-            <div className="p-4">
-              <h3 className="font-semibold text-gray-900 line-clamp-2">{listing.title}</h3>
-              <p className="text-green-600 font-bold mt-2">
-                {listing.price === null || listing.price === undefined
-                  ? 'Price on request'
-                  : `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}`}
-              </p>
-            </div>
-          </Link>
-        );
-      })}
-    </div>
+    <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      {listings.map((listing, i) => (
+        <li key={listing.id} className="flex">
+          <ListingCard listing={listing} priority={i < 4} />
+        </li>
+      ))}
+    </ul>
   );
 }

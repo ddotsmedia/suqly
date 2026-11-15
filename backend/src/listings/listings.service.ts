@@ -17,6 +17,19 @@ import { isValidSubcategory } from './subcategories';
 
 export const LISTING_CONDITIONS = ['new', 'like-new', 'used', 'for-parts'];
 
+// Browse sort keys mapped to a fixed column and direction; unknown keys fall back to newest.
+export const LISTING_SORTS: Record<string, [string, 'ASC' | 'DESC']> = {
+  newest: ['listing.publishedAt', 'DESC'],
+  'price-asc': ['listing.price', 'ASC'],
+  'price-desc': ['listing.price', 'DESC'],
+};
+
+export const POSTED_WITHIN_MS: Record<string, number> = {
+  '24h': 24 * 60 * 60 * 1000,
+  '7d': 7 * 24 * 60 * 60 * 1000,
+  '30d': 30 * 24 * 60 * 60 * 1000,
+};
+
 @Injectable()
 export class ListingsService {
   constructor(
@@ -119,9 +132,27 @@ export class ListingsService {
       }
     }
 
+    const q = typeof filters.q === 'string' ? filters.q.trim().slice(0, 100) : '';
+    if (q) {
+      // Escape LIKE wildcards so user input is matched literally.
+      const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      query = query.andWhere('(listing.title ILIKE :q OR listing.description ILIKE :q)', { q: like });
+    }
+
+    if (filters.condition && LISTING_CONDITIONS.includes(filters.condition)) {
+      query = query.andWhere('listing.condition = :condition', { condition: filters.condition });
+    }
+
+    const windowMs = POSTED_WITHIN_MS[filters.postedWithin as string];
+    if (windowMs) {
+      query = query.andWhere('listing.publishedAt >= :since', { since: new Date(Date.now() - windowMs) });
+    }
+
     const total = await query.getCount();
+    const [sortColumn, sortDir] = LISTING_SORTS[filters.sort as string] ?? LISTING_SORTS.newest;
     const listings = await query
-      .orderBy('listing.publishedAt', 'DESC')
+      .orderBy(sortColumn, sortDir, 'NULLS LAST')
+      .addOrderBy('listing.id', 'DESC')
       .skip((page - 1) * limit)
       .take(limit)
       .getMany();

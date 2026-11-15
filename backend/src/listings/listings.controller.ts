@@ -48,6 +48,10 @@ export class ListingsController {
     @Query('priceMax') priceMax?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('q') q?: string,
+    @Query('sort') sort?: string,
+    @Query('condition') condition?: string,
+    @Query('postedWithin') postedWithin?: string,
   ) {
     const filters = {
       category,
@@ -56,13 +60,16 @@ export class ListingsController {
       community,
       priceMin: priceMin ? parseFloat(priceMin) : undefined,
       priceMax: priceMax ? parseFloat(priceMax) : undefined,
+      q,
+      sort,
+      condition,
+      postedWithin,
     };
 
-    const result = await this.listingsService.findAll(
-      filters,
-      page ? parseInt(page) : 1,
-      limit ? parseInt(limit) : 20,
-    );
+    // Clamp paging so a single request cannot ask for an unbounded result set.
+    const pageNum = Math.min(Math.max(parseInt(page ?? '', 10) || 1, 1), 10000);
+    const limitNum = Math.min(Math.max(parseInt(limit ?? '', 10) || 20, 1), 100);
+    const result = await this.listingsService.findAll(filters, pageNum, limitNum);
 
     return {
       success: true,
