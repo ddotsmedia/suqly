@@ -3,12 +3,14 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Listing } from './listing.entity';
 import { ListingImage } from './listing-image.entity';
 import { ListingPriceHistory } from './listing-price-history.entity';
+import { PriceDropService } from './price-drop.service';
 import { UsersService } from '../users/users.service';
 import { ImageCompressionService } from './image-compression.service';
 import { ModerationService } from '../moderation/moderation.service';
@@ -42,6 +44,7 @@ export class ListingsService {
     private usersService: UsersService,
     private imageCompressionService: ImageCompressionService,
     private moderationService: ModerationService,
+    @Optional() private priceDropService?: PriceDropService,
   ) {}
 
   async create(
@@ -241,6 +244,7 @@ export class ListingsService {
 
     if (changes.price) {
       await this.recordPriceChange(id, changes.price, changes.currency || 'AED');
+      await this.priceDropService?.notify(updated, listing.price, changes.price);
     }
 
     return updated;

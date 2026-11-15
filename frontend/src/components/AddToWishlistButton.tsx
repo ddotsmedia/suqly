@@ -21,7 +21,7 @@ export function AddToWishlistButton({
   const handleClick = async () => {
     try {
       await add();
-      setToastMessage('✓ Added to wishlist');
+      setToastMessage("✓ Saved. We'll let you know if the price drops.");
       setShowToast(true);
       onSuccess?.();
       setTimeout(() => setShowToast(false), 3000);

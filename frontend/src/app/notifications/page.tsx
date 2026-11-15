@@ -5,15 +5,10 @@ import { useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
+import { NotificationRow, splitNotification } from '@/lib/notifications';
+import { TrendingDown } from 'lucide-react';
 
-interface Notification {
-  id: number;
-  title: string;
-  message: string;
-  type?: string;
-  isRead: boolean;
-  createdAt: string;
-}
+type Notification = NotificationRow;
 
 export default function NotificationsPage() {
   const [items, setItems] = useState<Notification[]>([]);
@@ -65,23 +60,39 @@ export default function NotificationsPage() {
         )}
 
         <ul className="space-y-3">
-          {items.map((n) => (
+          {items.map((n) => {
+            const { text, href } = splitNotification(n);
+            const drop = n.topic === 'price_drop';
+            return (
             <li
               key={n.id}
               className={`rounded-xl border p-4 bg-white ${n.isRead ? 'border-gray-200' : 'border-blue-300'}`}
             >
               <div className="flex justify-between gap-4">
-                <p className={`font-semibold ${n.isRead ? 'text-gray-800' : 'text-gray-900'}`}>{n.title}</p>
+                <p className={`flex items-center gap-2 font-semibold ${n.isRead ? 'text-gray-800' : 'text-gray-900'}`}>
+                  {drop && (
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 text-white">
+                      <TrendingDown className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  )}
+                  {n.title}
+                </p>
                 <span className="text-xs text-gray-500 whitespace-nowrap">{new Date(n.createdAt).toLocaleString()}</span>
               </div>
-              <p className="text-sm text-gray-600 mt-1">{n.message}</p>
+              {text && <p className="text-sm text-gray-600 mt-1">{text}</p>}
+              {href && (
+                <Link href={href} className="mt-2 inline-block text-sm font-semibold text-blue-700 hover:underline">
+                  View listing
+                </Link>
+              )}
               {!n.isRead && (
                 <button onClick={() => markRead(n.id)} className="mt-2 text-sm text-blue-600 font-semibold">
                   Mark as read
                 </button>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       </section>
       <Footer />

@@ -3,6 +3,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
 export const metadata = {
+  alternates: { canonical: '/sell' },
   title: 'Sell on Suqly',
   description: 'List your items on Suqly in a few simple steps and reach buyers across the UAE.',
 };
@@ -68,7 +69,7 @@ export default function SellPage() {
 
       <section className="py-16 px-4 text-center">
         <h2 className="text-3xl font-bold text-gray-900 mb-4">Ready to list your first item?</h2>
-        <Link href="/auth" className="inline-block px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all">
+        <Link href="/auth?next=/sell/new" className="inline-block px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all">
           Create your account
         </Link>
       </section>
