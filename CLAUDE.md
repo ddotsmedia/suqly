@@ -1,12 +1,12 @@
 # Suqly — Claude Code Conventions
 
 ## Project Overview
-**Suqly**: UAE marketplace. Next.js 15 frontend + NestJS 10 backend. Bilingual EN/AR.  
+**Suqly**: UAE marketplace. Next.js 16 frontend + NestJS 12 backend (Node 24). Bilingual EN/AR.  
 **Current Phase**: P1 (Real Features) — Image compression, real messaging, SMS/Email, seller stats, moderation.  
 **S01 Commit**: `930b761` — Foundation: 32 endpoints, Docker setup, TypeScript strict.
 
 ## Backend Architecture
-- **Framework**: NestJS 10 (controllers, services, modules)
+- **Framework**: NestJS 12 (controllers, services, modules; packages are ESM, loaded via Node 24 require(esm))
 - **Database**: PostgreSQL 15 via TypeORM, schema at `database/migrations/001-initial-schema.sql`
 - **Real-time**: Socket.io gateway at `src/messages/messages.gateway.ts`
 - **Auth**: JWT + Passport.js, OTP-based login via SMS
@@ -15,7 +15,7 @@
 - **External**: Redis (6379), OpenSearch (9200) via Docker Compose
 
 ## Frontend Architecture
-- **Framework**: Next.js 15 (App Router), React 19
+- **Framework**: Next.js 16 (App Router, Turbopack), React 19
 - **Styling**: Tailwind CSS with shadcn/ui components
 - **State**: Client-side React hooks, server-side mutations
 - **Bilingual**: EN (LTR) / AR (RTL) via `i18n` module
