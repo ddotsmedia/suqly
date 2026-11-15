@@ -2,28 +2,65 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useState } from 'react';
+import { DragEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, MapPin, Star, X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { ListingCard } from '@/components/ListingCards';
+import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
 import { apiCall } from '@/lib/api';
-import { CATEGORIES, DUBAI_COMMUNITIES, EMIRATES } from '@/lib/site';
+import { CATEGORIES, CONDITION_LABELS, DUBAI_COMMUNITIES, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
+import {
+  DESCRIPTION_MAX,
+  PHOTO_LIMITS,
+  TITLE_MAX,
+  dimensionProblem,
+  photoProblem,
+  stepProblem,
+} from '@/lib/sell-validation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-const MAX_PHOTOS = 10;
+
+const STEPS = [
+  { n: 1, label: 'What are you selling?' },
+  { n: 2, label: 'Photos & price' },
+  { n: 3, label: 'Location & review' },
+] as const;
+
+interface Photo {
+  file: File;
+  url: string;
+}
+
+function readDimensions(url: string): Promise<{ width: number; height: number }> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => resolve({ width: 0, height: 0 });
+    img.src = url;
+  });
+}
+
+const inputClass =
+  'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100';
 
 export default function NewListingPage() {
   const router = useRouter();
+  const fileInput = useRef<HTMLInputElement>(null);
   const [signedIn, setSignedIn] = useState(true);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<string>(CATEGORIES[0].slug);
-  const [subcategory, setSubcategory] = useState<string>('');
-  const [emirate, setEmirate] = useState<string>(EMIRATES[0].slug);
+  const [category, setCategory] = useState('');
+  const [subcategory, setSubcategory] = useState('');
+  const [emirate, setEmirate] = useState('dubai');
   const [community, setCommunity] = useState('');
   const [price, setPrice] = useState('');
-  const [condition, setCondition] = useState<string>('used');
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [condition, setCondition] = useState('used');
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photoErrors, setPhotoErrors] = useState<string[]>([]);
+  const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
@@ -32,9 +69,78 @@ export default function NewListingPage() {
     if (!localStorage.getItem('auth_token')) setSignedIn(false);
   }, []);
 
+  // Release preview URLs when the page unmounts.
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
+
+  async function addFiles(list: FileList | File[]) {
+    const problems: string[] = [];
+    const accepted: Photo[] = [];
+    let room = PHOTO_LIMITS.maxCount - photos.length;
+    for (const file of Array.from(list)) {
+      if (room <= 0) {
+        problems.push(`Only ${PHOTO_LIMITS.maxCount} photos per listing; extra photos were skipped.`);
+        break;
+      }
+      const basic = photoProblem(file);
+      if (basic) {
+        problems.push(basic);
+        continue;
+      }
+      const url = URL.createObjectURL(file);
+      const { width, height } = await readDimensions(url);
+      const dims = dimensionProblem(file.name, width, height);
+      if (dims) {
+        URL.revokeObjectURL(url);
+        problems.push(dims);
+        continue;
+      }
+      accepted.push({ file, url });
+      room--;
+    }
+    setPhotos((prev) => [...prev, ...accepted]);
+    setPhotoErrors(problems);
+  }
+
+  function removePhoto(index: number) {
+    setPhotos((prev) => {
+      URL.revokeObjectURL(prev[index].url);
+      return prev.filter((_, i) => i !== index);
+    });
+  }
+
+  function makeCover(index: number) {
+    setPhotos((prev) => [prev[index], ...prev.filter((_, i) => i !== index)]);
+  }
+
+  function onDrop(e: DragEvent) {
+    e.preventDefault();
+    setDragging(false);
+    if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  }
+
+  const draft = { title, category, price, description, emirate };
+  const problem = stepProblem(step, draft);
+
+  function next() {
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setError('');
+    setStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function back() {
+    setError('');
+    setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s));
+  }
+
   async function uploadPhotos(listingId: number) {
     const form = new FormData();
-    photos.forEach((f) => form.append('files', f));
+    photos.forEach((p) => form.append('files', p.file));
     const token = localStorage.getItem('auth_token');
     const res = await fetch(`${API_URL}/listings/upload/images`, {
       method: 'POST',
@@ -52,6 +158,14 @@ export default function NewListingPage() {
   }
 
   async function submit(publish: boolean) {
+    for (const s of [1, 2, 3] as const) {
+      const p = stepProblem(s, draft);
+      if (p) {
+        setStep(s);
+        setError(p);
+        return;
+      }
+    }
     setError('');
     setBusy(true);
     let listingId: number | null = null;
@@ -60,7 +174,7 @@ export default function NewListingPage() {
       const created = await apiCall('/listings', {
         method: 'POST',
         body: JSON.stringify({
-          title,
+          title: title.trim(),
           description,
           category,
           subcategory: subcategory || null,
@@ -73,7 +187,7 @@ export default function NewListingPage() {
       listingId = created.data.id;
 
       if (photos.length > 0) {
-        setStatus('Uploading photos…');
+        setStatus(`Uploading ${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}…`);
         await uploadPhotos(listingId!);
       }
       if (publish) {
@@ -94,13 +208,42 @@ export default function NewListingPage() {
   }
 
   const communities = emirate === 'dubai' ? DUBAI_COMMUNITIES.map((c) => c.name) : [];
+  const subcategories = category ? subcategoriesFor(category) : [];
+
+  const preview = useMemo(
+    () => ({
+      id: 0,
+      title: title.trim() || 'Your listing title',
+      price: price.trim() === '' ? null : Number(price),
+      currency: 'AED',
+      category,
+      emirate,
+      community: community || undefined,
+      condition,
+      createdAt: new Date().toISOString(),
+      images: photos.map((p) => ({ thumbnailUrl: p.url })),
+    }),
+    [title, price, category, emirate, community, condition, photos],
+  );
 
   if (!signedIn) {
     return (
       <main className="min-h-screen bg-gray-50">
         <Header />
-        <section className="max-w-2xl mx-auto px-4 py-10">
-          <Link href="/auth" className="text-blue-600 font-semibold">Sign in</Link> to post a listing.
+        <section className="max-w-xl mx-auto px-4 py-16">
+          <div className="rounded-3xl bg-white p-10 text-center shadow-sm ring-1 ring-gray-100">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 text-white shadow-lg">
+              <ImagePlus className="h-8 w-8" aria-hidden="true" />
+            </span>
+            <h1 className="mt-6 text-2xl font-bold text-gray-900">Sign in to post your ad</h1>
+            <p className="mt-2 text-gray-600">It takes a minute with your UAE mobile number. Posting is free.</p>
+            <Link
+              href="/auth?next=/sell/new"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg"
+            >
+              Sign in to continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         </section>
         <Footer />
       </main>
@@ -110,102 +253,352 @@ export default function NewListingPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
-      <section className="max-w-2xl mx-auto px-4 py-10">
-        <h1 className="text-3xl font-bold text-gray-900 mb-6">Post a listing</h1>
 
-        <form
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            submit(true);
-          }}
-          className="space-y-5 bg-white rounded-xl border border-gray-200 p-6"
-        >
-          <label className="block">
-            <span className="text-sm font-semibold text-gray-700">Title</span>
-            <input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
-          </label>
+      <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-indigo-700 to-purple-700 text-white">
+        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
+        <div className="relative max-w-5xl mx-auto px-4 pt-10 pb-24">
+          <h1 className="text-3xl md:text-4xl font-bold">Post your ad</h1>
+          <p className="mt-2 text-blue-100">Free to post. Buyers across the UAE can message you as soon as it goes live.</p>
 
-          <label className="block">
-            <span className="text-sm font-semibold text-gray-700">Description</span>
-            <textarea rows={5} value={description} onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
-          </label>
+          <ol className="mt-8 grid grid-cols-3 gap-2" aria-label="Steps">
+            {STEPS.map((s) => {
+              const done = step > s.n;
+              const current = step === s.n;
+              return (
+                <li key={s.n} className="flex items-center gap-3" aria-current={current ? 'step' : undefined}>
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
+                      done ? 'bg-emerald-400 text-emerald-950' : current ? 'bg-white text-indigo-700 shadow-lg' : 'bg-white/20 text-white'
+                    }`}
+                  >
+                    {done ? <Check className="h-5 w-5" aria-hidden="true" /> : s.n}
+                  </span>
+                  <span className={`hidden sm:block text-sm font-medium ${current ? 'text-white' : 'text-blue-100'}`}>{s.label}</span>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mt-4 h-1.5 rounded-full bg-white/20">
+            <div className="h-1.5 rounded-full bg-white transition-all duration-500" style={{ width: `${(step / 3) * 100}%` }} />
+          </div>
+        </div>
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <label className="block">
-              <span className="text-sm font-semibold text-gray-700">Condition</span>
-              <select value={condition} onChange={(e) => setCondition(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2">
-                <option value="new">New</option>
-                <option value="like-new">Like new</option>
-                <option value="used">Used</option>
-                <option value="for-parts">For parts</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="text-sm font-semibold text-gray-700">Category</span>
-              <select value={category} onChange={(e) => { setCategory(e.target.value); setSubcategory(''); }}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2">
-                {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-              </select>
-            </label>
+      <section className="relative z-10 max-w-5xl mx-auto px-4 -mt-16 pb-16">
+        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+          <div className="rounded-3xl bg-white p-6 md:p-8 shadow-xl ring-1 ring-gray-100">
+            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Step {step} of 3</p>
+            <h2 className="mt-1 text-2xl font-bold text-gray-900">{STEPS[step - 1].label}</h2>
+
+            {step === 1 && (
+              <div className="mt-6 space-y-6">
+                <fieldset>
+                  <legend className="text-sm font-semibold text-gray-700">Category</legend>
+                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {CATEGORIES.map((c) => {
+                      const style = CATEGORY_STYLE[c.slug] ?? CATEGORY_FALLBACK;
+                      const Icon = style.icon;
+                      const selected = category === c.slug;
+                      return (
+                        <button
+                          key={c.slug}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            setCategory(c.slug);
+                            setSubcategory('');
+                            setError('');
+                          }}
+                          className={`flex flex-col items-center rounded-2xl border-2 p-4 text-center transition hover:-translate-y-0.5 hover:shadow-md ${
+                            selected ? 'border-indigo-600 bg-indigo-50 shadow-md' : 'border-gray-100 bg-white'
+                          }`}
+                        >
+                          <span className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${style.tile} text-white shadow`}>
+                            <Icon className="h-6 w-6" aria-hidden="true" />
+                          </span>
+                          <span className="mt-2 font-semibold text-gray-900">{c.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                {subcategories.length > 0 && (
+                  <fieldset>
+                    <legend className="text-sm font-semibold text-gray-700">Subcategory <span className="font-normal text-gray-400">(optional)</span></legend>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {subcategories.map((s) => {
+                        const selected = subcategory === s.slug;
+                        return (
+                          <button
+                            key={s.slug}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setSubcategory(selected ? '' : s.slug)}
+                            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+                              selected ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-indigo-300'
+                            }`}
+                          >
+                            {s.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                )}
+
                 <label className="block">
-                  <span className="text-sm font-semibold text-gray-700">Subcategory</span>
-                  <select value={subcategory} onChange={(e) => setSubcategory(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2">
-                    <option value="">Select a subcategory</option>
-                    {subcategoriesFor(category).map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
-                  </select>
+                  <span className="text-sm font-semibold text-gray-700">Title</span>
+                  <input
+                    value={title}
+                    maxLength={TITLE_MAX}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. iPhone 14 Pro 256GB, Deep Purple"
+                    className={inputClass}
+                  />
+                  <span className="mt-1 flex justify-between text-xs text-gray-500">
+                    <span>Brand, model and key detail work best.</span>
+                    <span>{title.length}/{TITLE_MAX}</span>
+                  </span>
                 </label>
-            <label className="block">
-              <span className="text-sm font-semibold text-gray-700">Price (AED)</span>
-              <input required type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
-            </label>
-            <label className="block">
-              <span className="text-sm font-semibold text-gray-700">Emirate</span>
-              <select value={emirate} onChange={(e) => { setEmirate(e.target.value); setCommunity(''); }}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2">
-                {EMIRATES.map((em) => <option key={em.slug} value={em.slug}>{em.name}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="text-sm font-semibold text-gray-700">Area</span>
-              {communities.length > 0 ? (
-                <select value={community} onChange={(e) => setCommunity(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2">
-                  <option value="">Select an area</option>
-                  {communities.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
+
+                <fieldset>
+                  <legend className="text-sm font-semibold text-gray-700">Condition</legend>
+                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {Object.entries(CONDITION_LABELS).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={condition === value}
+                        onClick={() => setCondition(value)}
+                        className={`rounded-xl border-2 px-3 py-2.5 text-sm font-semibold transition ${
+                          condition === value ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-gray-100 text-gray-700 hover:border-gray-300'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className="mt-6 space-y-6">
+                <div>
+                  <span className="text-sm font-semibold text-gray-700">Photos</span>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => fileInput.current?.click()}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && fileInput.current?.click()}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragging(true);
+                    }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={onDrop}
+                    className={`mt-2 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${
+                      dragging ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300 bg-gray-50 hover:border-indigo-400 hover:bg-indigo-50/50'
+                    }`}
+                  >
+                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-purple-500 text-white shadow-md">
+                      <ImagePlus className="h-7 w-7" aria-hidden="true" />
+                    </span>
+                    <p className="mt-3 font-semibold text-gray-900">Drag photos here or click to choose</p>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Up to {PHOTO_LIMITS.maxCount} · JPEG, PNG or WebP · 5 MB each · at least {PHOTO_LIMITS.minWidth}×{PHOTO_LIMITS.minHeight}
+                    </p>
+                    <input
+                      ref={fileInput}
+                      type="file"
+                      multiple
+                      accept={PHOTO_LIMITS.types.join(',')}
+                      className="sr-only"
+                      onChange={(e) => {
+                        if (e.target.files) addFiles(e.target.files);
+                        e.target.value = '';
+                      }}
+                    />
+                  </div>
+
+                  {photoErrors.length > 0 && (
+                    <ul className="mt-3 space-y-1 rounded-xl bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+                      {photoErrors.map((p) => <li key={p}>{p}</li>)}
+                    </ul>
+                  )}
+
+                  {photos.length > 0 && (
+                    <ul className="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-3">
+                      {photos.map((p, i) => (
+                        <li key={p.url} className="group relative aspect-square overflow-hidden rounded-xl bg-gray-100 ring-1 ring-gray-200">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={p.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                          {i === 0 ? (
+                            <span className="absolute left-1.5 top-1.5 rounded-md bg-indigo-600 px-1.5 py-0.5 text-[11px] font-bold text-white">Cover</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => makeCover(i)}
+                              aria-label={`Make photo ${i + 1} the cover`}
+                              className="absolute left-1.5 top-1.5 rounded-md bg-black/60 p-1 text-white opacity-100 sm:opacity-0 group-hover:opacity-100 transition"
+                            >
+                              <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removePhoto(i)}
+                            aria-label={`Remove photo ${i + 1}`}
+                            className="absolute right-1.5 top-1.5 rounded-full bg-black/60 p-1 text-white hover:bg-red-600"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="mt-2 text-xs text-gray-500">
+                    {photos.length}/{PHOTO_LIMITS.maxCount} added. Ads with photos get far more replies; the first photo is the cover.
+                  </p>
+                </div>
+
+                <label className="block">
+                  <span className="text-sm font-semibold text-gray-700">Price</span>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-4 top-1/2 mt-[3px] -translate-y-1/2 text-sm font-semibold text-gray-500">AED</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      placeholder="0"
+                      className={`${inputClass} pl-14 text-lg font-semibold`}
+                    />
+                  </div>
+                </label>
+
+                <label className="block">
+                  <span className="text-sm font-semibold text-gray-700">Description</span>
+                  <textarea
+                    rows={6}
+                    maxLength={DESCRIPTION_MAX}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Age, condition, what's included, reason for selling…"
+                    className={inputClass}
+                  />
+                  <span className="mt-1 block text-right text-xs text-gray-500">{description.length}/{DESCRIPTION_MAX}</span>
+                </label>
+              </div>
+            )}
+
+            {step === 3 && (
+              <div className="mt-6 space-y-6">
+                <fieldset>
+                  <legend className="text-sm font-semibold text-gray-700">Emirate</legend>
+                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {EMIRATES.map((em) => (
+                      <button
+                        key={em.slug}
+                        type="button"
+                        aria-pressed={emirate === em.slug}
+                        onClick={() => {
+                          setEmirate(em.slug);
+                          setCommunity('');
+                        }}
+                        className={`flex items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2.5 text-sm font-semibold transition ${
+                          emirate === em.slug ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-gray-100 text-gray-700 hover:border-gray-300'
+                        }`}
+                      >
+                        <MapPin className="h-4 w-4" aria-hidden="true" />
+                        {em.name}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <label className="block">
+                  <span className="text-sm font-semibold text-gray-700">Area <span className="font-normal text-gray-400">(optional)</span></span>
+                  {communities.length > 0 ? (
+                    <select value={community} onChange={(e) => setCommunity(e.target.value)} className={inputClass}>
+                      <option value="">Select an area</option>
+                      {communities.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  ) : (
+                    <input value={community} onChange={(e) => setCommunity(e.target.value)} placeholder="e.g. Al Nahda" className={inputClass} />
+                  )}
+                </label>
+
+                <div className="rounded-2xl bg-gray-50 p-5 ring-1 ring-gray-100">
+                  <h3 className="font-semibold text-gray-900">Review</h3>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                    <dt className="text-gray-500">Category</dt>
+                    <dd className="font-medium text-gray-900">
+                      {CATEGORIES.find((c) => c.slug === category)?.name}
+                      {subcategory && ` · ${subcategories.find((s) => s.slug === subcategory)?.name}`}
+                    </dd>
+                    <dt className="text-gray-500">Condition</dt>
+                    <dd className="font-medium text-gray-900">{CONDITION_LABELS[condition]}</dd>
+                    <dt className="text-gray-500">Photos</dt>
+                    <dd className="font-medium text-gray-900">{photos.length}</dd>
+                    <dt className="text-gray-500">Description</dt>
+                    <dd className="font-medium text-gray-900">{description.trim() ? `${description.trim().length} characters` : 'None'}</dd>
+                  </dl>
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <p className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{error}</p>
+            )}
+            {status && (
+              <p className="mt-6 flex items-center gap-2 text-sm text-gray-600" role="status">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {status}
+              </p>
+            )}
+
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-6">
+              {step > 1 ? (
+                <button type="button" onClick={back} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50">
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
+                </button>
               ) : (
-                <input value={community} onChange={(e) => setCommunity(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
+                <span />
               )}
-            </label>
+              {step < 3 ? (
+                <button type="button" onClick={next} className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg">
+                  Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <div className="flex flex-wrap gap-3">
+                  <button type="button" disabled={busy} onClick={() => submit(false)} className="rounded-xl border-2 border-indigo-600 px-5 py-2.5 font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50">
+                    Save as draft
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => submit(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg disabled:opacity-50">
+                    <Check className="h-4 w-4" aria-hidden="true" /> Publish ad
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
-          <label className="block">
-            <span className="text-sm font-semibold text-gray-700">Photos (up to {MAX_PHOTOS}, JPEG, PNG or WebP, at least 400×300)</span>
-            <input type="file" multiple accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => setPhotos(Array.from(e.target.files ?? []).slice(0, MAX_PHOTOS))}
-              className="mt-1 block w-full text-sm" />
-          </label>
-
-          {error && <p className="text-red-600 text-sm">{error}</p>}
-          {status && <p className="text-gray-600 text-sm">{status}</p>}
-
-          <div className="flex gap-3">
-            <button type="button" disabled={busy || !title || !price} onClick={() => submit(false)}
-              className="px-5 py-2.5 rounded-lg border border-blue-600 text-blue-600 font-semibold disabled:opacity-50">
-              Save as draft
-            </button>
-            <button type="submit" disabled={busy || !title || !price}
-              className="px-5 py-2.5 rounded-lg bg-blue-600 text-white font-semibold disabled:opacity-50">
-              Publish
-            </button>
-          </div>
-        </form>
+          <aside className="lg:sticky lg:top-6 h-fit space-y-4">
+            <p className="text-sm font-semibold text-gray-700 lg:text-white lg:drop-shadow">Live preview</p>
+            <div className="pointer-events-none select-none" aria-hidden="true">
+              <ListingCard listing={preview} />
+            </div>
+            <div className="rounded-2xl bg-white p-5 text-sm text-gray-600 shadow-sm ring-1 ring-gray-100">
+              <p className="font-semibold text-gray-900">Tips for a quick sale</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>Use daylight photos from several angles.</li>
+                <li>Price close to similar ads.</li>
+                <li>Mention defects up front; it builds trust.</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
       </section>
       <Footer />
     </main>
