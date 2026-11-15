@@ -1,20 +1,25 @@
+# Installs exactly the versions in the root package-lock.json (npm workspaces),
+# so images match what CI tested instead of resolving fresh versions on each build.
+
 # Build stage
 FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files
-COPY backend/package.json ./
+# Lockfile plus every workspace manifest (npm ci validates them all)
+COPY package.json package-lock.json ./
+COPY frontend/package.json ./frontend/
+COPY backend/package.json ./backend/
 
-# Install dependencies
-RUN npm install --legacy-peer-deps
+# Build tools (@nestjs/cli, typescript) are dev dependencies
+RUN npm ci --workspace=backend --include=dev --no-audit --no-fund
 
 # Copy source code
-COPY backend/src ./src
-COPY backend/tsconfig.json ./
-COPY backend/nest-cli.json ./
+COPY backend/src ./backend/src
+COPY backend/tsconfig.json backend/nest-cli.json ./backend/
 
 # Build the application
+WORKDIR /app/backend
 RUN npm run build
 
 # Production stage
@@ -25,14 +30,15 @@ WORKDIR /app
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init
 
-# Copy package files
-COPY backend/package.json ./
+COPY package.json package-lock.json ./
+COPY frontend/package.json ./frontend/
+COPY backend/package.json ./backend/
 
-# Install all dependencies (dev dependencies may be needed at runtime)
-RUN npm install --legacy-peer-deps
+# Install all dependencies (dev dependencies may be needed at runtime), pinned by the lockfile
+RUN npm ci --workspace=backend --include=dev --no-audit --no-fund && npm cache clean --force
 
 # Copy built application from builder
-COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/backend/dist ./backend/dist
 
 # Create non-root user and a writable uploads directory (mounted as a volume in production)
 RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001 \
@@ -45,5 +51,6 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
 
 EXPOSE 3001
 
+# Working directory stays /app so process.cwd()/uploads is the mounted volume
 ENTRYPOINT ["dumb-init", "--"]
-CMD ["node", "dist/main.js"]
+CMD ["node", "backend/dist/main.js"]
