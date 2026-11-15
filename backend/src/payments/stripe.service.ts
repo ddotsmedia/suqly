@@ -41,7 +41,7 @@ export class StripeService {
     }
 
     const session = await this.stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
+      // Stripe 23 removed payment_method_types: payment methods now come from the Stripe dashboard settings.
       line_items: [
         {
           price_data: {
