@@ -29,23 +29,12 @@ describe('MessagingService', () => {
     expect(link).toContain('interested');
   });
 
-  it('should generate Telegram link', () => {
-    const link = service.generateTelegramLink('username', 'Hello');
-    expect(link).toContain('https://t.me/username');
-    expect(link).toContain('start=Hello');
-  });
-
-  it('should generate Telegram link with @ prefix', () => {
-    const link = service.generateTelegramLink('username', 'Hello');
-    expect(link).not.toContain('@@');
-  });
-
   it('should generate prefilled message', () => {
     const messages = service.getPrefilledMessage('iPhone 12', 5000, 'John');
     expect(messages.whatsapp).toContain('iPhone 12');
     expect(messages.whatsapp).toContain('5000');
     expect(messages.whatsapp).toContain('John');
-    expect(messages.telegram).toEqual(messages.whatsapp);
+    expect(Object.keys(messages)).toEqual(['whatsapp']);
   });
 
   it('should validate E.164 phone numbers', () => {
@@ -54,15 +43,6 @@ describe('MessagingService', () => {
     expect(service.validatePhoneNumber('+1234567890')).toBe(true);
     expect(service.validatePhoneNumber('invalid')).toBe(false);
     expect(service.validatePhoneNumber('+0123456789')).toBe(false);
-  });
-
-  it('should validate Telegram username', () => {
-    expect(service.validateTelegramUsername('username')).toBe(true);
-    expect(service.validateTelegramUsername('@username')).toBe(true);
-    expect(service.validateTelegramUsername('user_name_123')).toBe(true);
-    expect(service.validateTelegramUsername('user')).toBe(false);
-    expect(service.validateTelegramUsername('user@name')).toBe(false);
-    expect(service.validateTelegramUsername('user name')).toBe(false);
   });
 
   it('should mask phone numbers', () => {

@@ -17,7 +17,6 @@ interface FieldMapping {
   location?: string;
   phone?: string;
   whatsapp_enabled?: string;
-  telegram_username?: string;
 }
 
 interface CsvImportModalProps {
@@ -82,7 +81,7 @@ export function CsvImportModal({
 
   const handleDownloadTemplate = () => {
     const templateCsv = [
-      ['title', 'category', 'price', 'description', 'condition', 'location', 'phone', 'whatsapp_enabled', 'telegram_username'].join(','),
+      ['title', 'category', 'price', 'description', 'condition', 'location', 'phone', 'whatsapp_enabled'].join(','),
       ['iPhone 15 Pro Max', 'goods', '4500', 'Excellent condition', 'used', 'dubai', '+971501234567', 'yes', '@username'].join(','),
     ].join('\n');
 

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SUPPORT_WHATSAPP, supportWhatsAppUrl } from '@/lib/site';
 
 export default function Footer() {
   return (
@@ -12,11 +13,15 @@ export default function Footer() {
             <p className="text-sm leading-relaxed text-gray-500 mb-4">
               Your trusted marketplace for verified local listings in UAE.
             </p>
-            <div className="flex gap-4">
-              <a href="#" className="text-gray-400 hover:text-blue-400 transition">f</a>
-              <a href="#" className="text-gray-400 hover:text-blue-400 transition">𝕏</a>
-              <a href="#" className="text-gray-400 hover:text-blue-400 transition">in</a>
-            </div>
+            <a
+              href={supportWhatsAppUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block rounded-lg bg-green-600 px-4 py-2 text-white hover:bg-green-700"
+            >
+              <span className="block text-xs font-medium text-green-100">WhatsApp support</span>
+              <span className="block whitespace-nowrap font-semibold">{SUPPORT_WHATSAPP.display}</span>
+            </a>
           </div>
 
           <div>

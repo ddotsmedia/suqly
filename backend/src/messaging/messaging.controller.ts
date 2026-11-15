@@ -18,7 +18,7 @@ export class MessagingController {
 
   @Post('contact-link')
   async generateContactLink(
-    @Body() body: { listingId: number; contactMethod: 'whatsapp' | 'telegram'; buyerName?: string },
+    @Body() body: { listingId: number; contactMethod: 'whatsapp'; buyerName?: string },
   ): Promise<{ url: string; message: string; method: string }> {
     if (!body.listingId || !body.contactMethod) {
       throw new BadRequestException('listingId and contactMethod are required');
@@ -41,14 +41,11 @@ export class ListingContactController {
     @Param('id', new ParseIntPipe()) listingId: number,
   ): Promise<{
     whatsappEnabled: boolean;
-    telegramEnabled: boolean;
     whatsappLink?: string;
-    telegramLink?: string;
     maskedPhone?: string;
   }> {
     return {
       whatsappEnabled: true,
-      telegramEnabled: false,
       maskedPhone: '+971XXXXXXX7',
     };
   }
@@ -63,7 +60,7 @@ export class UserContactController {
   async updateContactInfo(
     @Request() req,
     @Param('id', new ParseIntPipe()) userId: number,
-    @Body() body: { phoneNumber?: string; telegramUsername?: string },
+    @Body() body: { phoneNumber?: string },
   ): Promise<{ success: boolean }> {
     if (req.user.id !== userId) {
       throw new BadRequestException('Cannot update other users contact info');
@@ -73,20 +70,15 @@ export class UserContactController {
       throw new BadRequestException('Invalid phone number format');
     }
 
-    if (body.telegramUsername && !this.messagingService.validateTelegramUsername(body.telegramUsername)) {
-      throw new BadRequestException('Invalid Telegram username format');
-    }
-
     return { success: true };
   }
 
   @Get(':id/contact-info')
   async getPublicContactInfo(
     @Param('id', new ParseIntPipe()) userId: number,
-  ): Promise<{ whatsappEnabled: boolean; telegramEnabled: boolean; maskedPhone?: string }> {
+  ): Promise<{ whatsappEnabled: boolean; maskedPhone?: string }> {
     return {
       whatsappEnabled: true,
-      telegramEnabled: false,
       maskedPhone: '+971XXXXXXX7',
     };
   }

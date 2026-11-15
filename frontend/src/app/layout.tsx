@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Analytics from '@/components/Analytics';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
-import { SITE_URL } from '@/lib/site';
+import { SITE_URL, SUPPORT_WHATSAPP } from '@/lib/site';
 import { keywordsFor } from '@/lib/seo';
 import './globals.css';
 
@@ -38,6 +38,14 @@ const organizationJsonLd = {
   '@type': 'Organization',
   name: 'Suqly',
   url: SITE_URL,
+  contactPoint: {
+    '@type': 'ContactPoint',
+    contactType: 'customer support',
+    telephone: SUPPORT_WHATSAPP.e164,
+    areaServed: 'AE',
+    availableLanguage: ['English'],
+    url: `${SITE_URL}/contact`,
+  },
 };
 
 const websiteJsonLd = {

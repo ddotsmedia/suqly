@@ -1,6 +1,18 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://suqly.com').replace(/\/$/, '');
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
+// Suqly's own WhatsApp support line (not a seller's number).
+export const SUPPORT_WHATSAPP = {
+  e164: '+971509379212',
+  display: '+971 50 937 9212',
+};
+
+// wa.me link to Suqly support, optionally with a prefilled message.
+export function supportWhatsAppUrl(message?: string): string {
+  const digits = SUPPORT_WHATSAPP.e164.replace(/\D/g, '');
+  return message ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}` : `https://wa.me/${digits}`;
+}
+
 // Values must match the backend enums in backend/src/listings/listing.entity.ts.
 export const CATEGORIES = [
   { slug: 'goods', name: 'Goods', description: 'Items to buy and sell, from electronics to household goods.' },

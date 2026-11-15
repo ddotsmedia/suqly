@@ -11,7 +11,6 @@ describe('MessagingController', () => {
   let controller: MessagingController;
   const mockService = {
     generateWhatsAppLink: jest.fn(),
-    generateTelegramLink: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -70,7 +69,7 @@ describe('ListingContactController', () => {
     const result = await controller.getContactMethods(1);
 
     expect(result.whatsappEnabled).toBeDefined();
-    expect(result.telegramEnabled).toBeDefined();
+    expect(result).not.toHaveProperty('telegramEnabled');
   });
 });
 
@@ -78,7 +77,6 @@ describe('UserContactController', () => {
   let controller: UserContactController;
   const mockService = {
     validatePhoneNumber: jest.fn().mockReturnValue(true),
-    validateTelegramUsername: jest.fn().mockReturnValue(true),
   };
 
   beforeEach(async () => {

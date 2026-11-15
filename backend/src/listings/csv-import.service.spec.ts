@@ -79,7 +79,6 @@ describe('CsvImportService', () => {
       location: 'location',
       phone: 'phone',
       whatsapp_enabled: 'whatsapp_enabled',
-      telegram_username: 'telegram_username',
     };
 
     it('should validate correct row', () => {

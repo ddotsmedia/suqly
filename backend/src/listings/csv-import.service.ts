@@ -15,7 +15,6 @@ interface CsvRow {
   location?: string;
   phone?: string;
   whatsapp_enabled?: string;
-  telegram_username?: string;
   [key: string]: string | undefined;
 }
 
@@ -54,7 +53,6 @@ interface FieldMapping {
   location?: string;
   phone?: string;
   whatsapp_enabled?: string;
-  telegram_username?: string;
 }
 
 const VALID_CATEGORIES = [
@@ -368,7 +366,6 @@ export class CsvImportService {
       'location',
       'phone',
       'whatsapp_enabled',
-      'telegram_username',
     ];
     const example = [
       'iPhone 15 Pro Max',
