@@ -3,7 +3,8 @@
  *
  *   node backend/dist/scripts/make-admin.js <email> [admin|moderator|buyer]   set the role of a registered account
  *   node backend/dist/scripts/make-admin.js --lock <email>                    make an account a buyer with an unusable password
- *   node backend/dist/scripts/make-admin.js --list                            list admin and moderator accounts
+ *   node backend/dist/scripts/make-admin.js --set-password <email>            give an account a new random password (printed once)
+ *   node backend/dist/scripts/make-admin.js --list                           list admin and moderator accounts
  *
  * Uses plain SQL (no TypeORM sync), touches one row, and prints what it changed.
  */
@@ -35,6 +36,21 @@ async function main() {
       const hash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
       const { rowCount } = await db.query("UPDATE users SET role = 'buyer', password_hash = $2 WHERE lower(email) = $1", [email, hash]);
       console.log(rowCount ? `Locked ${email}: role buyer, password replaced with a random one.` : `No account with email ${email}.`);
+      return;
+    }
+    if (args[0] === '--set-password') {
+      const email = (args[1] || '').trim().toLowerCase();
+      if (!email) throw new Error('Usage: --set-password <email>');
+      const password = crypto.randomBytes(12).toString('base64url');
+      const hash = await bcrypt.hash(password, 10);
+      const { rows } = await db.query('UPDATE users SET password_hash = $2 WHERE lower(email) = $1 RETURNING id, role', [email, hash]);
+      if (!rows.length) throw new Error(`No account with email ${email}.`);
+      await db.query(
+        "INSERT INTO audit_logs (\"userId\", action, \"tableName\", \"recordId\", \"oldValues\", \"newValues\") VALUES (NULL, 'user.password.cli', 'users', $1, NULL, NULL)",
+        [rows[0].id],
+      ).catch(() => undefined);
+      console.log(`${email} (#${rows[0].id}, role ${rows[0].role}) new temporary password: ${password}`);
+      console.log('Sign in with it, then change it under Account settings on suqly.com.');
       return;
     }
     const email = (args[0] || '').trim().toLowerCase();

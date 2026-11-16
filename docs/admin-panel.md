@@ -34,6 +34,7 @@ There are no built-in admin accounts. The old seeder and SQL migration that crea
    ```
    node backend/dist/scripts/make-admin.js <their-email> admin        # or: moderator, buyer
    node backend/dist/scripts/make-admin.js --list                     # who has admin or moderator now
+   node backend/dist/scripts/make-admin.js --set-password <email>     # new random password, printed once (for accounts made by phone code)
    node backend/dist/scripts/make-admin.js --lock admin@suqly.com     # buyer + random password, if that seeded account exists
    ```
 
