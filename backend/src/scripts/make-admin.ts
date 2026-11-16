@@ -1,9 +1,9 @@
 /*
  * Admin account tool. Runs against the database in DB_* env vars (inside the backend container).
  *
- *   node dist/scripts/make-admin.js <email> [admin|moderator|buyer]   set the role of a registered account
- *   node dist/scripts/make-admin.js --lock <email>                    make an account a buyer with an unusable password
- *   node dist/scripts/make-admin.js --list                            list admin and moderator accounts
+ *   node backend/dist/scripts/make-admin.js <email> [admin|moderator|buyer]   set the role of a registered account
+ *   node backend/dist/scripts/make-admin.js --lock <email>                    make an account a buyer with an unusable password
+ *   node backend/dist/scripts/make-admin.js --list                            list admin and moderator accounts
  *
  * Uses plain SQL (no TypeORM sync), touches one row, and prints what it changed.
  */
