@@ -25,6 +25,9 @@ export class FeaturedListingsService {
     if (!listing) {
       throw new NotFoundException('Listing not found');
     }
+    if (listing.status !== 'active') {
+      throw new ConflictException('Only active listings can be featured');
+    }
 
     const existing = await this.featuredRepository.findOne({
       where: { listingId, isActive: true },
@@ -112,7 +115,8 @@ export class FeaturedListingsService {
       order: { featuredAt: 'DESC' },
       take: limit,
     }).then((listings) =>
-      listings.filter((f) => f.expiresAt > now),
+      // Never surface drafts, sold ads or ads held by moderation on the homepage.
+      listings.filter((f) => f.expiresAt > now && f.listing?.status === 'active'),
     );
   }
 

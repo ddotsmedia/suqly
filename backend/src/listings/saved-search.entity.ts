@@ -12,7 +12,9 @@ import { User } from '../users/user.entity';
 
 export type EmailFrequency = 'daily' | 'weekly' | 'never';
 
-@Entity('saved_searches')
+// Own table: the subscriptions module's SavedSearch already owns `saved_searches` with an
+// incompatible shape (text query, no name), and two entities on one table would fight in sync.
+@Entity('listing_saved_searches')
 @Index('idx_user_id_created', ['userId', 'createdAt'])
 @Index('idx_user_email_alert', ['userId', 'emailAlert'])
 export class SavedSearch {

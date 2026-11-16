@@ -6,6 +6,8 @@ import { randomBytes } from 'crypto';
 import { User } from './user.entity';
 import { Listing } from '../listings/listing.entity';
 import { SavedSearch } from '../subscriptions/subscription.entity';
+import { SavedSearch as ListingSavedSearch } from '../listings/saved-search.entity';
+import { WishlistItem, WishlistShare } from '../listings/wishlist.entity';
 import { PushSubscription } from '../notifications/push-subscription.entity';
 import { Notification } from '../notifications/notification.entity';
 
@@ -69,10 +71,9 @@ export class AccountService {
       // Listings come off the site; rows stay for moderation and message history.
       await m.update(Listing, { userId }, { status: 'expired' });
       await m.delete(SavedSearch, { userId });
-      // wishlist_items is not created on every database (its entity was never registered), so
-      // only clear it where it exists.
-      const [{ t }] = await m.query("SELECT to_regclass('public.wishlist_items') AS t");
-      if (t) await m.query('DELETE FROM wishlist_items WHERE "userId" = $1', [userId]);
+      await m.delete(ListingSavedSearch, { userId });
+      await m.delete(WishlistItem, { userId });
+      await m.delete(WishlistShare, { userId });
       await m.delete(PushSubscription, { userId });
       await m.delete(Notification, { userId });
     });

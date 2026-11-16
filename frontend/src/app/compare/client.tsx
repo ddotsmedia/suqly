@@ -135,7 +135,7 @@ export default function CompareClient() {
         {ids.length === 0 && (
           <p className="text-gray-700">
             No listings to compare yet. Open any listing and copy its number from the address bar, or{' '}
-            <Link href="/search" className="text-blue-600 font-semibold">browse listings</Link>.
+            <Link href="/listings" className="text-blue-600 font-semibold">browse listings</Link>.
           </p>
         )}
 
