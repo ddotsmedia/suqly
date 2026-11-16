@@ -89,6 +89,13 @@ export class AdminPanelController {
     return { success: true, ...(await this.panel.auditLog(q)) };
   }
 
+  @Get('dashboard')
+  @ApiOperation({ summary: 'Everything the Overview page shows' })
+  async dashboard() {
+    const [data, system] = await Promise.all([this.analyticsService.dashboard(), this.panel.system()]);
+    return { success: true, data: { ...data, system } };
+  }
+
   @Get('live')
   @ApiOperation({ summary: 'Live traffic, today vs yesterday and the activity feed' })
   async live() {

@@ -106,11 +106,11 @@ export class AdminPanelService {
     });
   }
 
-  async listUsers(q: { q?: string; role?: string; page?: unknown; limit?: unknown; sort?: string }) {
+  async listUsers(q: { q?: string; role?: string; page?: unknown; limit?: unknown; sort?: string; deleted?: string }) {
     const { page, limit } = clampPage(q.page, q.limit);
     const qb = this.users
       .createQueryBuilder('u')
-      .select(['u.id', 'u.displayName', 'u.email', 'u.phone', 'u.role', 'u.emailVerified', 'u.phoneVerified', 'u.createdAt'])
+      .select(['u.id', 'u.username', 'u.displayName', 'u.email', 'u.phone', 'u.role', 'u.emailVerified', 'u.phoneVerified', 'u.createdAt'])
       .loadRelationCountAndMap('u.listingCount', 'u.listings');
     const term = q.q?.trim();
     if (term) {
@@ -122,6 +122,9 @@ export class AdminPanelService {
       }));
     }
     if (q.role && ASSIGNABLE_ROLES.includes(q.role as any)) qb.andWhere('u.role = :role', { role: q.role });
+    // Deleted (anonymised) accounts are hidden unless asked for.
+    if (q.deleted === 'only') qb.andWhere("u.username LIKE 'deleted-%'");
+    else if (q.deleted !== 'include') qb.andWhere("u.username NOT LIKE 'deleted-%'");
     qb.orderBy('u.createdAt', q.sort === 'oldest' ? 'ASC' : 'DESC').skip((page - 1) * limit).take(limit);
     const [data, total] = await qb.getManyAndCount();
     return { data: plain(data), total, page, limit, pages: Math.ceil(total / limit) };
