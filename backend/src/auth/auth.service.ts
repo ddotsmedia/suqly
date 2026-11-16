@@ -14,6 +14,7 @@ import { SmsService } from './sms.service';
 import { EmailService } from '../notifications/email.service';
 import * as crypto from 'crypto';
 import * as bcrypt from 'bcrypt';
+import { legacyPhoneDigits } from './phone';
 
 // In-memory OTP state: valid while the API runs as a single instance. Moving it to Redis is Phase 2.
 const otpStore = new Map<string, { code: string; expires: number; attempts: number; sentAt: number }>();
@@ -62,6 +63,35 @@ export class AuthService {
     }
   }
 
+  // Finds the account for a normalised phone, including rows saved before phones were normalised.
+  private findByPhone(phone: string): Promise<User | null> {
+    return this.usersRepository
+      .createQueryBuilder('u')
+      .where('u.phone = :phone', { phone })
+      .orWhere("regexp_replace(u.phone, '[^0-9]', '', 'g') IN (:...digits)", { digits: legacyPhoneDigits(phone) })
+      .orderBy('u.id', 'ASC')
+      .getOne();
+  }
+
+  // user_<digits>, with a short suffix if an older account already holds that name.
+  private async uniqueUsername(phone: string): Promise<string> {
+    const base = `user_${phone.replace(/\D/g, '')}`.slice(0, 40);
+    if (!(await this.usersRepository.exist({ where: { username: base } }))) return base;
+    for (let i = 0; i < 5; i++) {
+      const candidate = `${base}_${crypto.randomInt(1000, 9999)}`;
+      if (!(await this.usersRepository.exist({ where: { username: candidate } }))) return candidate;
+    }
+    return `${base}_${crypto.randomBytes(4).toString('hex')}`;
+  }
+
+  private signFor(user: User): { token: string; user: Partial<User> } {
+    const token = this.jwtService.sign({ sub: user.id, email: user.email, phone: user.phone, role: user.role });
+    return {
+      token,
+      user: { id: user.id, email: user.email, phone: user.phone, displayName: user.displayName, role: user.role },
+    };
+  }
+
   async sendOTP(phone: string): Promise<{ success: boolean; message: string }> {
     const now = Date.now();
     const existing = otpStore.get(phone);
@@ -106,13 +136,13 @@ export class AuthService {
     otpStore.delete(phone);
 
     // Find or create user
-    let user = await this.usersRepository.findOne({ where: { phone } });
+    let user = await this.findByPhone(phone);
 
     if (!user) {
       user = this.usersRepository.create({
         phone,
-        email: `${phone}@suqly.local`,
-        username: `user_${phone.replace(/\D/g, '')}`,
+        email: `${phone.replace(/\D/g, '')}@suqly.local`,
+        username: await this.uniqueUsername(phone),
         passwordHash: 'otp-auth',
         phoneVerified: true,
         role: 'buyer',
@@ -120,6 +150,7 @@ export class AuthService {
       user = await this.usersRepository.save(user);
     } else {
       user.phoneVerified = true;
+      user.phone = phone; // store the normalised form from now on
       user = await this.usersRepository.save(user);
     }
 
@@ -148,39 +179,44 @@ export class AuthService {
     email: string;
     phone: string;
     password: string;
-  }): Promise<{ success: boolean; message: string; user: Partial<User> }> {
-    const existing = await this.usersRepository.findOne({
-      where: [{ email: data.email }, { phone: data.phone }],
-    });
-    if (existing) {
-      throw new ConflictException('Email or phone is already registered');
+  }): Promise<{ success: boolean; message: string; token: string; user: Partial<User> }> {
+    if (await this.usersRepository.exist({ where: { email: data.email } })) {
+      throw new ConflictException('This email is already registered. Sign in instead.');
+    }
+    if (await this.findByPhone(data.phone)) {
+      throw new ConflictException('This phone number is already registered. Sign in instead.');
     }
 
     const passwordHash = await bcrypt.hash(data.password, 10);
-    const digits = data.phone.replace(/\D/g, '');
 
-    const user = await this.usersRepository.save(
-      this.usersRepository.create({
-        email: data.email,
-        phone: data.phone,
-        username: `user_${digits}`,
-        passwordHash,
-        displayName: data.name,
-        role: 'buyer',
-        phoneVerified: false,
-        emailVerified: false,
-        termsAccepted: true,
-        privacyAccepted: true,
-      }),
-    );
+    let user: User;
+    try {
+      user = await this.usersRepository.save(
+        this.usersRepository.create({
+          email: data.email,
+          phone: data.phone,
+          username: await this.uniqueUsername(data.phone),
+          passwordHash,
+          displayName: data.name,
+          role: 'buyer',
+          phoneVerified: false,
+          emailVerified: false,
+          termsAccepted: true,
+          privacyAccepted: true,
+        }),
+      );
+    } catch (error) {
+      // Two sign-ups racing for the same email: report it like the check above.
+      if ((error as { code?: string })?.code === '23505') {
+        throw new ConflictException('This email or phone number is already registered. Sign in instead.');
+      }
+      throw error;
+    }
 
     await this.issueVerification(user);
 
-    return {
-      success: true,
-      message: 'Account created. Check your email to verify it.',
-      user: { id: user.id, email: user.email, phone: user.phone, displayName: user.displayName },
-    };
+    // Signed in straight away; the email link only confirms the address.
+    return { success: true, message: 'Account created.', ...this.signFor(user) };
   }
 
   async verifyEmail(token: string): Promise<{ success: boolean; message: string }> {

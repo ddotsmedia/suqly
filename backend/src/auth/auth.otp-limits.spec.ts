@@ -14,6 +14,11 @@ describe('AuthService OTP limits', () => {
   const sms = { sendOtp: jest.fn(async (_p: string, code: string) => { sentCode = code; }) };
   const users = {
     findOne: jest.fn(async () => ({ id: 1, phone: 'x', email: 'e', role: 'buyer' })),
+    createQueryBuilder: jest.fn(() => {
+      const qb: any = { where: () => qb, orWhere: () => qb, orderBy: () => qb, getOne: async () => ({ id: 1, phone: 'x', email: 'e', role: 'buyer' }) };
+      return qb;
+    }),
+    exist: jest.fn(async () => false),
     create: jest.fn((d) => d),
     save: jest.fn(async (u) => u),
   };
