@@ -41,7 +41,7 @@ describe('FeaturedListingsService', () => {
   });
 
   it('should feature listing free', async () => {
-    const listing = { id: 1, userId: 1, title: 'Test' };
+    const listing = { id: 1, userId: 1, title: 'Test', status: 'active' };
     const featured = {
       id: 1,
       listingId: 1,
@@ -62,14 +62,14 @@ describe('FeaturedListingsService', () => {
   });
 
   it('should throw ConflictException if already featured', async () => {
-    mockListingRepository.findOne.mockResolvedValue({ id: 1, userId: 1 });
+    mockListingRepository.findOne.mockResolvedValue({ id: 1, userId: 1, status: 'active' });
     mockFeaturedRepository.findOne.mockResolvedValue({ id: 1, isActive: true });
 
     await expect(service.featureListingFree(1, 1)).rejects.toThrow(ConflictException);
   });
 
   it('should feature listing premium', async () => {
-    const listing = { id: 1, userId: 1, title: 'Test' };
+    const listing = { id: 1, userId: 1, title: 'Test', status: 'active' };
     const featured = {
       id: 1,
       listingId: 1,
@@ -106,6 +106,11 @@ describe('FeaturedListingsService', () => {
     expect(result).toBe(true);
   });
 
+  it('refuses to feature a listing that is not active', async () => {
+    mockListingRepository.findOne.mockResolvedValue({ id: 1, userId: 1, status: 'on_hold' });
+    await expect(service.featureListingFree(1, 1)).rejects.toThrow(/Only active listings/);
+  });
+
   it('should get featured listings', async () => {
     const listings = [
       {
@@ -114,6 +119,15 @@ describe('FeaturedListingsService', () => {
         priceTier: 'free',
         isActive: true,
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        listing: { status: 'active' },
+      },
+      {
+        id: 2,
+        listingId: 2,
+        priceTier: 'free',
+        isActive: true,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        listing: { status: 'on_hold' },
       },
     ];
 

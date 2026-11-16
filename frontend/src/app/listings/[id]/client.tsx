@@ -12,6 +12,8 @@ import { PhoneVerifiedBadge } from '@/components/PhoneVerifiedBadge';
 import { recordRecentlyViewed } from '@/lib/recent';
 import { AppealForm } from '@/components/AppealForm';
 import PriceHistory from '@/components/PriceHistory';
+import FinanceCalculator from '@/components/FinanceCalculator';
+import { financeKindFor } from '@/lib/finance';
 import SimilarListings from '@/components/SimilarListings';
 
 import ListingGallery from '@/components/ListingGallery';
@@ -104,6 +106,7 @@ export default function ListingDetailContent() {
       ? 'Price on request'
       : `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
   const details = attributeRows(listing.category, listing.attributes);
+  const financeKind = financeKindFor(listing.category, listing.attributes);
   const emirateName = findEmirate(listing.emirate)?.name ?? listing.emirate;
   const memberSince = listing.user?.createdAt
     ? new Date(listing.user.createdAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
@@ -245,6 +248,12 @@ export default function ListingDetailContent() {
                 </div>
               ))}
             </dl>
+          </div>
+        )}
+
+        {financeKind && Number(listing.price) > 0 && (
+          <div className="md:col-span-3">
+            <FinanceCalculator kind={financeKind} price={Number(listing.price)} />
           </div>
         )}
 

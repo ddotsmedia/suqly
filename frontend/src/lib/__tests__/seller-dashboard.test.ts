@@ -1,4 +1,4 @@
-import { actionsFor, summarize, tabOf, MyListing } from '@/lib/seller-dashboard';
+import { actionsFor, bumpWait, summarize, tabOf, MyListing } from '@/lib/seller-dashboard';
 
 const l = (status: string, viewCount?: number): MyListing => ({ id: 1, title: 't', status, viewCount });
 
@@ -17,9 +17,20 @@ describe('seller dashboard helpers', () => {
 
   it('only offers transitions the backend allows', () => {
     expect(actionsFor('draft')).toEqual(['publish']);
-    expect(actionsFor('active')).toEqual(['pause', 'mark-sold']);
+    expect(actionsFor('active')).toEqual(['bump', 'pause', 'mark-sold']);
     expect(actionsFor('paused')).toEqual(['resume', 'mark-sold']);
     expect(actionsFor('sold')).toEqual([]);
     expect(actionsFor('expired')).toEqual([]);
+  });
+});
+
+
+describe('bumpWait', () => {
+  const now = Date.parse('2026-11-16T10:00:00Z');
+  it('counts whole days until the next bump', () => {
+    expect(bumpWait(null, now)).toBe(0);
+    expect(bumpWait('2026-11-01T00:00:00Z', now)).toBe(0);
+    expect(bumpWait('2026-11-16T09:00:00Z', now)).toBe(7);
+    expect(bumpWait('2026-11-12T10:00:00Z', now)).toBe(3);
   });
 });
