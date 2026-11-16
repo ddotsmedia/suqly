@@ -110,9 +110,16 @@ export default function ListingDetailContent() {
     : null;
 
   const contactAction = isOwner ? (
-    <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
-      Edit your listing
-    </Link>
+    <div className="space-y-2">
+      <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
+        Edit your listing
+      </Link>
+      {listing.status === 'active' && (
+        <Link href={`/listings/${listing.id}/flyer`} className="block w-full rounded-xl border border-gray-300 px-5 py-3 text-center font-semibold text-gray-800 hover:bg-gray-50">
+          Print a flyer with QR code
+        </Link>
+      )}
+    </div>
   ) : sold ? (
     <p className="rounded-xl bg-gray-100 px-5 py-3 text-center font-semibold text-gray-600">This item has been sold</p>
   ) : (
