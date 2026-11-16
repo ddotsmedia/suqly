@@ -41,6 +41,9 @@ export default function MotorsPage() {
             </li>
           ))}
         </ul>
+        <p className="mt-4 text-sm text-gray-600">
+          Not sure what a car is worth? <Link href="/price-guide/motors" className="font-semibold text-blue-700 hover:underline">Check the car price guide</Link>
+        </p>
       </section>
       <Suspense>
         <VerticalBrowser vertical="motors" />
