@@ -6,6 +6,8 @@ import { FormEvent, useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
+import VerticalDetailsFields from '@/components/VerticalDetailsFields';
+import { Attributes, compactAttributes } from '@/lib/verticals';
 import { CATEGORIES, DUBAI_COMMUNITIES, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
 
@@ -22,6 +24,7 @@ export default function EditListingPage() {
   const [community, setCommunity] = useState('');
   const [price, setPrice] = useState('');
   const [condition, setCondition] = useState<string>('used');
+  const [attributes, setAttributes] = useState<Attributes>({});
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,6 +48,7 @@ export default function EditListingPage() {
         setPrice(l.price != null ? String(l.price) : '');
         setCondition(l.condition && l.condition !== 'not_specified' ? l.condition : 'used');
         setStatus(l.status ?? '');
+        setAttributes(l.attributes && typeof l.attributes === 'object' ? l.attributes : {});
       })
       .catch(() => setError('Could not load this listing.'))
       .finally(() => setLoading(false));
@@ -67,6 +71,7 @@ export default function EditListingPage() {
           community: community || undefined,
           price: Number(price),
           condition,
+          attributes: compactAttributes(attributes),
         }),
       });
       setMessage('Changes saved.');
@@ -150,7 +155,7 @@ export default function EditListingPage() {
                 </label>
                 <label className="block">
                   <span className="text-sm font-semibold text-gray-700">Category</span>
-                  <select value={category} onChange={(e) => { setCategory(e.target.value); setSubcategory(''); }}
+                  <select value={category} onChange={(e) => { setCategory(e.target.value); setSubcategory(''); setAttributes({}); }}
                     className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2">
                     {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                   </select>
@@ -189,6 +194,8 @@ export default function EditListingPage() {
                   )}
                 </label>
               </div>
+
+              <VerticalDetailsFields category={category} value={attributes} onChange={setAttributes} />
 
               {error && <p className="text-red-600 text-sm">{error}</p>}
               {message && <p className="text-green-700 text-sm">{message}</p>}

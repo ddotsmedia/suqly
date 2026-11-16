@@ -1,0 +1,42 @@
+import { attributeRows, attributeSummary, bedroomsLabel, compactAttributes, makeFromSlug, makeSlug, priceSuffix } from '@/lib/verticals';
+
+describe('verticals', () => {
+  it('builds make slugs both ways', () => {
+    expect(makeSlug('Mercedes-Benz')).toBe('mercedes-benz');
+    expect(makeSlug('Land Rover')).toBe('land-rover');
+    expect(makeFromSlug('land-rover')).toBe('Land Rover');
+    expect(makeFromSlug('other')).toBeUndefined();
+    expect(makeFromSlug('nope')).toBeUndefined();
+  });
+
+  it('summarises cars and property for cards', () => {
+    expect(attributeSummary('motors', { year: 2019, mileage: 85000, transmission: 'automatic' })).toBe('2019 · 85,000 km · Automatic');
+    expect(attributeSummary('property', { bedrooms: 0, sizeSqft: 450, furnished: true })).toBe('Studio · 450 sqft · Furnished');
+    expect(attributeSummary('goods', { year: 2019 })).toBeUndefined();
+    expect(attributeSummary('motors', {})).toBeUndefined();
+  });
+
+  it('lists key details in a fixed order with readable values', () => {
+    expect(attributeRows('motors', { fuel: 'hybrid', make: 'Toyota', year: 2021 })).toEqual([
+      { label: 'Make', value: 'Toyota' },
+      { label: 'Year', value: '2021' },
+      { label: 'Fuel', value: 'Hybrid' },
+    ]);
+    expect(attributeRows('property', { purpose: 'rent', bedrooms: 2, furnished: false })).toEqual([
+      { label: 'Purpose', value: 'For rent' },
+      { label: 'Bedrooms', value: '2 beds' },
+      { label: 'Furnished', value: 'No' },
+    ]);
+  });
+
+  it('labels bedrooms and rent prices', () => {
+    expect(bedroomsLabel(1)).toBe('1 bed');
+    expect(bedroomsLabel('')).toBeUndefined();
+    expect(priceSuffix('property', { purpose: 'rent' })).toBe(' / year');
+    expect(priceSuffix('property', { purpose: 'sale' })).toBe('');
+  });
+
+  it('drops empty values before saving', () => {
+    expect(compactAttributes({ make: 'Kia', model: '', year: undefined, furnished: false })).toEqual({ make: 'Kia', furnished: false });
+  });
+});

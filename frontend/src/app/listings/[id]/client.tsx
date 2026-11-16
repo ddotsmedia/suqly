@@ -16,6 +16,7 @@ import SimilarListings from '@/components/SimilarListings';
 
 import ListingGallery from '@/components/ListingGallery';
 import { CONDITION_LABELS, findCategory, findEmirate, timeAgo } from '@/lib/site';
+import { attributeRows, priceSuffix } from '@/lib/verticals';
 import { currentUserId } from '@/lib/messagesSocket';
 
 export default function ListingDetailContent() {
@@ -101,7 +102,8 @@ export default function ListingDetailContent() {
   const priceText =
     listing.price === null || listing.price === undefined
       ? 'Price on request'
-      : `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}`;
+      : `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
+  const details = attributeRows(listing.category, listing.attributes);
   const emirateName = findEmirate(listing.emirate)?.name ?? listing.emirate;
   const memberSince = listing.user?.createdAt
     ? new Date(listing.user.createdAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
@@ -224,6 +226,20 @@ export default function ListingDetailContent() {
 
           <PriceHistory listingId={listing.id} />
         </div>
+
+        {details.length > 0 && (
+          <div className="md:col-span-3">
+            <h2 className="text-xl font-semibold mb-3">Key details</h2>
+            <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {details.map((d) => (
+                <div key={d.label} className="rounded-xl bg-white p-4 ring-1 ring-gray-200">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{d.label}</dt>
+                  <dd className="mt-1 font-semibold text-gray-900">{d.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
 
         <div className="md:col-span-3">
           <h2 className="text-xl font-semibold mb-3">Description</h2>
