@@ -62,6 +62,9 @@ async function bootstrap() {
       'http://localhost:3009',
       'https://suqly.com',
       'https://www.suqly.com',
+      // Admin panel on its own host.
+      'https://admin.suqly.com',
+      ...(process.env.ADMIN_ORIGIN ? [process.env.ADMIN_ORIGIN] : []),
     ],
     credentials: true,
   });

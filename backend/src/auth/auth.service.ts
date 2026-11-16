@@ -265,7 +265,7 @@ export class AuthService {
     const valid =
       !!user &&
       user.passwordHash !== 'otp-auth' &&
-      (await bcrypt.compare(password, user.passwordHash));
+      (await bcrypt.compare(password, user.passwordHash).catch(() => false)); // malformed hash = no login, not 500
     if (!user || !valid) {
       throw new UnauthorizedException('Invalid email or password');
     }
@@ -307,54 +307,19 @@ export class AuthService {
     username: string,
     password: string,
   ): Promise<{ token: string; user: Partial<User> }> {
-    try {
-      console.log('[adminLogin] Attempting login for:', username);
-
-      const user = await this.usersRepository.findOne({
-        where: [{ email: username }, { username }],
-      });
-
-      console.log('[adminLogin] User found:', user?.email, 'Role:', user?.role);
-
-      if (!user) {
-        throw new UnauthorizedException('Invalid credentials');
-      }
-
-      if (user.role !== 'admin' && user.role !== 'moderator') {
-        console.log('[adminLogin] Access denied - role is:', user.role);
-        throw new UnauthorizedException('Access denied - admin only');
-      }
-
-      console.log('[adminLogin] Comparing passwords...');
-      const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-      console.log('[adminLogin] Password valid:', isPasswordValid);
-
-      if (!isPasswordValid) {
-        throw new UnauthorizedException('Invalid credentials');
-      }
-
-      const token = this.jwtService.sign({
-        sub: user.id,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-      });
-
-      console.log('[adminLogin] Login successful for:', user.email);
-
-      return {
-        token,
-        user: {
-          id: user.id,
-          email: user.email,
-          phone: user.phone,
-          displayName: user.displayName,
-          role: user.role,
-        },
-      };
-    } catch (error) {
-      console.error('[adminLogin] Error:', error.message || error);
-      throw error;
+    const login = username.trim();
+    const user = await this.usersRepository.findOne({
+      where: [{ email: login.toLowerCase() }, { username: login }],
+    });
+    // Same message for every failure so the form does not reveal which accounts exist or are staff.
+    const valid =
+      !!user &&
+      ['admin', 'moderator', 'staff'].includes(user.role) &&
+      user.passwordHash !== 'otp-auth' &&
+      (await bcrypt.compare(password, user.passwordHash).catch(() => false));
+    if (!user || !valid) {
+      throw new UnauthorizedException('Invalid admin email or password');
     }
+    return this.signFor(user);
   }
 }

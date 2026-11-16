@@ -1,0 +1,174 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { Activity, Command, Loader2, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { AdminApiError, adminFetch, clearAdminToken, getAdminToken } from '@/lib/admin/api';
+import { adminPath } from '@/lib/admin/host';
+import { AdminBase, AdminLink } from './ui';
+import CommandPalette from './CommandPalette';
+import { NAV } from './nav';
+
+
+type Me = { id: number; email: string; role: string };
+
+function Frame({ base, children }: { base: string; children: React.ReactNode }) {
+  const pathname = usePathname() ?? '/';
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const loginPath = adminPath(base, '/login');
+  const isLogin = pathname === loginPath;
+
+  const me = useQuery({
+    queryKey: ['admin', 'me'],
+    queryFn: () => adminFetch<{ data: Me }>('/admin/me').then((r) => r.data),
+    enabled: !isLogin && !!getAdminToken(),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+
+  // No token, expired token or not staff → back to sign in, returning here afterwards.
+  useEffect(() => {
+    if (isLogin) return;
+    const status = me.error instanceof AdminApiError ? me.error.status : 0;
+    if (!getAdminToken() || status === 401 || status === 403) {
+      if (status) clearAdminToken();
+      router.replace(`${loginPath}?next=${encodeURIComponent(pathname)}`);
+    }
+  }, [isLogin, me.error, pathname, loginPath, router]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  if (isLogin) return <>{children}</>;
+  if (!me.data) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
+        <Loader2 className="h-6 w-6 animate-spin" aria-label="Checking your admin session" />
+      </div>
+    );
+  }
+
+  const active = (href: string) => {
+    const full = adminPath(base, href);
+    return href === '/' ? pathname === full : pathname === full || pathname.startsWith(`${full}/`);
+  };
+
+  const signOut = () => {
+    clearAdminToken();
+    router.replace(loginPath);
+  };
+
+  const nav = (
+    <nav aria-label="Admin" className="flex flex-1 flex-col gap-1 px-3">
+      {NAV.map(({ href, label, icon: Icon }) => (
+        <AdminLink
+          key={href}
+          href={href}
+          aria-current={active(href) ? 'page' : undefined}
+          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+            active(href) ? 'bg-white/10 text-white shadow-inner ring-1 ring-white/10' : 'text-slate-400 hover:bg-white/5 hover:text-white'
+          }`}
+        >
+          <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+          {label}
+        </AdminLink>
+      ))}
+    </nav>
+  );
+
+  const brand = (
+    <div className="flex items-center gap-3 px-6 py-6">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 via-violet-500 to-fuchsia-500 shadow-lg shadow-indigo-900/40">
+        <ShieldCheck className="h-5 w-5 text-white" aria-hidden="true" />
+      </span>
+      <div className="leading-tight">
+        <p className="font-bold text-white">Suqly Admin</p>
+        <p className="text-xs text-slate-400">Control centre</p>
+      </div>
+    </div>
+  );
+
+  const account = (
+    <div className="border-t border-white/10 p-4">
+      <p className="truncate text-sm font-medium text-white">{me.data.email}</p>
+      <p className="text-xs capitalize text-slate-400">{me.data.role}</p>
+      <button type="button" onClick={signOut} className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
+        <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-slate-950 lg:flex">
+        {brand}
+        {nav}
+        {account}
+      </aside>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-slate-900/60" onClick={() => setMenuOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-slate-950">
+            <button type="button" onClick={() => setMenuOpen(false)} className="absolute right-3 top-5 rounded-lg p-2 text-slate-400 hover:text-white" aria-label="Close menu">
+              <X className="h-5 w-5" />
+            </button>
+            {brand}
+            {nav}
+            {account}
+          </aside>
+        </div>
+      )}
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur sm:px-6">
+          <button type="button" onClick={() => setMenuOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open menu">
+            <Menu className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="flex flex-1 items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-left text-sm text-slate-500 hover:bg-slate-200/70 sm:max-w-md"
+          >
+            <Command className="h-4 w-4" aria-hidden="true" />
+            <span className="flex-1">Search or jump to…</span>
+            <kbd className="hidden rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200 sm:inline">Ctrl K</kbd>
+          </button>
+          <span className="ml-auto hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 sm:flex">
+            <Activity className="h-3.5 w-3.5" aria-hidden="true" /> Live data
+          </span>
+        </header>
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
+      </div>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+    </div>
+  );
+}
+
+export default function AdminShell({ base, children }: { base: string; children: React.ReactNode }) {
+  const client = useMemo(
+    () => new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: true, staleTime: 15_000, retry: (n, e) => !(e instanceof AdminApiError && e.status < 500) && n < 2 } } }),
+    [],
+  );
+  return (
+    <AdminBase.Provider value={base}>
+      <QueryClientProvider client={client}>
+        <Frame base={base}>{children}</Frame>
+      </QueryClientProvider>
+    </AdminBase.Provider>
+  );
+}
