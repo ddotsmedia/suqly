@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { Map as LeafletMap, LayerGroup } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ListingSummary, primaryImage } from '@/lib/site';
-import { locate, shortPrice, UAE_CENTRE } from '@/lib/map-location';
+import { LatLng, locate, shortPrice, UAE_CENTRE } from '@/lib/map-location';
 
 export type MapListing = ListingSummary & { latitude?: number | string | null; longitude?: number | string | null };
 
@@ -17,10 +17,12 @@ export default function ListingsMap({
   listings,
   selectedId,
   onSelect,
+  userPosition,
 }: {
   listings: MapListing[];
   selectedId?: number | null;
   onSelect?: (id: number) => void;
+  userPosition?: LatLng | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
@@ -42,6 +44,7 @@ export default function ListingsMap({
       }).addTo(map.current);
       layer.current = L.layerGroup().addTo(map.current);
       draw();
+      showMe();
     });
     return () => {
       cancelled = true;
@@ -79,7 +82,7 @@ export default function ListingsMap({
       markers.current.set(l.id, marker);
       points.push([at.position.lat, at.position.lng]);
     }
-    if (points.length) map.current.fitBounds(points, { padding: [40, 40], maxZoom: 13 });
+    if (points.length && !userPosition) map.current.fitBounds(points, { padding: [40, 40], maxZoom: 13 });
     highlight();
   }
 
@@ -92,7 +95,22 @@ export default function ListingsMap({
     }
   }
 
+  // "You are here" dot; centres the map on the user when they share their location.
+  const me = useRef<import('leaflet').CircleMarker | null>(null);
+  function showMe() {
+    const L = leaflet.current;
+    if (!L || !map.current) return;
+    me.current?.remove();
+    me.current = null;
+    if (!userPosition) return;
+    me.current = L.circleMarker([userPosition.lat, userPosition.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 })
+      .bindTooltip('You are here')
+      .addTo(map.current);
+    map.current.setView([userPosition.lat, userPosition.lng], 12);
+  }
+
   useEffect(draw, [listings]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(showMe, [userPosition]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(highlight, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={el} className="h-full w-full" role="region" aria-label="Map of listings" />;
