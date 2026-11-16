@@ -23,12 +23,18 @@ Routing lives in `frontend/src/proxy.ts` and `frontend/src/lib/admin/host.ts`. T
 There are no built-in admin accounts. The old seeder and SQL migration that created `admin@suqly.com` / `moderator@suqly.com` with a published password have been retired.
 
 1. The person registers a normal account on suqly.com.
-2. On the server, inside the **backend** container, run the account tool (it changes one row and records it in the audit log):
+2. On the server, in `/opt/suqly`, run the account tool inside the **backend** container (working directory `/app`; it changes one row and records it in the audit log):
 
    ```
-   node dist/scripts/make-admin.js <their-email> admin        # or: moderator, buyer
-   node dist/scripts/make-admin.js --list                     # who has admin or moderator now
-   node dist/scripts/make-admin.js --lock admin@suqly.com     # buyer + random password, if that seeded account exists
+   docker compose -f docker-compose.prod.yml exec -T backend node backend/dist/scripts/make-admin.js --list
+   ```
+
+   Other forms:
+
+   ```
+   node backend/dist/scripts/make-admin.js <their-email> admin        # or: moderator, buyer
+   node backend/dist/scripts/make-admin.js --list                     # who has admin or moderator now
+   node backend/dist/scripts/make-admin.js --lock admin@suqly.com     # buyer + random password, if that seeded account exists
    ```
 
 After that, admins can change roles from the panel (Users → open a user → Role).

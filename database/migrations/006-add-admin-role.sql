@@ -4,7 +4,7 @@ ALTER TYPE user_role ADD VALUE 'moderator' BEFORE 'buyer';
 
 -- Create admin user with secure password hash
 -- No usable password: a published default password was removed. Give a real, registered
--- account the role instead: node dist/scripts/make-admin.js <email> admin (see docs/admin-panel.md).
+-- account the role instead: node backend/dist/scripts/make-admin.js <email> admin (see docs/admin-panel.md).
 INSERT INTO users (
   username,
   email,
@@ -33,7 +33,7 @@ INSERT INTO users (
 
 -- Create moderator user (for testing)
 -- No usable password: a published default password was removed. Give a real, registered
--- account the role instead: node dist/scripts/make-admin.js <email> admin (see docs/admin-panel.md).
+-- account the role instead: node backend/dist/scripts/make-admin.js <email> admin (see docs/admin-panel.md).
 INSERT INTO users (
   username,
   email,
