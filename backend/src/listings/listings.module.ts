@@ -57,13 +57,14 @@ import { PriceGuideService } from './price-guide.service';
     NotificationsModule,
   ],
   controllers: [
+    // More specific /listings/* prefixes must be registered before ListingsController's /listings/:id.
+    FeaturedListingsController,
+    SavedSearchesController,
     ListingsController,
     PriceGuideController,
-    SavedSearchesController,
     WishlistController,
     WishlistListController,
     WishlistCheckController,
-    FeaturedListingsController,
     FeaturedListingsAdminController,
     FeaturedListingsManagementController,
   ],
