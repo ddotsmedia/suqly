@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import StaticPage from '@/components/StaticPage';
 import { absoluteUrl, SUPPORT_WHATSAPP, supportWhatsAppUrl } from '@/lib/site';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata: Metadata = {
   title: 'Contact Suqly support',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/contact']),
   description: `Contact Suqly support on WhatsApp at ${SUPPORT_WHATSAPP.display} for help with your account, listings or a safety concern.`,
   alternates: { canonical: absoluteUrl('/contact') },
 };

@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import StaticPage from '@/components/StaticPage';
 import { absoluteUrl } from '@/lib/site';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata: Metadata = {
   title: 'Refund and Dispute Policy',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/refunds']),
   description: 'How refunds and disputes work for payments and classified listings on Suqly.',
   alternates: { canonical: absoluteUrl('/refunds') },
 };

@@ -39,6 +39,8 @@ import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expir
 
 import { PriceGuideController } from './price-guide.controller';
 import { PriceGuideService } from './price-guide.service';
+import { LandingCountsController } from './landing-counts.controller';
+import { LandingCountsService } from './landing-counts.service';
 @Module({
   imports: [
     ScheduleModule.forRoot(),
@@ -59,6 +61,7 @@ import { PriceGuideService } from './price-guide.service';
   controllers: [
     ListingsController,
     PriceGuideController,
+    LandingCountsController,
     SavedSearchesController,
     WishlistController,
     WishlistListController,
@@ -70,6 +73,7 @@ import { PriceGuideService } from './price-guide.service';
   providers: [
     ListingsService,
     PriceGuideService,
+    LandingCountsService,
     PriceDropService,
     ImageCompressionService,
     ImageUploadService,

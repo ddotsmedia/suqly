@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import StaticPage from '@/components/StaticPage';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/accessibility' },
   title: 'Accessibility Statement',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/accessibility']),
   description: 'How Suqly works to make its marketplace usable for everyone, in English and Arabic.',
 };
 

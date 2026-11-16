@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata = {
   alternates: { canonical: '/safety' },
   title: 'Safety Tips',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/safety']),
   description: 'Simple steps to buy and sell safely on Suqly.',
 };
 
