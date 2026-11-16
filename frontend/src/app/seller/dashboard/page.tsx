@@ -19,6 +19,7 @@ import {
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
+import AwayMode from '@/components/AwayMode';
 import { timeAgo } from '@/lib/site';
 import {
   ACTION_REQUEST,
@@ -294,6 +295,12 @@ export default function SellerDashboard() {
         </div>
 
         <aside className="space-y-4">
+          {listings && listings.length > 0 && (
+            <AwayMode
+              listings={listings}
+              onChange={(ids, status) => setListings((prev) => (prev ?? []).map((l) => (ids.includes(l.id) ? { ...l, status } : l)))}
+            />
+          )}
           <nav className="rounded-3xl bg-white p-5 shadow-xs ring-1 ring-gray-100" aria-label="Seller shortcuts">
             <h2 className="font-bold text-gray-900">Shortcuts</h2>
             <ul className="mt-3 space-y-1">
