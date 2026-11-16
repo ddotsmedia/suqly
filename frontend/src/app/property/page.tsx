@@ -42,6 +42,9 @@ export default function PropertyHub() {
             <span className="mt-6 inline-flex items-center gap-1 font-semibold">Browse <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" /></span>
           </Link>
         ))}
+        <p className="sm:col-span-2 text-sm text-gray-600">
+          What should you pay? <Link href="/price-guide/property" className="font-semibold text-emerald-700 hover:underline">See typical rents and sale prices by area</Link>
+        </p>
       </section>
       <EmirateTiles title="Property to rent by emirate" emirates={EMIRATES} hrefFor={(e) => `/property/rent?emirate=${e}`} />
       <Footer />

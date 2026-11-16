@@ -45,6 +45,7 @@ export default function Footer() {
               <li><Link href="/seller/dashboard" className="text-gray-400 hover:text-white transition">Seller Dashboard</Link></li>
               <li><Link href="/help" className="text-gray-400 hover:text-white transition">Seller Help</Link></li>
               <li><Link href="/pricing" className="text-gray-400 hover:text-white transition">Pricing Plans</Link></li>
+              <li><Link href="/price-guide" className="text-gray-400 hover:text-white transition">Price Guide</Link></li>
             </ul>
           </div>
 
