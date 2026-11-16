@@ -14,6 +14,9 @@ export const BASE_KEYWORDS = [
   'sell items UAE',
   'verified local listings UAE',
   'online marketplace Dubai',
+  'second hand UAE',
+  'post free ads UAE',
+  'buy and sell online UAE',
   'Suqly',
 ];
 

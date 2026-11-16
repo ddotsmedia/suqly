@@ -1,0 +1,130 @@
+// Search phrases people in the UAE actually type, by category, emirate and vertical.
+// Used for page titles, descriptions, H1s, landing pages and the "Popular searches" links.
+// Phrasing follows how the big UAE portals title their pages ("used cars for sale in Dubai",
+// "apartments for rent in Dubai"), which mirrors search intent.
+import { EMIRATES, findEmirate } from '@/lib/site';
+import { BODY_TYPES, makeSlug } from '@/lib/verticals';
+
+export interface CategorySeo {
+  /** Page heading/title for a place, e.g. "Used cars for sale in Dubai". */
+  headline: (where: string) => string;
+  description: (where: string) => string;
+  keywords: (where: string) => string[];
+}
+
+export const CATEGORY_SEO: Record<string, CategorySeo> = {
+  goods: {
+    headline: (w) => `Used items for sale in ${w}`,
+    description: (w) => `Buy and sell second-hand phones, electronics, furniture, appliances and more in ${w}. Free ads, local sellers, chat safely on Suqly.`,
+    keywords: (w) => [
+      `used items for sale ${w}`, `second hand items ${w}`, `used furniture ${w}`, `used mobile phones ${w}`,
+      `second hand electronics ${w}`, `used appliances ${w}`, `sell used items ${w}`, `buy second hand ${w}`,
+    ],
+  },
+  motors: {
+    headline: (w) => `Used cars for sale in ${w}`,
+    description: (w) => `Find used and new cars for sale in ${w}: Toyota, Nissan, Lexus and more. Filter by make, year, mileage and price, and sell your car for free.`,
+    keywords: (w) => [
+      `used cars for sale ${w}`, `cars for sale ${w}`, `second hand cars ${w}`, `cheap cars for sale ${w}`,
+      `buy used car ${w}`, `sell my car ${w}`, `SUV for sale ${w}`, `GCC spec cars ${w}`,
+    ],
+  },
+  property: {
+    headline: (w) => `Property for rent and sale in ${w}`,
+    description: (w) => `Apartments, villas and studios for rent and for sale in ${w}. Filter by bedrooms, type and price, and compare typical rents.`,
+    keywords: (w) => [
+      `apartments for rent ${w}`, `flats for rent ${w}`, `villas for rent ${w}`, `studio for rent ${w}`,
+      `property for sale ${w}`, `apartments for sale ${w}`, `rooms for rent ${w}`, `real estate ${w}`,
+    ],
+  },
+  jobs: {
+    headline: (w) => `Jobs in ${w}`,
+    description: (w) => `Latest job vacancies in ${w} from local employers and recruiters. Apply directly and find full-time and part-time work on Suqly.`,
+    keywords: (w) => [`jobs in ${w}`, `job vacancies ${w}`, `hiring ${w}`, `part time jobs ${w}`, `walk in interview ${w}`, `careers ${w}`],
+  },
+  services: {
+    headline: (w) => `Local services in ${w}`,
+    description: (w) => `Find movers, cleaners, maintenance, tutors and other local services in ${w}. Compare providers and message them on Suqly.`,
+    keywords: (w) => [`services ${w}`, `movers and packers ${w}`, `cleaning services ${w}`, `home maintenance ${w}`, `handyman ${w}`, `tutors ${w}`],
+  },
+  businesses: {
+    headline: (w) => `Businesses for sale in ${w}`,
+    description: (w) => `Businesses, shops, restaurants and trading licences for sale or partnership in ${w}. Browse opportunities on Suqly.`,
+    keywords: (w) => [`business for sale ${w}`, `shop for sale ${w}`, `restaurant for sale ${w}`, `cafeteria for sale ${w}`, `trading license for sale ${w}`, `business partnership ${w}`],
+  },
+};
+
+const FALLBACK: CategorySeo = {
+  headline: (w) => `Classifieds in ${w}`,
+  description: (w) => `Buy and sell in ${w} on Suqly.`,
+  keywords: (w) => [`classifieds ${w}`],
+};
+
+export const categorySeo = (slug: string): CategorySeo => CATEGORY_SEO[slug] ?? FALLBACK;
+
+// Property landing pages: /property/[purpose]/[emirate]
+export function propertyAreaSeo(purpose: 'rent' | 'sale', emirateSlug: string) {
+  const e = findEmirate(emirateSlug);
+  if (!e) return null;
+  const w = e.name;
+  return purpose === 'rent'
+    ? {
+        title: `Apartments & villas for rent in ${w}`,
+        description: `Flats, studios, villas and townhouses for rent in ${w}, with yearly rent shown up front. Filter by bedrooms, furnishing and price.`,
+        keywords: [`apartments for rent in ${w}`, `flat for rent ${w}`, `villa for rent ${w}`, `studio for rent ${w}`, `1 bedroom apartment for rent ${w}`, `furnished apartment ${w}`, `rent in ${w}`],
+      }
+    : {
+        title: `Apartments & villas for sale in ${w}`,
+        description: `Apartments, villas, townhouses and land for sale in ${w}. Filter by bedrooms, type and price, and check typical prices in the price guide.`,
+        keywords: [`property for sale in ${w}`, `apartments for sale ${w}`, `villa for sale ${w}`, `buy apartment ${w}`, `townhouse for sale ${w}`, `land for sale ${w}`],
+      };
+}
+
+// Car body-type landing pages: /motors/body/[type]
+export const BODY_SEO: Record<string, { plural: string; extra: string[] }> = {
+  suv: { plural: 'SUVs', extra: ['4x4 for sale UAE', 'family car UAE', '7 seater cars UAE'] },
+  sedan: { plural: 'Sedans', extra: ['saloon cars UAE', 'economy cars UAE'] },
+  hatchback: { plural: 'Hatchbacks', extra: ['small cars for sale UAE', 'cheap cars UAE'] },
+  coupe: { plural: 'Coupes', extra: ['sports cars for sale UAE', '2 door cars UAE'] },
+  pickup: { plural: 'Pickup trucks', extra: ['pickup for sale Dubai', 'double cabin pickup UAE'] },
+  van: { plural: 'Vans', extra: ['van for sale Dubai', 'bus for sale UAE', 'delivery van UAE'] },
+  convertible: { plural: 'Convertibles', extra: ['cabriolet for sale UAE', 'soft top cars UAE'] },
+};
+
+export const BODY_SLUGS = Object.keys(BODY_SEO).filter((k) => k in BODY_TYPES);
+
+export function bodySeo(type: string) {
+  const b = BODY_SEO[type];
+  if (!b) return null;
+  return {
+    title: `${b.plural} for sale in the UAE: used & new`,
+    heading: `${b.plural} for sale`,
+    description: `Browse used and new ${b.plural.toLowerCase()} for sale in Dubai, Abu Dhabi, Sharjah and across the UAE. Filter by make, year, mileage and price.`,
+    keywords: [`${b.plural.toLowerCase()} for sale UAE`, `used ${b.plural.toLowerCase()} Dubai`, `${b.plural.toLowerCase()} for sale Abu Dhabi`, ...b.extra],
+  };
+}
+
+// Site-wide internal links to the highest-intent landing pages. Linking them from every
+// page helps search engines find and rank them, and helps people jump straight in.
+export const POPULAR_SEARCHES: { label: string; href: string }[] = [
+  { label: 'Used cars in Dubai', href: '/emirates/dubai/motors' },
+  { label: 'Used cars in Abu Dhabi', href: '/emirates/abudhabi/motors' },
+  { label: 'Used cars in Sharjah', href: '/emirates/sharjah/motors' },
+  { label: 'SUVs for sale', href: '/motors/body/suv' },
+  { label: 'Toyota for sale', href: `/motors/${makeSlug('Toyota')}` },
+  { label: 'Nissan for sale', href: `/motors/${makeSlug('Nissan')}` },
+  { label: 'Apartments for rent in Dubai', href: '/property/rent/dubai' },
+  { label: 'Flats for rent in Sharjah', href: '/property/rent/sharjah' },
+  { label: 'Apartments for rent in Abu Dhabi', href: '/property/rent/abudhabi' },
+  { label: 'Property for sale in Dubai', href: '/property/sale/dubai' },
+  { label: 'Rooms for rent in Ajman', href: '/property/rent/ajman' },
+  { label: 'Used furniture in Dubai', href: '/emirates/dubai/goods' },
+  { label: 'Used phones in Abu Dhabi', href: '/emirates/abudhabi/goods' },
+  { label: 'Jobs in Dubai', href: '/emirates/dubai/jobs' },
+  { label: 'Jobs in Abu Dhabi', href: '/emirates/abudhabi/jobs' },
+  { label: 'Businesses for sale in Dubai', href: '/emirates/dubai/businesses' },
+  { label: 'Average rents in Dubai', href: '/price-guide/property?purpose=rent&emirate=dubai' },
+  { label: 'Used car prices', href: '/price-guide/motors' },
+];
+
+export const PROPERTY_AREA_PARAMS = (['rent', 'sale'] as const).flatMap((purpose) => EMIRATES.map((e) => ({ purpose, emirate: e.slug })));

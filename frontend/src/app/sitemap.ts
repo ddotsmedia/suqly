@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { absoluteUrl, CATEGORIES, DUBAI_COMMUNITIES, EMIRATES, fetchAllListings } from '@/lib/site';
 import { CAR_MAKES, makeSlug } from '@/lib/verticals';
 import { ARTICLES } from '@/lib/blog';
+import { BODY_SLUGS, PROPERTY_AREA_PARAMS } from '@/lib/seo-keywords';
 
 export const revalidate = 3600;
 
@@ -74,6 +75,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
+  const landingPages: MetadataRoute.Sitemap = [
+    ...PROPERTY_AREA_PARAMS.map(({ purpose, emirate }) => `/property/${purpose}/${emirate}`),
+    ...BODY_SLUGS.map((t) => `/motors/body/${t}`),
+  ].map((path) => ({ url: absoluteUrl(path), lastModified: now, changeFrequency: 'daily' as const, priority: 0.8 }));
+
   const blogPages: MetadataRoute.Sitemap = [
     { url: absoluteUrl('/blog'), lastModified: now, changeFrequency: 'weekly', priority: 0.6 },
     ...ARTICLES.map((a) => ({
@@ -86,6 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticPages,
+    ...landingPages,
     ...blogPages,
     ...verticalPages,
     ...categoryPages,

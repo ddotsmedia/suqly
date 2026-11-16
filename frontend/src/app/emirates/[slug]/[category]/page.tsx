@@ -8,6 +8,8 @@ import { emirateGradient } from '@/components/EmiratesGrid';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
+import { categorySeo } from '@/lib/seo-keywords';
+import { keywordsFor } from '@/lib/seo';
 import {
   absoluteUrl,
   CATEGORIES,
@@ -30,8 +32,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const cat = findCategory(category);
   if (!emirate || !cat) return { title: 'Page not found' };
   return {
-    title: `${cat.name} in ${emirate.name}`,
-    description: `${cat.description} Browse ${cat.name.toLowerCase()} listings in ${emirate.name}, UAE, on Suqly.`,
+    title: categorySeo(cat.slug).headline(emirate.name),
+    description: categorySeo(cat.slug).description(emirate.name),
+    keywords: keywordsFor(...categorySeo(cat.slug).keywords(emirate.name)),
     alternates: { canonical: absoluteUrl(`/emirates/${slug}/${category}`) },
   };
 }
@@ -54,8 +57,8 @@ export default async function EmirateCategoryPage({ params }: { params: Params }
           { name: emirate.name, href: `/emirates/${emirate.slug}` },
           { name: cat.name },
         ]}
-        title={`${cat.name} in ${emirate.name}`}
-        subtitle={cat.description}
+        title={categorySeo(cat.slug).headline(emirate.name)}
+        subtitle={categorySeo(cat.slug).description(emirate.name)}
         icon={(CATEGORY_STYLE[cat.slug] ?? CATEGORY_FALLBACK).icon}
         gradient={emirateGradient(emirate.slug)}
         scope={{ category: cat.slug, emirate: emirate.slug }}

@@ -10,6 +10,7 @@ import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
 import { absoluteUrl, CATEGORIES, EMIRATES, fetchListingsFiltered, findEmirate } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
+import { categorySeo } from '@/lib/seo-keywords';
 
 export function generateStaticParams() {
   return EMIRATES.map((e) => ({ slug: e.slug }));
@@ -24,12 +25,16 @@ export async function generateMetadata({
   const emirate = findEmirate(slug);
   if (!emirate) return { title: 'Emirate not found' };
   return {
-    title: `Classifieds in ${emirate.name}, UAE`,
-    description: `Browse verified classifieds in ${emirate.name}, UAE: goods, property, cars, jobs, services and businesses. Buy and sell locally on Suqly.`,
+    title: `${emirate.name} classifieds: cars, property & used items`,
+    description: `Free classifieds in ${emirate.name}: used cars, apartments for rent, second-hand furniture and phones, jobs and services. Buy and sell locally on Suqly.`,
     keywords: keywordsFor(
       `${emirate.name} classifieds`,
+      `free ads ${emirate.name}`,
       `buy and sell ${emirate.name}`,
-      `${emirate.name} local listings`,
+      `online marketplace ${emirate.name}`,
+      ...categorySeo('motors').keywords(emirate.name).slice(0, 2),
+      ...categorySeo('property').keywords(emirate.name).slice(0, 2),
+      ...categorySeo('goods').keywords(emirate.name).slice(0, 3),
     ),
     alternates: { canonical: absoluteUrl(`/emirates/${slug}`) },
   };

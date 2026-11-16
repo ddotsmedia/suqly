@@ -10,6 +10,7 @@ import ListingCards from '@/components/ListingCards';
 import { absoluteUrl, CATEGORIES, EMIRATES, fetchListingsFiltered, findCategory } from '@/lib/site';
 import { findSubcategory, subcategoriesFor } from '@/lib/subcategories';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
+import { categorySeo } from '@/lib/seo-keywords';
 
 export function generateStaticParams() {
   return CATEGORIES.map((c) => ({ slug: c.slug }));
@@ -24,13 +25,9 @@ export async function generateMetadata({
   const category = findCategory(slug);
   if (!category) return { title: 'Category not found' };
   return {
-    title: `${category.name} listings in the UAE`,
-    description: `${category.description} Browse ${category.name.toLowerCase()} listings across the UAE on Suqly.`,
-    keywords: keywordsFor(
-      `${category.name.toLowerCase()} UAE`,
-      `buy ${category.name.toLowerCase()} UAE`,
-      `${category.name.toLowerCase()} for sale UAE`,
-    ),
+    title: categorySeo(category.slug).headline('the UAE'),
+    description: categorySeo(category.slug).description('Dubai, Abu Dhabi, Sharjah and across the UAE'),
+    keywords: keywordsFor(...categorySeo(category.slug).keywords('UAE'), ...categorySeo(category.slug).keywords('Dubai')),
     alternates: { canonical: absoluteUrl(`/categories/${slug}`) },
   };
 }
@@ -72,8 +69,8 @@ export default async function CategoryPage({
 
       <BrowseHero
         crumbs={[{ name: 'Home', href: '/' }, { name: 'Categories', href: '/categories' }, { name: category.name }]}
-        title={`${category.name} in the UAE`}
-        subtitle={category.description}
+        title={categorySeo(category.slug).headline('the UAE')}
+        subtitle={categorySeo(category.slug).description('Dubai, Abu Dhabi, Sharjah and across the UAE')}
         icon={(CATEGORY_STYLE[category.slug] ?? CATEGORY_FALLBACK).icon}
         gradient={(CATEGORY_STYLE[category.slug] ?? CATEGORY_FALLBACK).tile}
         scope={{ category: category.slug }}

@@ -14,14 +14,19 @@ import type { Metadata } from 'next';
 import { keywordsFor } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Buy & Sell in the UAE: Verified Local Listings',
+  title: { absolute: 'UAE Classifieds: Buy & Sell Cars, Property & More | Suqly' },
   description:
-    'Buy and sell in Dubai, Abu Dhabi, Sharjah and across the UAE. Browse goods, property, cars, jobs, services and businesses on Suqly, the trusted local marketplace.',
+    'Free classifieds in Dubai, Abu Dhabi, Sharjah and across the UAE. Buy and sell used cars, rent apartments, find second-hand furniture and phones, jobs and services on Suqly.',
   keywords: keywordsFor(
     'buy and sell Dubai',
-    'cars for sale UAE',
-    'property for rent UAE',
-    'jobs UAE',
+    'free classifieds UAE',
+    'post free ads UAE',
+    'used cars for sale UAE',
+    'apartments for rent Dubai',
+    'second hand items Dubai',
+    'used furniture UAE',
+    'used mobile phones Dubai',
+    'jobs in UAE',
     'services UAE',
     'businesses for sale UAE',
   ),

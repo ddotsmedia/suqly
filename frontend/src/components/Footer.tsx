@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SUPPORT_WHATSAPP, supportWhatsAppUrl } from '@/lib/site';
+import { POPULAR_SEARCHES } from '@/lib/seo-keywords';
 
 export default function Footer() {
   return (
@@ -72,6 +73,15 @@ export default function Footer() {
             </ul>
           </div>
         </div>
+
+        <nav aria-label="Popular searches" className="border-t border-gray-700 py-8">
+          <h4 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Popular searches</h4>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            {POPULAR_SEARCHES.map((p) => (
+              <li key={p.href}><Link href={p.href} className="text-gray-400 hover:text-white transition">{p.label}</Link></li>
+            ))}
+          </ul>
+        </nav>
 
         <div className="border-t border-gray-700 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center">
