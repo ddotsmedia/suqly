@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { absoluteUrl, CATEGORIES, DUBAI_COMMUNITIES, EMIRATES, fetchAllListings } from '@/lib/site';
 import { CAR_MAKES, makeSlug } from '@/lib/verticals';
 import { ARTICLES } from '@/lib/blog';
-import { BODY_SLUGS, PROPERTY_AREA_PARAMS, PROPERTY_TYPE_AREA_PARAMS } from '@/lib/seo-keywords';
+import { BODY_SLUGS, PROPERTY_AREA_PARAMS } from '@/lib/seo-keywords';
 
 export const revalidate = 3600;
 
@@ -80,12 +80,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...BODY_SLUGS.map((t) => `/motors/body/${t}`),
   ].map((path) => ({ url: absoluteUrl(path), lastModified: now, changeFrequency: 'daily' as const, priority: 0.8 }));
 
-  // Narrower landing pages. Each one marks itself noindex until it has ads.
-  const longTailPages: MetadataRoute.Sitemap = [
-    ...PROPERTY_TYPE_AREA_PARAMS.map(({ purpose, emirate, type }) => `/property/${purpose}/${emirate}/${type}`),
-    ...CAR_MAKES.filter((m) => m !== 'Other').flatMap((m) => EMIRATES.map((e) => `/motors/${makeSlug(m)}/${e.slug}`)),
-  ].map((path) => ({ url: absoluteUrl(path), lastModified: now, changeFrequency: 'daily' as const, priority: 0.5 }));
-
   const blogPages: MetadataRoute.Sitemap = [
     { url: absoluteUrl('/blog'), lastModified: now, changeFrequency: 'weekly', priority: 0.6 },
     ...ARTICLES.map((a) => ({
@@ -99,7 +93,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticPages,
     ...landingPages,
-    ...longTailPages,
     ...blogPages,
     ...verticalPages,
     ...categoryPages,

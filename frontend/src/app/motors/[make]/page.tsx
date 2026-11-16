@@ -6,8 +6,7 @@ import BrowseHero from '@/components/BrowseHero';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import VerticalBrowser from '@/components/VerticalBrowser';
-import Link from 'next/link';
-import { absoluteUrl, EMIRATES } from '@/lib/site';
+import { absoluteUrl } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
 import { CAR_MAKES, makeFromSlug, makeSlug } from '@/lib/verticals';
 
@@ -46,17 +45,6 @@ export default async function MakePage({ params }: { params: Promise<{ make: str
         scope={{ category: 'motors' }}
         searchLabel={`Search ${make} models`}
       />
-      <nav aria-label={`${make} by emirate`} className="max-w-7xl mx-auto px-4 pt-6">
-        <ul className="flex gap-2 overflow-x-auto pb-1">
-          {EMIRATES.map((e) => (
-            <li key={e.slug}>
-              <Link href={`/motors/${makeSlug(make)}/${e.slug}`} className="inline-block whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-gray-200 hover:ring-blue-400">
-                {make} in {e.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
       <Suspense>
         <VerticalBrowser vertical="motors" fixed={{ make }} />
       </Suspense>

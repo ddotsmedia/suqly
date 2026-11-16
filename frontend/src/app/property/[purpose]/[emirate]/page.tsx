@@ -9,7 +9,7 @@ import Footer from '@/components/Footer';
 import VerticalBrowser from '@/components/VerticalBrowser';
 import { absoluteUrl, EMIRATES, findEmirate } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
-import { PROPERTY_AREA_PARAMS, PROPERTY_TYPE_SEO, propertyAreaSeo } from '@/lib/seo-keywords';
+import { PROPERTY_AREA_PARAMS, propertyAreaSeo } from '@/lib/seo-keywords';
 
 type Params = Promise<{ purpose: string; emirate: string }>;
 
@@ -62,18 +62,7 @@ export default async function PropertyAreaPage({ params }: { params: Params }) {
         scope={{ category: 'property', emirate }}
         searchLabel={`Search ${r.e.name} by area or building`}
       />
-      <nav aria-label="Other emirates" className="max-w-7xl mx-auto px-4 pt-6 space-y-2">
-        <ul className="flex gap-2 overflow-x-auto pb-1">
-          {Object.entries(PROPERTY_TYPE_SEO)
-            .filter(([, v]) => v.purposes.includes(purpose as 'rent' | 'sale'))
-            .map(([t, v]) => (
-              <li key={t}>
-                <Link href={`/property/${purpose}/${emirate}/${t}`} className="inline-block whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-gray-200 hover:ring-emerald-400">
-                  {v.plural} {purpose === 'rent' ? 'for rent' : 'for sale'}
-                </Link>
-              </li>
-            ))}
-        </ul>
+      <nav aria-label="Other emirates" className="max-w-7xl mx-auto px-4 pt-6">
         <ul className="flex gap-2 overflow-x-auto pb-1">
           {EMIRATES.filter((x) => x.slug !== emirate).map((x) => (
             <li key={x.slug}>

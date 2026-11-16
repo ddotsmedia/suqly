@@ -163,30 +163,3 @@ export async function fetchListingsFiltered(
     return [];
   }
 }
-
-// Live-ad counts behind the SEO landing pages. One request, cached for an hour and shared by
-// every landing page, so the pages never add load against the API's per-IP rate limit.
-export interface LandingCounts {
-  motors: Record<string, number>;
-  property: Record<string, number>;
-}
-
-export async function fetchLandingCounts(): Promise<LandingCounts | null> {
-  try {
-    const res = await fetch(`${API_URL}/landing-counts`, { next: { revalidate: 3600 } });
-    if (!res.ok) return null;
-    const data = (await res.json())?.data;
-    return data && typeof data === 'object' ? data : null;
-  } catch {
-    return null;
-  }
-}
-
-export const landingKey = (...parts: string[]) => parts.map((p) => p.trim().toLowerCase()).join('|');
-
-// Whether a landing page should be indexed. Unknown counts (API down) mean yes, so an outage
-// never removes pages that do have ads from search results.
-export function landingIndexable(counts: LandingCounts | null, kind: 'motors' | 'property', ...parts: string[]): boolean {
-  if (!counts) return true;
-  return (counts[kind]?.[landingKey(...parts)] ?? 0) > 0;
-}

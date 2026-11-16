@@ -165,15 +165,13 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
 
       {vertical === 'property' && (
         <>
-          {!('propertyType' in fixed) && (
-            <label className="block text-sm font-medium text-gray-700">
-              Property type
-              <select value={values.propertyType ?? ''} onChange={(e) => setValue('propertyType', e.target.value)} className={fieldClass}>
-                <option value="">Any</option>
-                {Object.entries(PROPERTY_TYPES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </label>
-          )}
+          <label className="block text-sm font-medium text-gray-700">
+            Property type
+            <select value={values.propertyType ?? ''} onChange={(e) => setValue('propertyType', e.target.value)} className={fieldClass}>
+              <option value="">Any</option>
+              {Object.entries(PROPERTY_TYPES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
           <fieldset>
             <legend className="text-sm font-medium text-gray-700">Bedrooms</legend>
             <div className="mt-1 flex flex-wrap gap-1.5">

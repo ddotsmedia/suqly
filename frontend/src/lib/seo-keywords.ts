@@ -125,15 +125,6 @@ export const POPULAR_SEARCHES: { label: string; href: string }[] = [
   { label: 'Businesses for sale in Dubai', href: '/emirates/dubai/businesses' },
   { label: 'Average rents in Dubai', href: '/price-guide/property?purpose=rent&emirate=dubai' },
   { label: 'Used car prices', href: '/price-guide/motors' },
-  { label: 'Villas for rent in Dubai', href: '/property/rent/dubai/villa' },
-  { label: 'Villas for rent in Abu Dhabi', href: '/property/rent/abudhabi/villa' },
-  { label: 'Office for rent in Dubai', href: '/property/rent/dubai/office' },
-  { label: 'Shops for rent in Sharjah', href: '/property/rent/sharjah/shop' },
-  { label: 'Apartments for sale in Dubai', href: '/property/sale/dubai/apartment' },
-  { label: 'Land for sale in Ajman', href: '/property/sale/ajman/land' },
-  { label: 'Toyota in Dubai', href: `/motors/${makeSlug('Toyota')}/dubai` },
-  { label: 'Nissan Patrol & more in Abu Dhabi', href: `/motors/${makeSlug('Nissan')}/abudhabi` },
-  { label: 'Lexus in Dubai', href: `/motors/${makeSlug('Lexus')}/dubai` },
   { label: 'Used cars in Ajman', href: '/emirates/ajman/motors' },
   { label: 'Used cars in Al Ain', href: '/emirates/al_ain/motors' },
   { label: 'Apartments for rent in Dubai Marina', href: '/communities/dubai-marina' },
@@ -141,54 +132,6 @@ export const POPULAR_SEARCHES: { label: string; href: string }[] = [
 ];
 
 export const PROPERTY_AREA_PARAMS = (['rent', 'sale'] as const).flatMap((purpose) => EMIRATES.map((e) => ({ purpose, emirate: e.slug })));
-
-// Property type × emirate landing pages: /property/[purpose]/[emirate]/[type]
-export const PROPERTY_TYPE_SEO: Record<string, { plural: string; alt: string[]; purposes: ('rent' | 'sale')[] }> = {
-  apartment: { plural: 'Apartments', alt: ['flats', 'studio apartments', '1 bedroom apartments', '2 bedroom apartments'], purposes: ['rent', 'sale'] },
-  villa: { plural: 'Villas', alt: ['independent villas', '3 bedroom villas', 'compound villas'], purposes: ['rent', 'sale'] },
-  townhouse: { plural: 'Townhouses', alt: ['town houses', '3 bedroom townhouses'], purposes: ['rent', 'sale'] },
-  penthouse: { plural: 'Penthouses', alt: ['luxury penthouses', 'duplex penthouses'], purposes: ['rent', 'sale'] },
-  office: { plural: 'Offices', alt: ['office space', 'commercial office', 'shared office'], purposes: ['rent', 'sale'] },
-  shop: { plural: 'Shops', alt: ['retail shops', 'commercial shops', 'showrooms'], purposes: ['rent', 'sale'] },
-  land: { plural: 'Land', alt: ['plots', 'residential land', 'commercial land'], purposes: ['sale'] },
-};
-
-export const PROPERTY_TYPE_AREA_PARAMS = Object.entries(PROPERTY_TYPE_SEO).flatMap(([type, t]) =>
-  t.purposes.flatMap((purpose) => EMIRATES.map((e) => ({ purpose, emirate: e.slug, type }))),
-);
-
-export function propertyTypeAreaSeo(purpose: string, emirateSlug: string, type: string) {
-  const t = PROPERTY_TYPE_SEO[type];
-  const e = findEmirate(emirateSlug);
-  if (!t || !e || (purpose !== 'rent' && purpose !== 'sale') || !t.purposes.includes(purpose)) return null;
-  const w = e.name;
-  const verb = purpose === 'rent' ? 'for rent' : 'for sale';
-  const lower = t.plural.toLowerCase();
-  return {
-    title: `${t.plural} ${verb} in ${w}`,
-    description:
-      purpose === 'rent'
-        ? `${t.plural} for rent in ${w} with yearly rent shown up front. Filter by bedrooms, furnishing and price, and compare typical rents.`
-        : `${t.plural} for sale in ${w}. Filter by bedrooms, size and price, check typical prices, and contact owners and agents directly.`,
-    keywords: [
-      `${lower} ${verb} in ${w}`, `${lower} ${verb} ${w}`, ...t.alt.map((a) => `${a} ${verb} ${w}`),
-      purpose === 'rent' ? `cheap ${lower} for rent ${w}` : `buy ${lower} ${w}`,
-      purpose === 'rent' ? `${lower} for rent ${w} monthly` : `${lower} prices ${w}`,
-    ],
-  };
-}
-
-// Car make × emirate landing pages: /motors/[make]/[emirate]
-export function makeAreaSeo(make: string, emirateSlug: string) {
-  const e = findEmirate(emirateSlug);
-  if (!e) return null;
-  const w = e.name;
-  return {
-    title: `${make} for sale in ${w}: used & new`,
-    description: `Used and new ${make} cars for sale in ${w}. Filter by model, year, mileage and price, check fair prices, and message sellers.`,
-    keywords: [`${make} for sale in ${w}`, `used ${make} ${w}`, `second hand ${make} ${w}`, `${make} price ${w}`, `cheap ${make} for sale ${w}`, `${make} cars ${w}`],
-  };
-}
 
 // Dubai community pages: /communities/[slug]
 export function communitySeo(name: string) {
