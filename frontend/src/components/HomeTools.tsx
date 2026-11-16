@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Camera, Crown, Video, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Camera, Crown, Scale, type LucideIcon } from 'lucide-react';
 
 const TOOLS: { href: string; title: string; description: string; icon: LucideIcon; color: string }[] = [
   {
@@ -10,10 +10,10 @@ const TOOLS: { href: string; title: string; description: string; icon: LucideIco
     color: 'from-violet-500 to-fuchsia-500',
   },
   {
-    href: '/live',
-    title: 'Live sessions',
-    description: 'Watch sellers show items live and ask questions.',
-    icon: Video,
+    href: '/price-guide',
+    title: 'Price guide',
+    description: 'See typical prices for cars, rents and homes before you buy or sell.',
+    icon: Scale,
     color: 'from-rose-500 to-orange-500',
   },
   {

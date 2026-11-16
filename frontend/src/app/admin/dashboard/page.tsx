@@ -107,7 +107,7 @@ export default function AdminDashboard() {
             <Link href="/admin/transactions">
               <Button className="w-full">View Transactions</Button>
             </Link>
-            <Link href="/admin/health">
+            <Link href="/status">
               <Button className="w-full">System Health</Button>
             </Link>
             <Link href="/admin/users">

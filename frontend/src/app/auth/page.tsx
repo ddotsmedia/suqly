@@ -152,6 +152,7 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen bg-linear-to-br from-blue-500 to-blue-700 flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
+        <h1 className="mb-4 text-2xl font-bold text-gray-900">{tab === 'signin' ? 'Sign in to Suqly' : 'Create your Suqly account'}</h1>
         <div className="flex gap-4 mb-6 border-b">
           <button
             onClick={() => setTab('signin')}

@@ -115,6 +115,30 @@ export class ListingsController {
     return { success: true, timestamp: new Date() };
   }
 
+  // Declared before ':id' so "nearby" is not read as a listing id.
+  @Get('nearby')
+  @ApiOperation({ summary: 'Get listings within radius (spatial search)' })
+  async getNearbyListings(
+    @Query('lat', new ParseFloatPipe()) lat: number,
+    @Query('lng', new ParseFloatPipe()) lng: number,
+    @Query('radius', new ParseIntPipe({ optional: true })) radius: number = 5,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit: number = 20,
+  ) {
+    const listings = await this.listingsService.findAll({}, 1, 1000);
+    const nearby = await this.geocodingService.searchNearby(
+      lat,
+      lng,
+      radius,
+      listings.data,
+    );
+    return {
+      success: true,
+      data: nearby.slice(0, limit),
+      count: nearby.length,
+      timestamp: new Date(),
+    };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get listing by ID' })
   async getListing(@Param('id') id: string) {
@@ -275,29 +299,6 @@ export class ListingsController {
     return {
       success: true,
       data: image,
-      timestamp: new Date(),
-    };
-  }
-
-  @Get('nearby')
-  @ApiOperation({ summary: 'Get listings within radius (spatial search)' })
-  async getNearbyListings(
-    @Query('lat', new ParseFloatPipe()) lat: number,
-    @Query('lng', new ParseFloatPipe()) lng: number,
-    @Query('radius', new ParseIntPipe({ optional: true })) radius: number = 5,
-    @Query('limit', new ParseIntPipe({ optional: true })) limit: number = 20,
-  ) {
-    const listings = await this.listingsService.findAll({}, 1, 1000);
-    const nearby = await this.geocodingService.searchNearby(
-      lat,
-      lng,
-      radius,
-      listings.data,
-    );
-    return {
-      success: true,
-      data: nearby.slice(0, limit),
-      count: nearby.length,
       timestamp: new Date(),
     };
   }
