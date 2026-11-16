@@ -21,7 +21,7 @@ export default function FinanceCalculator({ kind, price }: { kind: FinanceKind; 
         <Calculator className="h-5 w-5 text-blue-600" aria-hidden="true" /> {title}
       </h2>
       <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 items-end gap-3">
           <label className="text-sm font-medium text-gray-700">
             Down payment
             <span className="relative block">

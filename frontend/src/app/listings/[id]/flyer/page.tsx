@@ -58,11 +58,11 @@ export default async function FlyerPage({ params }: { params: Promise<{ id: stri
             ))}
           </dl>
         )}
-        <div className="mt-auto flex items-center gap-6 border-t-4 border-gray-900 pt-6">
+        <div className="mt-auto flex flex-col items-center gap-6 border-t-4 border-gray-900 pt-6 text-center sm:flex-row sm:text-left print:flex-row print:text-left">
           <div className="h-[45mm] w-[45mm] shrink-0" aria-label="QR code linking to the ad" dangerouslySetInnerHTML={{ __html: qr }} />
           <div>
             <p className="text-3xl font-extrabold text-gray-900">Scan for photos and to chat with the seller</p>
-            <p className="mt-2 text-lg text-gray-600">or visit {absoluteUrl(`/listings/${listing.id}`).replace(/^https?:\/\//, '')}</p>
+            <p className="mt-2 break-all text-lg text-gray-600">or visit {absoluteUrl(`/listings/${listing.id}`).replace(/^https?:\/\//, '')}</p>
             <p className="mt-3 text-2xl font-black text-blue-700">Suqly</p>
           </div>
         </div>

@@ -69,6 +69,18 @@
   Site-wide resets. In Tailwind 4, styles outside a layer beat every utility, so these
   live in the base layer; utilities like p-4 or bg-white still override them, as in v3.
 */
+/*
+  iOS Safari zooms into any field under 16px on focus. Kept outside a layer on purpose so it
+  beats text-sm/text-xs on fields at phone and tablet widths.
+*/
+@media (max-width: 1023px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @layer base {
   /* Tailwind 4 gives buttons the default cursor; keep v3's pointer. */
   button:not(:disabled),

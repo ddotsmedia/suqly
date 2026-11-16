@@ -56,8 +56,8 @@ function price(l: MyListing) {
 function StatTile({ icon: Icon, label, value, hint, tone }: { icon: LucideIcon; label: string; value: string; hint?: string; tone: string }) {
   return (
     <div className="rounded-2xl bg-white p-5 shadow-lg ring-1 ring-gray-100">
-      <div className="flex items-center gap-3">
-        <span className={`flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br ${tone} text-white shadow-sm`}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br ${tone} text-white shadow-sm`}>
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
         <p className="text-sm font-medium text-gray-600">{label}</p>

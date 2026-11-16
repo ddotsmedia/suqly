@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { Button, Input, Alert, Card } from '@/components';
 import { safeNextPath } from '@/lib/safe-next';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 
 // Shows the API's own message (e.g. "Please wait a minute…", "Too many wrong codes…") when it sends one.
 async function apiErrorMessage(res: Response, fallback: string): Promise<string> {
@@ -150,6 +152,8 @@ export default function AuthPage() {
   };
 
   return (
+    <>
+    <Header />
     <div className="min-h-screen bg-linear-to-br from-blue-500 to-blue-700 flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <h1 className="mb-4 text-2xl font-bold text-gray-900">{tab === 'signin' ? 'Sign in to Suqly' : 'Create your Suqly account'}</h1>
@@ -316,5 +320,7 @@ export default function AuthPage() {
 
       </Card>
     </div>
+    <Footer />
+    </>
   );
 }

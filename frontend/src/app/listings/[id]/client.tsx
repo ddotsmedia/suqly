@@ -133,7 +133,7 @@ export default function ListingDetailContent() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 pt-8 pb-28 md:pb-8">
       <div className="grid md:grid-cols-5 gap-8">
         {/* Photos */}
         <div className="md:col-span-3">

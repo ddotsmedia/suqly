@@ -1,4 +1,6 @@
 import VisualSearchUpload from '@/components/VisualSearchUpload';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 
 export const metadata = {
   alternates: { canonical: '/search/visual' },
@@ -8,6 +10,8 @@ export const metadata = {
 
 export default function VisualSearchPage() {
   return (
+    <>
+    <Header />
     <div className="min-h-screen bg-linear-to-b from-gray-50 to-white">
       {/* Header */}
       <div className="bg-linear-to-r from-blue-600 to-blue-700 text-white py-12">
@@ -48,5 +52,7 @@ export default function VisualSearchPage() {
         </div>
       </div>
     </div>
+    <Footer />
+    </>
   );
 }
