@@ -100,7 +100,7 @@ export default function Header() {
                 href="/auth"
                 className="hidden sm:inline-block rounded-lg border-2 border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50"
               >
-                Sign in
+                Register / Sign in
               </Link>
             )}
             <button
@@ -148,7 +148,7 @@ export default function Header() {
                 href={signedIn ? '/seller/dashboard' : '/auth'}
                 className="inline-flex items-center justify-center rounded-lg border-2 border-blue-600 px-3 py-3 font-semibold text-blue-600"
               >
-                {signedIn ? 'My account' : 'Sign in'}
+                {signedIn ? 'My account' : 'Register / Sign in'}
               </Link>
             </div>
           </div>
