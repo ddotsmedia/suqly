@@ -1,3 +1,4 @@
+import { liveMetrics } from '../admin/live-metrics';
 import {
   WebSocketGateway,
   SubscribeMessage,
@@ -55,6 +56,7 @@ export class MessagesGateway
       const user = await this.userRepository.findOne({ where: { id: payload.sub }, select: ['id', 'username'] });
       if (isDeletedUser(user)) throw new Error('deleted account');
       client.userId = payload.sub;
+      liveMetrics.socketConnected(payload.sub);
       console.log(`✅ Client connected: ${client.id}`);
     } catch {
       client.emit('error', { message: 'Unauthorized' });
@@ -64,6 +66,7 @@ export class MessagesGateway
 
   handleDisconnect(client: AuthenticatedSocket) {
     if (client.userId) {
+      liveMetrics.socketDisconnected(client.userId);
       this.users.delete(client.userId);
     }
     console.log(`❌ Client disconnected: ${client.id}`);
