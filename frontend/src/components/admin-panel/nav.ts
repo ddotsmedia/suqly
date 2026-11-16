@@ -1,4 +1,4 @@
-import { ClipboardList, CreditCard, Flag, LayoutDashboard, ListChecks, Megaphone, Radio, Scale, Server, Sparkles, Star, TrendingUp, Users } from 'lucide-react';
+import { BadgeDollarSign, ClipboardList, CreditCard, Flag, LayoutDashboard, Lightbulb, ListChecks, Megaphone, Radio, Repeat, Scale, Server, ShieldAlert, Sparkles, Star, TrendingUp, Users } from 'lucide-react';
 
 export type NavItem = {
   href: string;
@@ -6,22 +6,27 @@ export type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
   badge?: 'pendingReports' | 'pendingAppeals';
   adminOnly?: boolean;
+  section: 'Monitor' | 'Moderate' | 'Manage' | 'System';
 };
 
 export const NAV: NavItem[] = [
-  { href: '/', label: 'Overview', icon: LayoutDashboard },
-  { href: '/live', label: 'Live', icon: Radio },
-  { href: '/analytics', label: 'Analytics', icon: TrendingUp },
-  { href: '/reports', label: 'Reports', icon: Flag, badge: 'pendingReports' },
-  { href: '/appeals', label: 'Appeals', icon: Scale, badge: 'pendingAppeals' },
-  { href: '/listings', label: 'Listings', icon: ListChecks },
-  { href: '/featured', label: 'Featured ads', icon: Sparkles },
-  { href: '/users', label: 'Users', icon: Users },
-  { href: '/reviews', label: 'Reviews', icon: Star },
-  { href: '/announcements', label: 'Announcements', icon: Megaphone, adminOnly: true },
-  { href: '/payments', label: 'Payments', icon: CreditCard, adminOnly: true },
-  { href: '/audit', label: 'Audit log', icon: ClipboardList },
-  { href: '/system', label: 'System', icon: Server },
+  { href: '/', label: 'Overview', icon: LayoutDashboard, section: 'Monitor' },
+  { href: '/live', label: 'Live', icon: Radio, section: 'Monitor' },
+  { href: '/analytics', label: 'Analytics', icon: TrendingUp, section: 'Monitor' },
+  { href: '/insights', label: 'Insights', icon: Lightbulb, section: 'Monitor' },
+  { href: '/cohorts', label: 'Retention', icon: Repeat, section: 'Monitor' },
+  { href: '/pricing', label: 'Pricing', icon: BadgeDollarSign, section: 'Monitor' },
+  { href: '/reports', label: 'Reports', icon: Flag, badge: 'pendingReports', section: 'Moderate' },
+  { href: '/appeals', label: 'Appeals', icon: Scale, badge: 'pendingAppeals', section: 'Moderate' },
+  { href: '/quality', label: 'Ad quality', icon: ShieldAlert, section: 'Moderate' },
+  { href: '/reviews', label: 'Reviews', icon: Star, section: 'Moderate' },
+  { href: '/listings', label: 'Listings', icon: ListChecks, section: 'Manage' },
+  { href: '/featured', label: 'Featured ads', icon: Sparkles, section: 'Manage' },
+  { href: '/users', label: 'Users', icon: Users, section: 'Manage' },
+  { href: '/announcements', label: 'Announcements', icon: Megaphone, adminOnly: true, section: 'Manage' },
+  { href: '/payments', label: 'Payments', icon: CreditCard, adminOnly: true, section: 'Manage' },
+  { href: '/audit', label: 'Audit log', icon: ClipboardList, section: 'System' },
+  { href: '/system', label: 'System', icon: Server, section: 'System' },
 ];
 
 export function navFor(role: string | undefined): NavItem[] {

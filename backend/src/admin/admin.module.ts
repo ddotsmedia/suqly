@@ -5,6 +5,8 @@ import { AdminController } from './admin.controller';
 import { AdminPanelController } from './admin-panel.controller';
 import { AdminPanelService } from './admin-panel.service';
 import { LiveController } from './live.controller';
+import { AdminInsightsController } from './admin-insights.controller';
+import { AdminInsightsService } from './admin-insights.service';
 import { AdminAnalyticsService } from './admin-analytics.service';
 import { AdminToolsController } from './admin-tools.controller';
 import { AdminToolsService } from './admin-tools.service';
@@ -24,7 +26,7 @@ import { Notification } from '../notifications/notification.entity';
 
 @Module({
   imports: [TypeOrmModule.forFeature([User, Listing, Transaction, ModerationQueue, Notification, Review, Message, AuditLog, FeaturedListing]), UsersModule],
-  controllers: [AdminController, AdminPanelController, AdminToolsController, AdminUsersController, LiveController],
-  providers: [AdminService, ModerationService, AdminPanelService, AdminAnalyticsService, AdminToolsService, AdminUsersService],
+  controllers: [AdminController, AdminPanelController, AdminToolsController, AdminUsersController, AdminInsightsController, LiveController],
+  providers: [AdminService, ModerationService, AdminPanelService, AdminAnalyticsService, AdminToolsService, AdminUsersService, AdminInsightsService],
 })
 export class AdminModule {}

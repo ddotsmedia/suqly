@@ -90,13 +90,16 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
   };
 
   const nav = (
-    <nav aria-label="Admin" className="flex flex-1 flex-col gap-1 px-3">
-      {navFor(me.data.role).map(({ href, label, icon: Icon, badge }) => (
+    <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3">
+      {(['Monitor', 'Moderate', 'Manage', 'System'] as const).map((section) => (
+        <div key={section} className="mb-2">
+          <p className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">{section}</p>
+          {navFor(me.data.role).filter((n) => n.section === section).map(({ href, label, icon: Icon, badge }) => (
         <AdminLink
           key={href}
           href={href}
           aria-current={active(href) ? 'page' : undefined}
-          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+          className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
             active(href) ? 'bg-white/10 text-white shadow-inner ring-1 ring-white/10' : 'text-slate-400 hover:bg-white/5 hover:text-white'
           }`}
         >
@@ -108,6 +111,8 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
             </span>
           )}
         </AdminLink>
+          ))}
+        </div>
       ))}
     </nav>
   );
