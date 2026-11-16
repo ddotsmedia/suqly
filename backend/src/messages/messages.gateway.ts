@@ -12,6 +12,10 @@ import { Socket, Server } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { MessagesService } from './messages.service';
 import { BlocksService } from '../blocks/blocks.service';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { User } from '../users/user.entity';
+import { isDeletedUser } from '../users/account.service';
 
 interface AuthenticatedSocket extends Socket {
   userId?: number;
@@ -35,17 +39,21 @@ export class MessagesGateway
     private messagesService: MessagesService,
     private jwtService: JwtService,
     private blocksService: BlocksService,
+    @InjectRepository(User) private userRepository: Repository<User>,
   ) {}
 
   afterInit(server: any) {
     console.log('🔌 WebSocket Server initialized');
   }
 
-  handleConnection(client: AuthenticatedSocket) {
+  async handleConnection(client: AuthenticatedSocket) {
     const header = client.handshake.headers?.authorization || '';
     const token = client.handshake.auth?.token || header.replace(/^Bearer /, '');
     try {
       const payload = this.jwtService.verify(token);
+      // A token outlives account deletion, so check the account still exists.
+      const user = await this.userRepository.findOne({ where: { id: payload.sub }, select: ['id', 'username'] });
+      if (isDeletedUser(user)) throw new Error('deleted account');
       client.userId = payload.sub;
       console.log(`✅ Client connected: ${client.id}`);
     } catch {

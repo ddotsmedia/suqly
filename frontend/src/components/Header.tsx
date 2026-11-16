@@ -124,6 +124,7 @@ export default function Header() {
                 ['/emirates', 'Emirates'],
                 ['/messages', 'Messages'],
                 ['/wishlist', 'Saved items'],
+                ['/account', 'Account settings'],
                 ['/help', 'Help'],
               ].map(([href, label]) => (
                 <Link key={href} href={href} className="rounded-lg bg-gray-50 px-3 py-3 font-medium text-gray-800 hover:bg-blue-50">
