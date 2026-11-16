@@ -43,6 +43,8 @@ export default function AuthPage() {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [notice, setNotice] = useState('');
+  // Which register field the API said is already taken, so it can be marked.
+  const [taken, setTaken] = useState<{ email?: boolean; phone?: boolean }>({});
 
   // /auth?tab=register opens the Register tab directly.
   useEffect(() => {
@@ -53,6 +55,16 @@ export default function AuthPage() {
     setTab(next);
     setError('');
     setNotice('');
+    setTaken({});
+  };
+
+  // From an "already registered" error: open Sign in with the right method and details filled in.
+  const signInInstead = () => {
+    const useEmail = !!taken.email || !taken.phone;
+    switchTab('signin');
+    setSigninMode(useEmail ? 'password' : 'otp');
+    setShowOtp(false);
+    if (useEmail) setLoginEmail(email.trim());
   };
 
   const handleEmailLogin = async () => {
@@ -152,6 +164,7 @@ export default function AuthPage() {
     }
     setLoading(true);
     setError('');
+    setTaken({});
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/register`, {
         method: 'POST',
@@ -172,7 +185,12 @@ export default function AuthPage() {
         setPassword('');
         setNotice('Account created. Sign in below.');
       } else {
-        setError(await apiErrorMessage(res, 'Could not create your account. Please try again.'));
+        const message = await apiErrorMessage(res, 'Could not create your account. Please try again.');
+        if (res.status === 409) {
+          const lower = message.toLowerCase();
+          setTaken({ email: lower.includes('email'), phone: lower.includes('mobile') || lower.includes('phone') });
+        }
+        setError(message);
       }
     } catch {
       setError(NETWORK_ERROR);
@@ -200,6 +218,11 @@ export default function AuthPage() {
         </div>
 
         {error && <Alert variant="error" message={error} onClose={() => setError('')} />}
+        {tab === 'register' && (taken.email || taken.phone) && (
+          <button type="button" onClick={signInInstead} className="-mt-2 mb-4 w-full rounded-lg border-2 border-blue-600 py-2.5 text-sm font-semibold text-blue-600 hover:bg-blue-50">
+            {taken.email || !taken.phone ? 'Sign in with this email' : 'Sign in with this mobile number'}
+          </button>
+        )}
         {notice && <Alert variant="success" message={notice} onClose={() => setNotice('')} />}
 
         {tab === 'signin' && signinMode === 'password' && (
@@ -315,7 +338,8 @@ export default function AuthPage() {
               inputMode="email"
               placeholder="john@example.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => { setEmail(e.target.value); setTaken((t) => ({ ...t, email: false })); }}
+              error={taken.email ? 'This email is already registered' : ''}
               required
             />
             <Input
@@ -326,7 +350,8 @@ export default function AuthPage() {
               placeholder="050 123 4567"
               hint="UAE mobile, or include your country code"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => { setPhone(e.target.value); setTaken((t) => ({ ...t, phone: false })); }}
+              error={taken.phone ? 'This mobile number is already registered' : ''}
               required
             />
             <Input

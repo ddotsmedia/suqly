@@ -14,7 +14,7 @@ import { SmsService } from './sms.service';
 import { EmailService } from '../notifications/email.service';
 import * as crypto from 'crypto';
 import * as bcrypt from 'bcrypt';
-import { legacyPhoneDigits } from './phone';
+import { formatPhone, legacyPhoneDigits } from './phone';
 
 // In-memory OTP state: valid while the API runs as a single instance. Moving it to Redis is Phase 2.
 const otpStore = new Map<string, { code: string; expires: number; attempts: number; sentAt: number }>();
@@ -180,11 +180,21 @@ export class AuthService {
     phone: string;
     password: string;
   }): Promise<{ success: boolean; message: string; token: string; user: Partial<User> }> {
-    if (await this.usersRepository.exist({ where: { email: data.email } })) {
-      throw new ConflictException('This email is already registered. Sign in instead.');
+    // Say exactly which detail is taken, so the user knows what to change.
+    const emailTaken = await this.usersRepository.exist({ where: { email: data.email } });
+    const phoneTaken = !!(await this.findByPhone(data.phone));
+    if (emailTaken && phoneTaken) {
+      throw new ConflictException(
+        `An account with the email ${data.email} and the mobile number ${formatPhone(data.phone)} already exists. Sign in instead.`,
+      );
     }
-    if (await this.findByPhone(data.phone)) {
-      throw new ConflictException('This phone number is already registered. Sign in instead.');
+    if (emailTaken) {
+      throw new ConflictException(`The email ${data.email} is already registered. Sign in, or use a different email.`);
+    }
+    if (phoneTaken) {
+      throw new ConflictException(
+        `The mobile number ${formatPhone(data.phone)} is already registered. Sign in with it, or use a different number.`,
+      );
     }
 
     const passwordHash = await bcrypt.hash(data.password, 10);
@@ -208,7 +218,12 @@ export class AuthService {
     } catch (error) {
       // Two sign-ups racing for the same email: report it like the check above.
       if ((error as { code?: string })?.code === '23505') {
-        throw new ConflictException('This email or phone number is already registered. Sign in instead.');
+        const detail = String((error as { detail?: string }).detail ?? '');
+        throw new ConflictException(
+          detail.includes('(email)')
+            ? `The email ${data.email} is already registered. Sign in, or use a different email.`
+            : `The mobile number ${formatPhone(data.phone)} is already registered. Sign in with it, or use a different number.`,
+        );
       }
       throw error;
     }

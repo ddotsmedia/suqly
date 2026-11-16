@@ -85,15 +85,22 @@ describe('AuthService', () => {
     it('rejects an email that is already registered', async () => {
       const repo = (service as any).usersRepository;
       repo.exist.mockResolvedValueOnce(true);
-      await expect(service.register(input)).rejects.toThrow('This email is already registered');
+      await expect(service.register(input)).rejects.toThrow('The email test@example.com is already registered');
       expect(repo.save).not.toHaveBeenCalled();
     });
 
     it('rejects a phone already registered, whatever format the old row used', async () => {
       const repo = (service as any).usersRepository;
       phoneOwner = { id: 5, phone: '050 937 9212' };
-      await expect(service.register(input)).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.register(input)).rejects.toThrow('The mobile number +971 50 937 9212 is already registered');
       expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('names both when the email and the number are both taken', async () => {
+      const repo = (service as any).usersRepository;
+      repo.exist.mockResolvedValueOnce(true);
+      phoneOwner = { id: 5 };
+      await expect(service.register(input)).rejects.toThrow(/test@example\.com and the mobile number \+971 50 937 9212/);
     });
 
     it('turns a unique-key race into 409, not 500', async () => {
