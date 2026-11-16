@@ -11,6 +11,11 @@ import { PushSubscription } from '../notifications/push-subscription.entity';
 import { Notification } from '../notifications/notification.entity';
 import { Payout, StripeConnectAccount } from '../payouts/payout.entity';
 import { SubscriptionTier, SellerSubscription, SavedSearch, AuditLog } from '../subscriptions/subscription.entity';
+import { WishlistItem, WishlistShare } from '../listings/wishlist.entity';
+import { SavedSearch as ListingSavedSearch } from '../listings/saved-search.entity';
+import { FeaturedListing } from '../listings/featured-listing.entity';
+import { ListingPriceHistory } from '../listings/listing-price-history.entity';
+import { Block } from '../blocks/block.entity';
 
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'postgres',
@@ -35,6 +40,15 @@ export const databaseConfig: TypeOrmModuleOptions = {
     SellerSubscription,
     SavedSearch,
     AuditLog,
+    // Registered 16 Nov 2026 (owner-approved): these modules already used them, but the
+    // tables were never created, so wishlist, saved searches, featured listings, price
+    // history and blocking all returned 500.
+    WishlistItem,
+    WishlistShare,
+    ListingSavedSearch,
+    FeaturedListing,
+    ListingPriceHistory,
+    Block,
   ],
   migrations: ['src/database/migrations/*.ts'],
   migrationsRun: process.env.DB_RUN_MIGRATIONS === 'true',

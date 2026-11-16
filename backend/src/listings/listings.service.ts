@@ -201,6 +201,8 @@ export class ListingsService {
   }
 
   async findById(id: number): Promise<Listing> {
+    // A non-numeric id (e.g. /listings/abc) is a missing listing, not a server error.
+    if (!Number.isInteger(id) || id <= 0) throw new NotFoundException('Listing not found');
     const listing = await this.listingsRepository.findOne({
       where: { id },
       relations: ['user', 'images'],
@@ -368,6 +370,7 @@ export class ListingsService {
 
   // Atomic increment so concurrent views are never lost.
   async recordView(id: number): Promise<void> {
+    if (!Number.isInteger(id) || id <= 0) return;
     await this.listingsRepository.increment({ id }, 'viewCount', 1);
   }
 

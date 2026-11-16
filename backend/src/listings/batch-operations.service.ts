@@ -4,9 +4,10 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Listing } from './listing.entity';
 import { FeaturedListing } from './featured-listing.entity';
+import { LISTING_EMIRATES } from './listings.service';
 
 interface BatchEditUpdates {
   price?: number;
@@ -20,6 +21,45 @@ export interface BatchResult {
   updated_count: number;
   failed_count?: number;
   errors?: Array<{ listingId: number; error: string }>;
+}
+
+
+// Batch requests carry user-supplied ids and fields, so both are checked here rather than trusted.
+export function normaliseIds(ids: unknown, max: number): number[] {
+  if (!Array.isArray(ids) || ids.length === 0) throw new BadRequestException('No listings specified');
+  const out = [...new Set(ids.map((x) => Number(x)))];
+  if (out.some((n) => !Number.isInteger(n) || n <= 0)) throw new BadRequestException('Invalid listing id');
+  if (out.length > max) throw new BadRequestException(`Maximum ${max} listings per batch`);
+  return out;
+}
+
+// Only these fields can be changed in bulk. Anything else in the body (status, userId,
+// moderation flags...) is ignored, so a batch edit can never do more than a single edit.
+export function pickBatchEdit(input: unknown): Partial<Pick<Listing, 'price' | 'emirate' | 'community' | 'description'>> {
+  const u = (input ?? {}) as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  if (u.price !== undefined) {
+    const n = Number(u.price);
+    if (!Number.isFinite(n) || n < 0) throw new BadRequestException('Invalid price');
+    out.price = n;
+  }
+  if (u.emirate !== undefined) {
+    if (!LISTING_EMIRATES.includes(String(u.emirate))) throw new BadRequestException('Invalid emirate');
+    out.emirate = u.emirate;
+  }
+  if (u.community !== undefined) out.community = String(u.community).trim().slice(0, 100);
+  if (u.description !== undefined) out.description = String(u.description).slice(0, 5000);
+  if (!Object.keys(out).length) throw new BadRequestException('No updates specified');
+  return out as any;
+}
+
+// Sellers may pause, resume or mark their own ads sold. Drafts, ads under review and ads held
+// by moderation can't be switched on from here.
+const STATUS_ALIASES: Record<string, string> = { inactive: 'paused' };
+export function nextBatchStatus(current: string, requested: string): string | null {
+  const to = STATUS_ALIASES[requested] ?? requested;
+  const allowed: Record<string, string[]> = { active: ['paused', 'sold'], paused: ['active', 'sold'] };
+  return allowed[current]?.includes(to) ? to : null;
 }
 
 @Injectable()
@@ -36,26 +76,15 @@ export class BatchOperationsService {
     updates: BatchEditUpdates,
     userId: number,
   ): Promise<BatchResult> {
-    if (!listingIds || listingIds.length === 0) {
-      throw new BadRequestException('No listings specified');
-    }
+    const ids = normaliseIds(listingIds, 100);
+    const changes = pickBatchEdit(updates);
 
-    if (listingIds.length > 100) {
-      throw new BadRequestException('Maximum 100 listings per batch');
-    }
-
-    if (!Object.keys(updates).length) {
-      throw new BadRequestException('No updates specified');
-    }
-
-    const listings = await this.listingsRepository.find({
-      where: { id: undefined as any },
-    });
+    const listings = await this.listingsRepository.find({ where: { id: In(ids) } });
 
     let updated = 0;
     const errors: Array<{ listingId: number; error: string }> = [];
 
-    for (const listingId of listingIds) {
+    for (const listingId of ids) {
       try {
         const listing = listings.find((l) => l.id === listingId);
         if (!listing) {
@@ -68,7 +97,7 @@ export class BatchOperationsService {
           continue;
         }
 
-        Object.assign(listing, updates);
+        Object.assign(listing, changes);
         await this.listingsRepository.save(listing);
         updated++;
       } catch (error) {
@@ -91,22 +120,13 @@ export class BatchOperationsService {
     tier: 'free' | 'premium',
     userId: number,
   ): Promise<BatchResult> {
-    if (!listingIds || listingIds.length === 0) {
-      throw new BadRequestException('No listings specified');
-    }
-
-    if (listingIds.length > 50) {
-      throw new BadRequestException('Maximum 50 listings per batch for featuring');
-    }
-
-    const listings = await this.listingsRepository.find({
-      where: { id: undefined as any },
-    });
+    const ids = normaliseIds(listingIds, 50);
+    const listings = await this.listingsRepository.find({ where: { id: In(ids) } });
 
     let updated = 0;
     const errors: Array<{ listingId: number; error: string }> = [];
 
-    for (const listingId of listingIds) {
+    for (const listingId of ids) {
       try {
         const listing = listings.find((l) => l.id === listingId);
         if (!listing) {
@@ -156,22 +176,13 @@ export class BatchOperationsService {
     listingIds: number[],
     userId: number,
   ): Promise<BatchResult> {
-    if (!listingIds || listingIds.length === 0) {
-      throw new BadRequestException('No listings specified');
-    }
-
-    if (listingIds.length > 100) {
-      throw new BadRequestException('Maximum 100 listings per batch');
-    }
-
-    const listings = await this.listingsRepository.find({
-      where: { id: undefined as any },
-    });
+    const ids = normaliseIds(listingIds, 100);
+    const listings = await this.listingsRepository.find({ where: { id: In(ids) } });
 
     let deleted = 0;
     const errors: Array<{ listingId: number; error: string }> = [];
 
-    for (const listingId of listingIds) {
+    for (const listingId of ids) {
       try {
         const listing = listings.find((l) => l.id === listingId);
         if (!listing) {
@@ -203,26 +214,21 @@ export class BatchOperationsService {
 
   async batchStatusChange(
     listingIds: number[],
-    status: 'active' | 'sold' | 'inactive',
+    status: 'active' | 'paused' | 'sold' | 'inactive',
     userId: number,
   ): Promise<BatchResult> {
-    if (!listingIds || listingIds.length === 0) {
-      throw new BadRequestException('No listings specified');
-    }
-
-    const validStatuses = ['active', 'sold', 'inactive'];
+    const ids = normaliseIds(listingIds, 100);
+    const validStatuses = ['active', 'paused', 'sold', 'inactive'];
     if (!validStatuses.includes(status)) {
       throw new BadRequestException(`Invalid status: ${status}`);
     }
 
-    const listings = await this.listingsRepository.find({
-      where: { id: undefined as any },
-    });
+    const listings = await this.listingsRepository.find({ where: { id: In(ids) } });
 
     let updated = 0;
     const errors: Array<{ listingId: number; error: string }> = [];
 
-    for (const listingId of listingIds) {
+    for (const listingId of ids) {
       try {
         const listing = listings.find((l) => l.id === listingId);
         if (!listing) {
@@ -235,7 +241,12 @@ export class BatchOperationsService {
           continue;
         }
 
-        listing.status = status;
+        const next = nextBatchStatus(listing.status, status);
+        if (!next) {
+          errors.push({ listingId, error: `Cannot change a ${listing.status} listing to ${status}` });
+          continue;
+        }
+        listing.status = next as Listing['status'];
         await this.listingsRepository.save(listing);
         updated++;
       } catch (error) {
@@ -254,22 +265,13 @@ export class BatchOperationsService {
   }
 
   async batchRenew(listingIds: number[], userId: number): Promise<BatchResult> {
-    if (!listingIds || listingIds.length === 0) {
-      throw new BadRequestException('No listings specified');
-    }
-
-    if (listingIds.length > 50) {
-      throw new BadRequestException('Maximum 50 listings to renew per batch');
-    }
-
-    const listings = await this.listingsRepository.find({
-      where: { id: undefined as any },
-    });
+    const ids = normaliseIds(listingIds, 50);
+    const listings = await this.listingsRepository.find({ where: { id: In(ids) } });
 
     let renewed = 0;
     const errors: Array<{ listingId: number; error: string }> = [];
 
-    for (const listingId of listingIds) {
+    for (const listingId of ids) {
       try {
         const listing = listings.find((l) => l.id === listingId);
         if (!listing) {

@@ -62,7 +62,7 @@ describe('FeaturedListingsAdminController', () => {
   });
 
   it('should feature listing free', async () => {
-    const req = { user: { id: 1 } };
+    const req = { user: { id: 1, role: 'admin' } };
     const featured = { id: 1, priceTier: 'free' };
     mockService.featureListingFree.mockResolvedValue(featured);
 
@@ -72,7 +72,7 @@ describe('FeaturedListingsAdminController', () => {
   });
 
   it('should feature listing premium', async () => {
-    const req = { user: { id: 1 } };
+    const req = { user: { id: 1, role: 'admin' } };
     const featured = { id: 1, priceTier: 'premium' };
     mockService.featureListingPremium.mockResolvedValue(featured);
 
@@ -127,13 +127,13 @@ describe('FeaturedListingsManagementController', () => {
     const result = { items: [{ id: 1 }], total: 1 };
     mockService.getAdminFeaturedListings.mockResolvedValue(result);
 
-    const response = await controller.getAdminFeaturedListings(20, 0);
+    const response = await controller.getAdminFeaturedListings({ user: { id: 1, role: 'admin' } }, 20, 0);
 
     expect(response.total).toBe(1);
   });
 
   it('should renew featured premium', async () => {
-    const req = { user: { id: 1 } };
+    const req = { user: { id: 1, role: 'admin' } };
     const featured = { id: 1, priceTier: 'premium' };
     mockService.renewFeaturedPremium.mockResolvedValue(featured);
 
@@ -142,5 +142,16 @@ describe('FeaturedListingsManagementController', () => {
     });
 
     expect(result.priceTier).toBe('premium');
+  });
+});
+
+describe('featured listings access', () => {
+  it('refuses premium featuring, renewals and the admin list for non-admins', async () => {
+    const service = { featureListingPremium: jest.fn(), renewFeaturedPremium: jest.fn(), getAdminFeaturedListings: jest.fn() } as any;
+    const seller = { user: { id: 1, role: 'buyer' } };
+    await expect(new FeaturedListingsAdminController(service).featureListingPremium(seller, 1, { paymentId: 'fake' })).rejects.toThrow(/Admins only/);
+    await expect(new FeaturedListingsManagementController(service).renewFeaturedPremium(seller, 1, { paymentId: 'fake' })).rejects.toThrow(/Admins only/);
+    await expect(new FeaturedListingsManagementController(service).getAdminFeaturedListings(seller, 20, 0)).rejects.toThrow(/Admins only/);
+    expect(service.featureListingPremium).not.toHaveBeenCalled();
   });
 });

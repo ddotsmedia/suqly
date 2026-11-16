@@ -12,6 +12,7 @@ import {
   UseInterceptors,
   Request,
   BadRequestException,
+  ForbiddenException,
   ParseFloatPipe,
   ParseIntPipe,
   UploadedFiles,
@@ -113,6 +114,30 @@ export class ListingsController {
   async recordView(@Param('id') id: string) {
     await this.listingsService.recordView(parseInt(id));
     return { success: true, timestamp: new Date() };
+  }
+
+  // Declared before ':id' so "nearby" is not read as a listing id.
+  @Get('nearby')
+  @ApiOperation({ summary: 'Get listings within radius (spatial search)' })
+  async getNearbyListings(
+    @Query('lat', new ParseFloatPipe()) lat: number,
+    @Query('lng', new ParseFloatPipe()) lng: number,
+    @Query('radius', new ParseIntPipe({ optional: true })) radius: number = 5,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit: number = 20,
+  ) {
+    const listings = await this.listingsService.findAll({}, 1, 1000);
+    const nearby = await this.geocodingService.searchNearby(
+      lat,
+      lng,
+      radius,
+      listings.data,
+    );
+    return {
+      success: true,
+      data: nearby.slice(0, limit),
+      count: nearby.length,
+      timestamp: new Date(),
+    };
   }
 
   @Get(':id')
@@ -288,29 +313,6 @@ export class ListingsController {
     };
   }
 
-  @Get('nearby')
-  @ApiOperation({ summary: 'Get listings within radius (spatial search)' })
-  async getNearbyListings(
-    @Query('lat', new ParseFloatPipe()) lat: number,
-    @Query('lng', new ParseFloatPipe()) lng: number,
-    @Query('radius', new ParseIntPipe({ optional: true })) radius: number = 5,
-    @Query('limit', new ParseIntPipe({ optional: true })) limit: number = 20,
-  ) {
-    const listings = await this.listingsService.findAll({}, 1, 1000);
-    const nearby = await this.geocodingService.searchNearby(
-      lat,
-      lng,
-      radius,
-      listings.data,
-    );
-    return {
-      success: true,
-      data: nearby.slice(0, limit),
-      count: nearby.length,
-      timestamp: new Date(),
-    };
-  }
-
   @Get(':id/coordinates')
   @ApiOperation({ summary: 'Get listing coordinates' })
   async getCoordinates(@Param('id', new ParseIntPipe()) id: number) {
@@ -467,6 +469,8 @@ export class ListingsController {
     @Body() body: { listingIds: number[]; tier: 'free' | 'premium' },
     @Request() req: any,
   ) {
+    // Featuring isn't sold to sellers; bulk featuring is an admin tool.
+    if (req.user?.role !== 'admin') throw new ForbiddenException('Admins only');
     const result = await this.batchOperationsService.batchFeature(
       body.listingIds,
       body.tier,
