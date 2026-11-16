@@ -17,6 +17,6 @@ import { StoresService } from './stores.service';
   imports: [TypeOrmModule.forFeature([User, Listing, Review, Message]), BlocksModule],
   controllers: [UsersController, SellersController],
   providers: [UsersService, SellerStatsService, ReviewsService, AccountService, StoresService],
-  exports: [UsersService, SellerStatsService],
+  exports: [UsersService, SellerStatsService, AccountService],
 })
 export class UsersModule {}

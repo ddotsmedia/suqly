@@ -51,7 +51,7 @@ export default function UsersAdminPage() {
 
   return (
     <>
-      <PageHeader title="Users" description="Search by name, email, phone or id. Open a user to see their ads and change their role." actions={<Btn onClick={exportCsv} busy={exporting}><Download className="h-4 w-4" /> Export CSV</Btn>} />
+      <PageHeader title="Users" description="Search by name, email, phone or id. Open a user to edit details, verify them, take their ads offline, reset their password or delete the account." actions={<Btn onClick={exportCsv} busy={exporting}><Download className="h-4 w-4" /> Export CSV</Btn>} />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <SearchBox value={search} onChange={setSearch} placeholder="Name, email, phone or id" />
         <Select label="Role" value={role} onChange={setRole} options={[['', 'All roles'], ['buyer', 'Buyer'], ['seller', 'Seller'], ['merchant', 'Merchant'], ['moderator', 'Moderator'], ['admin', 'Admin']]} />
@@ -72,6 +72,7 @@ export default function UsersAdminPage() {
                     <th className="px-4 py-3">Role</th>
                     <th className="px-4 py-3 text-right">Ads</th>
                     <th className="px-4 py-3">Joined</th>
+                    <th className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -88,6 +89,9 @@ export default function UsersAdminPage() {
                       <td className="px-4 py-3"><Badge value={u.role} /></td>
                       <td className="px-4 py-3 text-right text-slate-700">{u.listingCount}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-500">{ago(u.createdAt)}</td>
+                      <td className="px-4 py-3 text-right">
+                        <AdminLink href={`/users/${u.id}`} className="inline-flex rounded-lg px-3 py-1.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-50">Manage</AdminLink>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

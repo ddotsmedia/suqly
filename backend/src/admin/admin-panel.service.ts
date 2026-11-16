@@ -130,7 +130,7 @@ export class AdminPanelService {
   async userDetail(id: number) {
     const user = await this.users.findOne({
       where: { id },
-      select: ['id', 'username', 'displayName', 'email', 'phone', 'role', 'emailVerified', 'phoneVerified', 'idVerified', 'sellerBio', 'createdAt'],
+      select: ['id', 'username', 'displayName', 'email', 'phone', 'role', 'emailVerified', 'phoneVerified', 'idVerified', 'profileVerified', 'sellerBio', 'createdAt'],
     });
     if (!user) throw new NotFoundException('User not found');
     const [listings, listingCount, reportsAgainst, reviewsReceived, reviewsGiven, messagesSent] = await Promise.all([
@@ -141,7 +141,10 @@ export class AdminPanelService {
       this.reviews.count({ where: { reviewerId: id } }),
       this.messages.count({ where: { senderId: id } }),
     ]);
-    return plain({ user, listings, stats: { listingCount, reportsAgainst, reviewsReceived, reviewsGiven, messagesSent } });
+    const byStatus = await this.listings.createQueryBuilder('l').select('l.status', 'status').addSelect('COUNT(*)', 'count').where('l.userId = :id', { id }).groupBy('l.status').getRawMany();
+    const n = (st: string[]) => byStatus.filter((r) => st.includes(r.status)).reduce((s, r) => s + Number(r.count), 0);
+    const deleted = user.username.startsWith('deleted-');
+    return plain({ user: { ...plain(user), deleted }, listings, stats: { listingCount, reportsAgainst, reviewsReceived, reviewsGiven, messagesSent, liveAds: n(['active', 'reserved', 'pending_review']), heldAds: n(['on_hold']) } });
   }
 
   async setRole(actor: Actor, id: number, role: string) {
