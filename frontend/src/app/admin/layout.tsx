@@ -6,6 +6,8 @@ import { isAdminHost } from '@/lib/admin/host';
 export const metadata: Metadata = {
   title: { absolute: 'Suqly Admin', template: '%s · Suqly Admin' },
   robots: { index: false, follow: false, nocache: true },
+  // iOS turned phone numbers and emails into links, which made rows hard to tap.
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

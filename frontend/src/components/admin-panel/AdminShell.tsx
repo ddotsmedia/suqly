@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { Activity, Command, KeyRound, Loader2, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { Activity, Bell, Command, Flag, KeyRound, Loader2, LogOut, Menu, Scale, ShieldCheck, X } from 'lucide-react';
 import { AdminApiError, adminFetch, clearAdminToken, getAdminToken } from '@/lib/admin/api';
 import { adminPath } from '@/lib/admin/host';
 import { AdminBase, AdminLink } from './ui';
@@ -18,6 +18,7 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
   const loginPath = adminPath(base, '/login');
   const isLogin = pathname === loginPath;
 
@@ -50,7 +51,10 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    setMenuOpen(false);
+    setBellOpen(false);
+  }, [pathname]);
 
   // Work waiting for staff, shown as sidebar badges and in the tab title.
   const counts = useQuery({
@@ -169,9 +173,34 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
             <span className="flex-1">Search or jump to…</span>
             <kbd className="hidden rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200 sm:inline">Ctrl K</kbd>
           </button>
-          <span className="ml-auto hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 sm:flex">
-            <Activity className="h-3.5 w-3.5" aria-hidden="true" /> Live data
-          </span>
+          <AdminLink href="/live" className="ml-auto hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100 sm:flex">
+            <Activity className="h-3.5 w-3.5" aria-hidden="true" /> Live
+          </AdminLink>
+          <div className="relative ml-auto sm:ml-0">
+            <button type="button" onClick={() => setBellOpen((o) => !o)} aria-expanded={bellOpen} aria-label={`Notifications${waiting ? `, ${waiting} waiting` : ''}`} className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100">
+              <Bell className="h-5 w-5" />
+              {waiting > 0 && <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">{waiting}</span>}
+            </button>
+            {bellOpen && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setBellOpen(false)} aria-hidden="true" />
+                <div className="absolute right-0 top-11 z-40 w-72 overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200">
+                  <p className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-800">Waiting for you</p>
+                  {[
+                    { href: '/reports', icon: Flag, text: 'Open reports', n: counts.data?.pendingReports ?? 0, tone: 'bg-rose-50 text-rose-600' },
+                    { href: '/appeals', icon: Scale, text: 'Appeals to decide', n: counts.data?.pendingAppeals ?? 0, tone: 'bg-indigo-50 text-indigo-600' },
+                  ].map((i) => (
+                    <AdminLink key={i.href} href={i.href} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+                      <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${i.tone}`}><i.icon className="h-4 w-4" /></span>
+                      <span className="flex-1 text-sm text-slate-700">{i.text}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${i.n ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-500'}`}>{i.n}</span>
+                    </AdminLink>
+                  ))}
+                  {!waiting && <p className="border-t border-slate-100 px-4 py-3 text-xs text-emerald-600">You are all caught up.</p>}
+                </div>
+              </>
+            )}
+          </div>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
       </div>

@@ -110,6 +110,95 @@ export class AdminAnalyticsService {
     return rows.map((r) => ({ type: r.type, id: n(r.id), at: new Date(r.at).toISOString(), title: r.title ?? '', detail: r.detail ?? '', ref: r.ref == null ? null : n(r.ref) }));
   }
 
+  // Everything the Overview page shows, in one request.
+  async dashboard(now = Date.now()) {
+    const days = 28;
+    const dayList = dubaiDays(days, now);
+    const start = new Date(dubaiMidnight(now) - (days - 1) * DAY);
+    const d30 = new Date(now - 30 * DAY);
+    const dbStart = Date.now();
+    await this.db.query('SELECT 1');
+    const dbMs = Date.now() - dbStart;
+
+    const [a, live, reportsDaily, revenueDaily, totals, health, moderation] = await Promise.all([
+      this.analytics(30, now),
+      this.live(now),
+      this.db.query(`SELECT to_char(${dxb('"flaggedAt"')}, 'YYYY-MM-DD') AS day, count(*) AS count FROM moderation_queue WHERE "flaggedAt" >= $1 GROUP BY 1`, [start]),
+      this.db.query(`SELECT to_char(${dxb('"createdAt"')}, 'YYYY-MM-DD') AS day, coalesce(sum(amount), 0) AS count FROM transactions WHERE status = 'completed' AND "createdAt" >= $1 GROUP BY 1`, [start]),
+      this.db.query(`
+        SELECT (SELECT count(*) FROM users WHERE username NOT LIKE 'deleted-%') AS users,
+               (SELECT count(*) FROM listings WHERE status IN ${LIVE}) AS "liveAds",
+               (SELECT count(*) FROM listings) AS ads,
+               (SELECT coalesce(sum(view_count), 0) FROM listings) AS views,
+               (SELECT count(*) FROM messages) AS messages,
+               (SELECT count(*) FROM featured_listings WHERE "isActive" AND "expiresAt" > now()) AS featured`),
+      this.db.query(`
+        SELECT (SELECT count(*) FROM users WHERE username NOT LIKE 'deleted-%' AND (email_verified OR phone_verified)) AS verified,
+               (SELECT count(*) FROM users WHERE username NOT LIKE 'deleted-%' AND EXISTS (SELECT 1 FROM listings l WHERE l."userId" = users.id AND l.status IN ${LIVE})) AS sellers,
+               (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM "reviewedAt" - "flaggedAt"))
+                  FROM moderation_queue WHERE "reviewedAt" IS NOT NULL AND "flaggedAt" >= $1) AS "resolveSeconds"`, [d30]),
+      this.db.query(`
+        SELECT count(*) FILTER (WHERE status = 'pending') AS pending,
+               count(*) FILTER (WHERE appeal_status = 'pending') AS appeals,
+               min(${abs('"flaggedAt"')}) FILTER (WHERE status = 'pending') AS "oldestPending",
+               count(*) FILTER (WHERE "reviewedAt" >= $1) AS "resolved7"
+        FROM moderation_queue`, [new Date(now - 7 * DAY)]),
+    ]);
+
+    const series = a.series.slice(-days);
+    const rMap = this.byDay(reportsDaily);
+    const vMap = this.byDay(revenueDaily);
+    const spark = dayList.map((day, i) => ({
+      day,
+      signups: series[i]?.signups ?? 0,
+      listings: series[i]?.listings ?? 0,
+      messages: series[i]?.messages ?? 0,
+      activeUsers: series[i]?.activeUsers ?? 0,
+      reports: rMap.get(day) ?? 0,
+      revenue: vMap.get(day) ?? 0,
+    }));
+    const week = (k: keyof (typeof spark)[number]) => {
+      const sum = (rows: typeof spark) => rows.reduce((t, r) => t + Number(r[k]), 0);
+      const value = sum(spark.slice(-7));
+      const previous = sum(spark.slice(-14, -7));
+      return { value, previous, change: pctChange(value, previous) };
+    };
+    const t = totals[0] ?? {};
+    const h = health[0] ?? {};
+    const m = moderation[0] ?? {};
+    const users = n(t.users);
+    return {
+      at: new Date(now).toISOString(),
+      totals: { users, liveAds: n(t.liveAds), ads: n(t.ads), views: n(t.views), messages: n(t.messages), featured: n(t.featured) },
+      week: { signups: week('signups'), listings: week('listings'), messages: week('messages'), activeUsers: week('activeUsers'), reports: week('reports'), revenue: week('revenue') },
+      spark,
+      health: {
+        replyRate: a.response.replyRate,
+        medianReplyMinutes: a.response.medianMinutes,
+        verifiedRate: users ? Math.round((n(h.verified) / users) * 1000) / 10 : 0,
+        liveRate: n(t.ads) ? Math.round((n(t.liveAds) / n(t.ads)) * 1000) / 10 : 0,
+        sellerRate: users ? Math.round((n(h.sellers) / users) * 1000) / 10 : 0,
+        resolveHours: h.resolveSeconds == null ? null : Math.round((n(h.resolveSeconds) / 3600) * 10) / 10,
+      },
+      moderation: {
+        pending: n(m.pending),
+        appeals: n(m.appeals),
+        oldestPending: m.oldestPending ? new Date(m.oldestPending).toISOString() : null,
+        resolved7: n(m.resolved7),
+      },
+      categories: a.categories,
+      emirates: a.emirates,
+      funnel: a.funnel,
+      topSellers: a.topSellers.slice(0, 5),
+      topListings: a.topListings.slice(0, 5),
+      heatmap: a.heatmap,
+      today: live.today,
+      traffic: live.traffic,
+      feed: live.feed.filter((f) => f.type !== 'admin').slice(0, 8),
+      dbMs,
+    };
+  }
+
   async analytics(daysRaw: unknown, now = Date.now()) {
     const days = ANALYTICS_RANGES.includes(Number(daysRaw) as any) ? Number(daysRaw) : 30;
     const dayList = dubaiDays(days, now);
