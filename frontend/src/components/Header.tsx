@@ -91,14 +91,15 @@ export default function Header() {
             {signedIn ? (
               <Link
                 href="/seller/dashboard"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border-2 border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50"
+                aria-label="My account"
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg border-2 border-blue-600 px-3 sm:px-4 text-sm font-semibold text-blue-600 hover:bg-blue-50"
               >
-                <UserRound className="h-4 w-4" aria-hidden="true" /> My account
+                <UserRound className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">My account</span>
               </Link>
             ) : (
               <Link
                 href="/auth"
-                className="hidden sm:inline-block rounded-lg border-2 border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50"
+                className="inline-flex h-11 items-center whitespace-nowrap rounded-lg border-2 border-blue-600 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold text-blue-600 hover:bg-blue-50"
               >
                 Register / Sign in
               </Link>
