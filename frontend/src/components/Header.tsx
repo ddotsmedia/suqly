@@ -130,6 +130,7 @@ export default function Header() {
                 ['/categories', 'Categories'],
                 ['/emirates', 'Emirates'],
                 ['/messages', 'Messages'],
+                ['/notifications', 'Notifications'],
                 ['/wishlist', 'Saved items'],
                 ['/offers', 'My offers'],
                 ['/recently-viewed', 'Recently viewed'],

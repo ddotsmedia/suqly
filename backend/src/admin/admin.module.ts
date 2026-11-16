@@ -6,6 +6,9 @@ import { AdminPanelController } from './admin-panel.controller';
 import { AdminPanelService } from './admin-panel.service';
 import { LiveController } from './live.controller';
 import { AdminAnalyticsService } from './admin-analytics.service';
+import { AdminToolsController } from './admin-tools.controller';
+import { AdminToolsService } from './admin-tools.service';
+import { FeaturedListing } from '../listings/featured-listing.entity';
 import { Review } from '../reviews/review.entity';
 import { Message } from '../messages/message.entity';
 import { AuditLog } from '../subscriptions/subscription.entity';
@@ -17,8 +20,8 @@ import { ModerationService } from '../moderation/moderation.service';
 import { Notification } from '../notifications/notification.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Listing, Transaction, ModerationQueue, Notification, Review, Message, AuditLog])],
-  controllers: [AdminController, AdminPanelController, LiveController],
-  providers: [AdminService, ModerationService, AdminPanelService, AdminAnalyticsService],
+  imports: [TypeOrmModule.forFeature([User, Listing, Transaction, ModerationQueue, Notification, Review, Message, AuditLog, FeaturedListing])],
+  controllers: [AdminController, AdminPanelController, AdminToolsController, LiveController],
+  providers: [AdminService, ModerationService, AdminPanelService, AdminAnalyticsService, AdminToolsService],
 })
 export class AdminModule {}
