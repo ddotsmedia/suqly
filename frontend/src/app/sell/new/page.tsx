@@ -199,16 +199,17 @@ export default function NewListingPage() {
         setStatus('Publishing…');
         await apiCall(`/listings/${listingId}/publish`, { method: 'POST' });
       }
-      router.push('/profile');
+      // Show the live ad; drafts are managed from the dashboard.
+      router.push(publish ? `/listings/${listingId}` : '/seller/dashboard');
     } catch {
       setError(
         listingId
-          ? 'The listing was saved as a draft, but something failed after that. Check your profile and try again.'
+          ? 'The listing was saved as a draft, but something failed after that. Check it in your dashboard and try again.'
           : 'Could not save the listing. Check the fields and try again.',
       );
       setBusy(false);
       setStatus('');
-      if (listingId) router.push('/profile');
+      if (listingId) router.push('/seller/dashboard');
     }
   }
 

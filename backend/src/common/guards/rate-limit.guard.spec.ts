@@ -2,7 +2,7 @@ import { HttpException } from '@nestjs/common';
 import { RateLimitGuard } from './rate-limit.guard';
 
 const ctx = (path: string, ip = '203.0.113.7') =>
-  ({ switchToHttp: () => ({ getRequest: () => ({ path, ip }) }) }) as any;
+  ({ getType: () => 'http', switchToHttp: () => ({ getRequest: () => ({ path, ip }) }) }) as any;
 
 // Audit T5: credential and code endpoints get strict per-IP limits.
 describe('RateLimitGuard auth limits', () => {
@@ -40,5 +40,11 @@ describe('RateLimitGuard auth limits', () => {
     const guard = new RateLimitGuard();
     hit(guard, '/listings', 100);
     expect(() => guard.canActivate(ctx('/listings'))).toThrow(HttpException);
+  });
+
+  it('lets Socket.io events through (they have no HTTP path)', () => {
+    const guard = new RateLimitGuard();
+    const ws = { getType: () => 'ws', switchToHttp: () => ({ getRequest: () => ({}) }) } as any;
+    expect(guard.canActivate(ws)).toBe(true);
   });
 });

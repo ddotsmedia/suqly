@@ -78,6 +78,17 @@ export class MessagesGateway
     client.emit('joined', { userId: client.userId });
   }
 
+  // 30 messages a minute per sender (HTTP rate limits do not cover socket events).
+  private sent = new Map<number, number[]>();
+  private overMessageLimit(userId: number): boolean {
+    const now = Date.now();
+    const recent = (this.sent.get(userId) ?? []).filter((t) => now - t < 60_000);
+    recent.push(now);
+    this.sent.set(userId, recent);
+    if (this.sent.size > 5000) for (const [k, v] of this.sent) if (!v.some((t) => now - t < 60_000)) this.sent.delete(k);
+    return recent.length > 30;
+  }
+
   @SubscribeMessage('message')
   async handleMessage(
     @ConnectedSocket() client: AuthenticatedSocket,
@@ -90,6 +101,9 @@ export class MessagesGateway
   ) {
     if (!client.userId) {
       return client.emit('error', { message: 'Not authenticated' });
+    }
+    if (this.overMessageLimit(client.userId)) {
+      return client.emit('error', { message: 'You are sending messages too fast. Please wait a moment.' });
     }
 
     const isBlocked = await this.blocksService.isBlocked(client.userId, data.recipientId);

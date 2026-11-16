@@ -18,6 +18,9 @@ export class RateLimitGuard implements CanActivate {
   };
 
   canActivate(context: ExecutionContext): boolean {
+    // Global guards also run for Socket.io events, which have no HTTP path; limiting them here
+    // crashed every chat message. Sockets are authenticated in the gateway instead.
+    if (context.getType() !== 'http') return true;
     const request = context.switchToHttp().getRequest();
     const { path, ip } = request;
 

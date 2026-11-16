@@ -15,6 +15,12 @@ export function ReviewForm({ listingId, onSuccess }: { listingId: number; onSucc
       return;
     }
 
+    const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+    if (!token) {
+      setError('Sign in to leave a review.');
+      return;
+    }
+
     setLoading(true);
     setError('');
 
@@ -23,7 +29,7 @@ export function ReviewForm({ listingId, onSuccess }: { listingId: number; onSucc
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           listingId,
@@ -33,7 +39,10 @@ export function ReviewForm({ listingId, onSuccess }: { listingId: number; onSucc
       });
 
       if (!res.ok) {
-        throw new Error('Failed to submit review');
+        // Show the API's reason (already reviewed, chat with the seller first, …).
+        const body = await res.json().catch(() => null);
+        const message = res.status === 401 ? 'Sign in to leave a review.' : body?.error ?? body?.message;
+        throw new Error(typeof message === 'string' && res.status < 500 ? message : 'Could not submit your review. Please try again.');
       }
 
       setComment('');
@@ -71,8 +80,9 @@ export function ReviewForm({ listingId, onSuccess }: { listingId: number; onSucc
       </div>
 
       <div className="mb-4">
-        <label className="block text-sm font-medium mb-2">Comment (max 500 chars)</label>
+        <label htmlFor="review-comment" className="block text-sm font-medium mb-2">Comment (max 500 chars)</label>
         <textarea
+          id="review-comment"
           value={comment}
           onChange={(e) => setComment(e.target.value.substring(0, 500))}
           placeholder="Share your experience..."

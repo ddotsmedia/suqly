@@ -104,11 +104,7 @@ export class UsersController {
   ) {
     // Only allow users to update their own profile
     if (req.user.id !== parseInt(id)) {
-      return {
-        success: false,
-        error: 'Unauthorized',
-        timestamp: new Date(),
-      };
+      throw new ForbiddenException('You can only edit your own profile');
     }
 
     const updated = await this.usersService.updateUser(

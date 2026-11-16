@@ -1,3 +1,4 @@
+import { isStaff } from '../common/guards/staff.guard';
 import {
   Controller,
   Get,
@@ -28,7 +29,7 @@ export class ModerationController {
     @Query('page') page?: string,
     @Request() req?: any,
   ) {
-    if (req.user.role !== 'staff') {
+    if (!isStaff(req.user)) {
       throw new ForbiddenException('Admin access required');
     }
 
@@ -55,7 +56,7 @@ export class ModerationController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get moderation stats (admin only)' })
   async getStats(@Request() req: any) {
-    if (req.user.role !== 'staff') {
+    if (!isStaff(req.user)) {
       throw new ForbiddenException('Admin access required');
     }
 
@@ -113,7 +114,7 @@ export class ModerationController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'List appeals by status (admin only)' })
   async getAppeals(@Query('status') status: string, @Request() req: any) {
-    if (req.user.role !== 'staff') {
+    if (!isStaff(req.user)) {
       throw new ForbiddenException('Admin access required');
     }
     const appeals = await this.moderationService.getAppeals(status || 'pending');
@@ -129,7 +130,7 @@ export class ModerationController {
     @Body() body: { decision: 'upheld' | 'overturned'; note: string },
     @Request() req: any,
   ) {
-    if (req.user.role !== 'staff') {
+    if (!isStaff(req.user)) {
       throw new ForbiddenException('Admin access required');
     }
     if (body?.decision !== 'upheld' && body?.decision !== 'overturned') {
@@ -173,7 +174,7 @@ export class ModerationController {
     const flags = await this.moderationService.getOwnerListingFlags(
       parseInt(listingId),
       req.user.id,
-      req.user.role === 'staff',
+      isStaff(req.user),
     );
     return { success: true, data: flags, timestamp: new Date() };
   }
@@ -186,7 +187,7 @@ export class ModerationController {
     @Param('flagId') flagId: string,
     @Request() req: any,
   ) {
-    if (req.user.role !== 'staff') {
+    if (!isStaff(req.user)) {
       throw new ForbiddenException('Admin access required');
     }
 
@@ -211,7 +212,7 @@ export class ModerationController {
     @Body() body: { reason: string },
     @Request() req: any,
   ) {
-    if (req.user.role !== 'staff') {
+    if (!isStaff(req.user)) {
       throw new ForbiddenException('Admin access required');
     }
 

@@ -128,7 +128,7 @@ export default function OffersPage() {
               const chat = `/messages/${o.otherUser.id}${o.listing ? `?listing=${o.listing.id}` : ''}`;
               return (
                 <li key={o.id} className="flex flex-col sm:flex-row gap-4 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-gray-100">
-                  <Link href={o.listing ? `/listings/${o.listing.id}` : '#'} className="relative h-28 w-full sm:w-36 shrink-0 overflow-hidden rounded-xl bg-gray-100">
+                  <Link href={o.listing ? `/listings/${o.listing.id}` : '#'} aria-label={o.listing ? `Open the ad: ${o.listing.title ?? ''}`.trim() : 'Ad no longer available'} className="relative h-28 w-full sm:w-36 shrink-0 overflow-hidden rounded-xl bg-gray-100">
                     {o.listing?.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={o.listing.image} alt="" className="h-full w-full object-cover" loading="lazy" />

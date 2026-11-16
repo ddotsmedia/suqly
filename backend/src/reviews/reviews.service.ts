@@ -1,9 +1,10 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Review } from './review.entity';
 import { Listing } from '../listings/listing.entity';
 import { User } from '../users/user.entity';
+import { Message } from '../messages/message.entity';
 
 @Injectable()
 export class ReviewsService {
@@ -14,12 +15,22 @@ export class ReviewsService {
     private listingRepo: Repository<Listing>,
     @InjectRepository(User)
     private userRepo: Repository<User>,
+    @InjectRepository(Message)
+    private messageRepo: Repository<Message>,
   ) {}
 
   async create(reviewerId: number, listingId: number, rating: number, comment: string): Promise<Review> {
-    if (rating < 1 || rating > 5) {
-      throw new BadRequestException('Rating must be between 1 and 5');
+    const ratingNum = Number(rating);
+    if (!Number.isInteger(ratingNum) || ratingNum < 1 || ratingNum > 5) {
+      throw new BadRequestException('Rating must be a whole number from 1 to 5');
     }
+    const id = Number(listingId);
+    // A missing id must not reach findOne: TypeORM treats { id: undefined } as "any listing".
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new BadRequestException('listingId is required');
+    }
+    listingId = id;
+    rating = ratingNum;
 
     const listing = await this.listingRepo.findOne({ where: { id: listingId }, relations: ['user'] });
     if (!listing) {
@@ -37,6 +48,17 @@ export class ReviewsService {
     });
     if (existing) {
       throw new BadRequestException('Already reviewed this listing');
+    }
+
+    // Only people who actually chatted with the seller about this ad can review it (stops drive-by fake reviews).
+    const talked = await this.messageRepo.exist({
+      where: [
+        { listingId, senderId: reviewerId, recipientId: sellerId },
+        { listingId, senderId: sellerId, recipientId: reviewerId },
+      ],
+    });
+    if (!talked) {
+      throw new ForbiddenException('You can review a seller after chatting with them about this ad');
     }
 
     const review = this.reviewRepo.create({
