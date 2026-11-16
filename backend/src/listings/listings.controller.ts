@@ -1,3 +1,4 @@
+import { ATTRIBUTE_FILTER_KEYS } from './listing-attributes';
 import {
   Controller,
   Get,
@@ -52,6 +53,7 @@ export class ListingsController {
     @Query('sort') sort?: string,
     @Query('condition') condition?: string,
     @Query('postedWithin') postedWithin?: string,
+    @Query() all: Record<string, string> = {},
   ) {
     const filters = {
       category,
@@ -64,6 +66,8 @@ export class ListingsController {
       sort,
       condition,
       postedWithin,
+      // Motors and property filters; validated in listing-attributes.ts.
+      ...Object.fromEntries(ATTRIBUTE_FILTER_KEYS.filter((k) => all[k] !== undefined).map((k) => [k, all[k]])),
     };
 
     // Clamp paging so a single request cannot ask for an unbounded result set.

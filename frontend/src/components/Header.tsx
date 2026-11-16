@@ -75,6 +75,8 @@ export default function Header() {
                 </ul>
               </div>
             </div>
+            <Link href="/motors" className={navLink}>Motors</Link>
+            <Link href="/property" className={navLink}>Property</Link>
             <Link href="/listings" className={navLink}>Browse</Link>
             <Link href="/messages" className={navLink}>Messages</Link>
           </nav>
@@ -120,6 +122,8 @@ export default function Header() {
             <nav className="grid grid-cols-2 gap-2" aria-label="Mobile">
               {[
                 ['/listings', 'Browse'],
+                ['/motors', 'Motors'],
+                ['/property', 'Property'],
                 ['/categories', 'Categories'],
                 ['/emirates', 'Emirates'],
                 ['/messages', 'Messages'],

@@ -7,6 +7,8 @@ import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, MapPin, Star, X } fro
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { ListingCard } from '@/components/ListingCards';
+import VerticalDetailsFields from '@/components/VerticalDetailsFields';
+import { Attributes, compactAttributes } from '@/lib/verticals';
 import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
 import { apiCall } from '@/lib/api';
 import { CATEGORIES, CONDITION_LABELS, DUBAI_COMMUNITIES, EMIRATES } from '@/lib/site';
@@ -58,6 +60,7 @@ export default function NewListingPage() {
   const [community, setCommunity] = useState('');
   const [price, setPrice] = useState('');
   const [condition, setCondition] = useState('used');
+  const [attributes, setAttributes] = useState<Attributes>({});
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [photoErrors, setPhotoErrors] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -182,6 +185,7 @@ export default function NewListingPage() {
           community: community || undefined,
           price: Number(price),
           condition,
+          attributes: compactAttributes(attributes),
         }),
       });
       listingId = created.data.id;
@@ -220,10 +224,11 @@ export default function NewListingPage() {
       emirate,
       community: community || undefined,
       condition,
+      attributes: compactAttributes(attributes),
       createdAt: new Date().toISOString(),
       images: photos.map((p) => ({ thumbnailUrl: p.url })),
     }),
-    [title, price, category, emirate, community, condition, photos],
+    [title, price, category, emirate, community, condition, attributes, photos],
   );
 
   if (!signedIn) {
@@ -305,6 +310,7 @@ export default function NewListingPage() {
                           type="button"
                           aria-pressed={selected}
                           onClick={() => {
+                            if (c.slug !== category) setAttributes({});
                             setCategory(c.slug);
                             setSubcategory('');
                             setError('');
@@ -380,6 +386,8 @@ export default function NewListingPage() {
                     ))}
                   </div>
                 </fieldset>
+
+                <VerticalDetailsFields category={category} value={attributes} onChange={setAttributes} />
               </div>
             )}
 

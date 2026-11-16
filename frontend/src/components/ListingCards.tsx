@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { CONDITION_LABELS, ListingSummary, findEmirate, primaryImage, timeAgo } from '@/lib/site';
+import { attributeSummary, priceSuffix } from '@/lib/verticals';
 
 function formatPrice(listing: ListingSummary) {
   if (listing.price === null || listing.price === undefined) return 'Price on request';
-  return `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}`;
+  return `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
 }
 
 function placeLabel(listing: ListingSummary) {
@@ -21,6 +22,7 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
   const condition = listing.condition ? CONDITION_LABELS[listing.condition] : undefined;
   const posted = timeAgo(listing.publishedAt ?? listing.createdAt);
   const place = placeLabel(listing);
+  const summary = attributeSummary(listing.category, listing.attributes);
 
   return (
     <Link
@@ -57,6 +59,7 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
       <div className="flex flex-1 flex-col p-4">
         <p className="text-lg font-bold text-gray-900">{formatPrice(listing)}</p>
         <h3 className="mt-1 font-medium text-gray-800 line-clamp-2 group-hover:text-blue-700">{listing.title}</h3>
+        {summary && <p className="mt-1 text-sm text-gray-600">{summary}</p>}
         <div className="mt-auto pt-3 flex items-center justify-between gap-2 text-xs text-gray-500">
           <span className="truncate">{place}</span>
           {posted && <span className="shrink-0">{posted}</span>}

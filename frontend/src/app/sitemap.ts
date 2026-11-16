@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { absoluteUrl, CATEGORIES, DUBAI_COMMUNITIES, EMIRATES, fetchAllListings } from '@/lib/site';
+import { CAR_MAKES, makeSlug } from '@/lib/verticals';
 
 export const revalidate = 3600;
 
@@ -15,6 +16,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     })),
   ];
+
+  // Motors and property landing pages: the hubs, one page per car make, rent and sale.
+  const verticalPages: MetadataRoute.Sitemap = [
+    '/motors',
+    ...CAR_MAKES.filter((m) => m !== 'Other').map((m) => `/motors/${makeSlug(m)}`),
+    '/property',
+    '/property/rent',
+    '/property/sale',
+  ].map((path) => ({ url: absoluteUrl(path), lastModified: now, changeFrequency: 'daily' as const, priority: 0.8 }));
 
   const categoryPages: MetadataRoute.Sitemap = CATEGORIES.map((c) => ({
     url: absoluteUrl(`/categories/${c.slug}`),
@@ -60,6 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticPages,
+    ...verticalPages,
     ...categoryPages,
     ...emiratePages,
     ...emirateCategoryPages,

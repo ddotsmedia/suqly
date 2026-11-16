@@ -1,3 +1,4 @@
+import { attributeFilterClauses, sanitizeAttributes } from './listing-attributes';
 import {
   Injectable,
   NotFoundException,
@@ -32,6 +33,13 @@ export const POSTED_WITHIN_MS: Record<string, number> = {
   '30d': 30 * 24 * 60 * 60 * 1000,
 };
 
+// Must match the emirate enum on the listings table; anything else is a 400, not a database error.
+export const LISTING_EMIRATES = ['dubai', 'abudhabi', 'sharjah', 'ajman', 'umm_al_quwain', 'ras_al_khaimah', 'fujairah', 'al_ain'];
+
+// Fields a seller may set on create or edit. Everything else (owner, status, slug, counters,
+// coordinates, dates) is server-controlled.
+const LISTING_EDITABLE_FIELDS = ['title', 'description', 'category', 'subcategory', 'emirate', 'community', 'publicLocation', 'price', 'currency', 'condition'];
+
 @Injectable()
 export class ListingsService {
   constructor(
@@ -61,9 +69,20 @@ export class ListingsService {
       throw new BadRequestException(`Invalid condition: ${createData.condition}`);
     }
 
-    // Generate slug
+    if (!LISTING_EMIRATES.includes(createData.emirate)) {
+      throw new BadRequestException('Invalid emirate');
+    }
+
+    // Only seller-editable fields are taken from the request, so counters, coordinates,
+    // status and dates cannot be set by a client.
+    const fields: Record<string, any> = {};
+    for (const key of LISTING_EDITABLE_FIELDS) {
+      if (createData[key] !== undefined) fields[key] = createData[key];
+    }
+    fields.attributes = sanitizeAttributes(createData.category, createData.attributes);
+
     const listingData = this.listingsRepository.create({
-      ...createData,
+      ...fields,
       userId,
       status: 'draft',
       slug: this.generateSlug(createData.title),
@@ -146,6 +165,10 @@ export class ListingsService {
       query = query.andWhere('listing.condition = :condition', { condition: filters.condition });
     }
 
+    for (const clause of attributeFilterClauses(filters)) {
+      query = query.andWhere(clause.sql, clause.params);
+    }
+
     const windowMs = POSTED_WITHIN_MS[filters.postedWithin as string];
     if (windowMs) {
       query = query.andWhere('listing.publishedAt >= :since', { since: new Date(Date.now() - windowMs) });
@@ -207,14 +230,20 @@ export class ListingsService {
     }
 
     // Only seller-editable fields. Ownership, status, slug and dates are never taken from the request.
-    const editable = ['title', 'description', 'category', 'subcategory', 'emirate', 'community', 'publicLocation', 'price', 'currency', 'condition'];
+    const editable = LISTING_EDITABLE_FIELDS;
 
     if (updateData.condition !== undefined && !LISTING_CONDITIONS.includes(updateData.condition)) {
       throw new BadRequestException(`Invalid condition: ${updateData.condition}`);
     }
+    if (updateData.emirate !== undefined && !LISTING_EMIRATES.includes(updateData.emirate)) {
+      throw new BadRequestException('Invalid emirate');
+    }
     const changes: Record<string, any> = {};
     for (const key of editable) {
       if (updateData[key] !== undefined) changes[key] = updateData[key];
+    }
+    if (updateData.attributes !== undefined || (changes.category && changes.category !== listing.category)) {
+      changes.attributes = sanitizeAttributes(changes.category ?? listing.category, updateData.attributes ?? listing.attributes);
     }
 
     // Regenerate slug if title changed
