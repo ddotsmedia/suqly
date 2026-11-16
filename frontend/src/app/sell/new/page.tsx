@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, MapPin, Star, X } fro
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { ListingCard } from '@/components/ListingCards';
+import AdStrength from '@/components/AdStrength';
 import VerticalDetailsFields from '@/components/VerticalDetailsFields';
 import { Attributes, compactAttributes } from '@/lib/verticals';
 import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
@@ -597,6 +598,7 @@ export default function NewListingPage() {
             <div className="pointer-events-none select-none" aria-hidden="true">
               <ListingCard listing={preview} />
             </div>
+            <AdStrength draft={{ title, description, price, category, community, photos: photos.length, attributes }} />
             <div className="rounded-2xl bg-white p-5 text-sm text-gray-600 shadow-xs ring-1 ring-gray-100">
               <p className="font-semibold text-gray-900">Tips for a quick sale</p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
