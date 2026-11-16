@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { absoluteUrl, CATEGORIES, DUBAI_COMMUNITIES, EMIRATES, fetchAllListings } from '@/lib/site';
 import { CAR_MAKES, makeSlug } from '@/lib/verticals';
+import { ARTICLES } from '@/lib/blog';
 
 export const revalidate = 3600;
 
@@ -72,8 +73,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
+  const blogPages: MetadataRoute.Sitemap = [
+    { url: absoluteUrl('/blog'), lastModified: now, changeFrequency: 'weekly', priority: 0.6 },
+    ...ARTICLES.map((a) => ({
+      url: absoluteUrl(`/blog/${a.slug}`),
+      lastModified: new Date(a.updated ?? a.published),
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    })),
+  ];
+
   return [
     ...staticPages,
+    ...blogPages,
     ...verticalPages,
     ...categoryPages,
     ...emiratePages,
