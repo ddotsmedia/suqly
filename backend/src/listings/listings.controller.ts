@@ -12,6 +12,7 @@ import {
   UseInterceptors,
   Request,
   BadRequestException,
+  ForbiddenException,
   ParseFloatPipe,
   ParseIntPipe,
   UploadedFiles,
@@ -459,6 +460,8 @@ export class ListingsController {
     @Body() body: { listingIds: number[]; tier: 'free' | 'premium' },
     @Request() req: any,
   ) {
+    // Featuring isn't sold to sellers; bulk featuring is an admin tool.
+    if (req.user?.role !== 'admin') throw new ForbiddenException('Admins only');
     const result = await this.batchOperationsService.batchFeature(
       body.listingIds,
       body.tier,
