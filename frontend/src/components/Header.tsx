@@ -124,6 +124,7 @@ export default function Header() {
                 ['/listings', 'Browse'],
                 ['/motors', 'Motors'],
                 ['/property', 'Property'],
+                ['/stores', 'Stores'],
                 ['/categories', 'Categories'],
                 ['/emirates', 'Emirates'],
                 ['/messages', 'Messages'],
