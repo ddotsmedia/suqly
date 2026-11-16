@@ -115,7 +115,8 @@ export class ListingsService {
     let query = this.listingsRepository.createQueryBuilder('listing')
       .leftJoinAndSelect('listing.user', 'user')
       .leftJoinAndSelect('listing.images', 'images')
-      .where('listing.status = :status', { status: 'active' });
+      // Reserved ads stay in browse (with a badge) until they sell or go back to active.
+      .where('listing.status IN (:...statuses)', { statuses: ['active', 'reserved'] });
 
     if (filters.category) {
       query = query.andWhere('listing.category = :category', {
@@ -366,6 +367,18 @@ export class ListingsService {
     await this.listingsRepository.increment({ id }, 'viewCount', 1);
   }
 
+  // A seller marks an ad reserved once a buyer has agreed, and can release it if the deal falls through.
+  async setReserved(id: number, userId: number, reserved: boolean): Promise<Listing> {
+    const listing = await this.findById(id);
+    if (listing.userId !== userId) throw new ForbiddenException("Cannot change another user's listing");
+    const from = reserved ? 'active' : 'reserved';
+    if (listing.status !== from) {
+      throw new BadRequestException(reserved ? 'Only active listings can be reserved' : 'Only reserved listings can be released');
+    }
+    listing.status = reserved ? 'reserved' : 'active';
+    return this.listingsRepository.save(listing);
+  }
+
   async markSold(id: number, userId: number): Promise<Listing> {
     const listing = await this.findById(id);
 
@@ -373,8 +386,8 @@ export class ListingsService {
       throw new ForbiddenException('Cannot mark other user\'s listing as sold');
     }
 
-    if (listing.status !== 'active' && listing.status !== 'paused') {
-      throw new BadRequestException('Only active or paused listings can be marked as sold');
+    if (listing.status !== 'active' && listing.status !== 'paused' && listing.status !== 'reserved') {
+      throw new BadRequestException('Only active, paused or reserved listings can be marked as sold');
     }
 
     listing.status = 'sold';

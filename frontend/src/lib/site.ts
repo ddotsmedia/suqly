@@ -76,6 +76,7 @@ export interface ListingSummary {
   publishedAt?: string;
   createdAt?: string;
   condition?: string;
+  status?: string;
   attributes?: Record<string, string | number | boolean | undefined>;
   user?: { displayName?: string; phoneVerified?: boolean };
   images?: { thumbnailUrl?: string; fullUrl?: string; imageUrl?: string }[];

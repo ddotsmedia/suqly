@@ -22,12 +22,14 @@ export const STATUS_META: Record<string, { label: string; badge: string }> = {
   draft: { label: 'Draft', badge: 'bg-gray-100 text-gray-700' },
   paused: { label: 'Paused', badge: 'bg-amber-100 text-amber-800' },
   sold: { label: 'Sold', badge: 'bg-blue-100 text-blue-800' },
+  reserved: { label: 'Reserved', badge: 'bg-violet-100 text-violet-800' },
   pending_review: { label: 'In review', badge: 'bg-violet-100 text-violet-800' },
   on_hold: { label: 'On hold', badge: 'bg-orange-100 text-orange-800' },
   expired: { label: 'Expired', badge: 'bg-red-100 text-red-700' },
 };
 
 export function tabOf(status: string): StatusTab {
+  if (status === 'reserved') return 'active'; // still live to buyers
   return status === 'active' || status === 'draft' || status === 'paused' || status === 'sold' ? status : 'other';
 }
 
@@ -41,12 +43,14 @@ export function summarize(listings: MyListing[]) {
   return { counts, views };
 }
 
-export type ListingAction = 'publish' | 'pause' | 'resume' | 'mark-sold';
+export type ListingAction = 'publish' | 'pause' | 'resume' | 'reserve' | 'unreserve' | 'mark-sold';
 
 export const ACTION_REQUEST: Record<ListingAction, { method: 'POST' | 'PUT'; path: (id: number) => string; label: string }> = {
   publish: { method: 'POST', path: (id) => `/listings/${id}/publish`, label: 'Publish' },
   pause: { method: 'PUT', path: (id) => `/listings/${id}/pause`, label: 'Pause' },
   resume: { method: 'PUT', path: (id) => `/listings/${id}/resume`, label: 'Resume' },
+  reserve: { method: 'PUT', path: (id) => `/listings/${id}/reserve`, label: 'Reserve' },
+  unreserve: { method: 'PUT', path: (id) => `/listings/${id}/unreserve`, label: 'Release' },
   'mark-sold': { method: 'PUT', path: (id) => `/listings/${id}/mark-sold`, label: 'Mark sold' },
 };
 
@@ -55,7 +59,9 @@ export function actionsFor(status: string): ListingAction[] {
     case 'draft':
       return ['publish'];
     case 'active':
-      return ['pause', 'mark-sold'];
+      return ['pause', 'reserve', 'mark-sold'];
+    case 'reserved':
+      return ['unreserve', 'mark-sold'];
     case 'paused':
       return ['resume', 'mark-sold'];
     default:

@@ -6,7 +6,7 @@ import { UsersService } from './users.service';
 import { SellerStatsService } from './seller-stats.service';
 import { JwtGuard } from '../auth/jwt.guard';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Listing } from '../listings/listing.entity';
 
 @ApiTags('Sellers')
@@ -33,7 +33,7 @@ export class SellersController {
     if (!Number.isInteger(id) || id <= 0) throw new NotFoundException('Seller not found');
     const [user, listings, stats] = await Promise.all([
       this.usersService.findById(id),
-      this.listingsRepository.find({ where: { userId: parseInt(sellerId), status: 'active' } }),
+      this.listingsRepository.find({ where: { userId: parseInt(sellerId), status: In(['active', 'reserved']) } }),
       this.sellerStatsService.getSellerStats(parseInt(sellerId)),
     ]);
 
@@ -89,7 +89,7 @@ export class SellersController {
     const pageNum = Math.min(Math.max(parseInt(page, 10) || 1, 1), 10000);
     const limitNum = Math.min(Math.max(parseInt(limit, 10) || 12, 1), 60);
     const [listings, total] = await this.listingsRepository.findAndCount({
-      where: { userId: parseInt(sellerId) || 0, status: 'active' },
+      where: { userId: parseInt(sellerId) || 0, status: In(['active', 'reserved']) },
       relations: ['images'],
       order: { publishedAt: 'DESC' },
       skip: (pageNum - 1) * limitNum,

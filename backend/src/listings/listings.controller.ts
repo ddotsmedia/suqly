@@ -229,6 +229,22 @@ export class ListingsController {
     };
   }
 
+  @Put(':id/reserve')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Mark own active listing as reserved (authenticated)' })
+  async reserveListing(@Param('id') id: string, @Request() req: any) {
+    return { success: true, data: await this.listingsService.setReserved(parseInt(id), req.user.id, true), timestamp: new Date() };
+  }
+
+  @Put(':id/unreserve')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Release own reserved listing back to active (authenticated)' })
+  async unreserveListing(@Param('id') id: string, @Request() req: any) {
+    return { success: true, data: await this.listingsService.setReserved(parseInt(id), req.user.id, false), timestamp: new Date() };
+  }
+
   @Put(':id/mark-sold')
   @UseGuards(JwtGuard)
   @ApiBearerAuth()

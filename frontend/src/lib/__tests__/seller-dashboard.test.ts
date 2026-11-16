@@ -17,7 +17,9 @@ describe('seller dashboard helpers', () => {
 
   it('only offers transitions the backend allows', () => {
     expect(actionsFor('draft')).toEqual(['publish']);
-    expect(actionsFor('active')).toEqual(['pause', 'mark-sold']);
+    expect(actionsFor('active')).toEqual(['pause', 'reserve', 'mark-sold']);
+    expect(actionsFor('reserved')).toEqual(['unreserve', 'mark-sold']);
+    expect(tabOf('reserved')).toBe('active');
     expect(actionsFor('paused')).toEqual(['resume', 'mark-sold']);
     expect(actionsFor('sold')).toEqual([]);
     expect(actionsFor('expired')).toEqual([]);

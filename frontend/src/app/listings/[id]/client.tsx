@@ -97,8 +97,9 @@ export default function ListingDetailContent() {
 
   const isOwner = viewerId !== null && viewerId === listing.userId;
   const sold = listing.status === 'sold';
+  const reserved = listing.status === 'reserved';
   const chatHref = `/messages/${listing.userId}?listing=${listing.id}`;
-  const canOffer = !isOwner && !sold && Number(listing.price) > 0;
+  const canOffer = !isOwner && !sold && !reserved && Number(listing.price) > 0;
   const priceText =
     listing.price === null || listing.price === undefined
       ? 'Price on request'
@@ -135,6 +136,12 @@ export default function ListingDetailContent() {
             <p role="status" className="mb-3 inline-block rounded-full bg-gray-900 px-3 py-1 text-sm font-semibold text-white">
               Sold
             </p>
+          )}
+          {reserved && (
+            <div role="status" className="mb-3 rounded-xl bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200">
+              <span className="mr-2 inline-block rounded-full bg-violet-600 px-2.5 py-0.5 text-xs font-bold text-white">Reserved</span>
+              {isOwner ? 'Buyers can still message you to be next in line.' : 'A buyer has agreed to this. You can still message the seller to be next in line.'}
+            </div>
           )}
           <p className="text-3xl font-bold text-gray-900">{priceText}</p>
           <h1 className="mt-1 text-2xl font-semibold text-gray-900">{listing.title}</h1>
