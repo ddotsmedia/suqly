@@ -102,6 +102,32 @@ export default function Footer() {
               <span className="bg-gray-800 text-gray-300 px-3 py-1 rounded-full text-xs">🔒 SSL Encrypted</span>
             </div>
           </div>
+
+          {/* Developer credit */}
+          <div className="mt-8 flex justify-center">
+            <a
+              href="https://ddotsmedia.com"
+              target="_blank"
+              rel="noopener"
+              aria-label="Built and managed by Ddotsmedia Technologies LLC"
+              className="group relative inline-flex rounded-2xl bg-linear-to-r from-blue-500 via-purple-500 to-pink-500 p-px shadow-lg shadow-purple-900/30 transition duration-300 hover:-translate-y-0.5 hover:shadow-purple-700/40"
+            >
+              <span className="flex items-center gap-3 rounded-2xl bg-gray-900/95 px-5 py-3 sm:px-6">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-blue-500 to-purple-600 text-sm font-extrabold text-white shadow-inner">
+                  D
+                </span>
+                <span className="flex flex-col text-left leading-tight">
+                  <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-gray-400">Built &amp; managed by</span>
+                  <span className="bg-linear-to-r from-blue-300 via-purple-300 to-pink-300 bg-clip-text text-sm font-semibold text-transparent sm:text-base">
+                    Ddotsmedia Technologies LLC
+                  </span>
+                </span>
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-purple-300">
+                  <path fillRule="evenodd" d="M5.22 14.78a.75.75 0 0 1 0-1.06l6.97-6.97H7.75a.75.75 0 0 1 0-1.5h6.25a.75.75 0 0 1 .75.75v6.25a.75.75 0 0 1-1.5 0V7.81l-6.97 6.97a.75.75 0 0 1-1.06 0Z" clipRule="evenodd" />
+                </svg>
+              </span>
+            </a>
+          </div>
         </div>
       </div>
     </footer>
