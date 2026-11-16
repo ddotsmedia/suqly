@@ -1,12 +1,13 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, UseGuards, Request, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
 import { JwtGuard } from '../auth/jwt.guard';
+import { StaffGuard } from '../common/guards/staff.guard';
 import { ModerationService } from '../moderation/moderation.service';
 
 @ApiTags('Admin')
 @Controller('admin')
-@UseGuards(JwtGuard)
+@UseGuards(JwtGuard, StaffGuard)
 @ApiBearerAuth()
 export class AdminController {
   constructor(
@@ -63,6 +64,9 @@ export class AdminController {
     @Body() body: { action: 'approve' | 'reject'; reason?: string },
     @Request() req: any,
   ) {
+    if (body?.action !== 'approve' && body?.action !== 'reject') {
+      throw new BadRequestException("action must be 'approve' or 'reject'");
+    }
     if (body.action === 'approve') {
       await this.moderationService.approveFlag(parseInt(flagId), req.user.id);
     } else {

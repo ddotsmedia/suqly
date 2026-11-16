@@ -14,6 +14,12 @@ describe('listings routing', () => {
     expect(methods.indexOf('getNearbyListings')).toBeLessThan(methods.indexOf('getListing'));
   });
 
+  it('declares POST /listings/upload/images before POST /listings/:id/images', () => {
+    const methods = Object.getOwnPropertyNames(ListingsController.prototype);
+    expect(methods.indexOf('uploadImages')).toBeGreaterThan(-1);
+    expect(methods.indexOf('uploadImages')).toBeLessThan(methods.indexOf('addImage'));
+  });
+
   it('registers /listings/featured and /listings/saved-searches before ListingsController', () => {
     const controllers: unknown[] = Reflect.getMetadata('controllers', ListingsModule);
     const at = (c: unknown) => controllers.indexOf(c);

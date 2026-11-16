@@ -4,11 +4,16 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  ConflictException,
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Listing } from './listing.entity';
+import { WishlistItem } from './wishlist.entity';
+import { FeaturedListing } from './featured-listing.entity';
+import { Review } from '../reviews/review.entity';
+import { Transaction } from '../payments/transaction.entity';
 import { ListingImage } from './listing-image.entity';
 import { ListingPriceHistory } from './listing-price-history.entity';
 import { PriceDropService } from './price-drop.service';
@@ -313,7 +318,17 @@ export class ListingsService {
       throw new ForbiddenException('Cannot delete other user\'s listing');
     }
 
-    await this.listingsRepository.delete(id);
+    await this.listingsRepository.manager.transaction(async (m) => {
+      // Reviews and payments are the seller's record; keep them rather than deleting the ad.
+      if ((await m.exists(Review, { where: { listingId: id } })) || (await m.exists(Transaction, { where: { listingId: id } }))) {
+        throw new ConflictException('This ad has reviews or payments, so it cannot be deleted. Mark it sold or pause it instead.');
+      }
+      // Rows other people hold for this ad (saves, featuring) go with it; images, messages,
+      // price history and reports are removed by their ON DELETE CASCADE.
+      await m.delete(WishlistItem, { listingId: id });
+      await m.delete(FeaturedListing, { listingId: id });
+      await m.delete(Listing, { id });
+    });
   }
 
   async publish(id: number, userId: number): Promise<Listing> {

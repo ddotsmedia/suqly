@@ -294,6 +294,40 @@ export class ListingsController {
     };
   }
 
+  // Must stay above POST :id/images, or Express matches "upload" as an :id and ParseIntPipe rejects it.
+  @Post('upload/images')
+  @UseGuards(JwtGuard)
+  @UseInterceptors(FilesInterceptor('files', 10))
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Upload multiple images (authenticated)' })
+  async uploadImages(@UploadedFiles() files: Express.Multer.File[]) {
+    if (!files || files.length === 0) {
+      throw new BadRequestException('No files provided');
+    }
+
+    await this.imageUploadService.validateMultipleImages(files);
+    await this.imageUploadService.ensureUploadDir();
+
+    const images = [];
+    for (const file of files) {
+      const compressed = await this.imageUploadService.validateAndCompressImage(file);
+      const urls = await this.imageUploadService.saveImages(compressed);
+      images.push({
+        id: compressed.id,
+        fullUrl: urls.fullUrl,
+        thumbnailUrl: urls.thumbnailUrl,
+        sizeBytes: compressed.sizeBytes,
+        uploadedAt: new Date(),
+      });
+    }
+
+    return {
+      success: true,
+      data: { images },
+      timestamp: new Date(),
+    };
+  }
+
   @Post(':id/images')
   @UseGuards(JwtGuard)
   @ApiBearerAuth()
@@ -303,7 +337,7 @@ export class ListingsController {
     @Body() body: { imageUrl?: string; thumbnailUrl?: string; imageBase64?: string },
     @Request() req: any,
   ) {
-    if (body.imageBase64) {
+    if (body?.imageBase64) {
       const image = await this.listingsService.addImageWithCompression(
         id,
         req.user.id,
@@ -319,8 +353,8 @@ export class ListingsController {
     const image = await this.listingsService.addImage(
       id,
       req.user.id,
-      body.imageUrl,
-      body.thumbnailUrl,
+      body?.imageUrl as string,
+      body?.thumbnailUrl as string,
     );
     return {
       success: true,
@@ -362,39 +396,6 @@ export class ListingsController {
     return {
       success: !!result,
       data: result,
-      timestamp: new Date(),
-    };
-  }
-
-  @Post('upload/images')
-  @UseGuards(JwtGuard)
-  @UseInterceptors(FilesInterceptor('files', 10))
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Upload multiple images (authenticated)' })
-  async uploadImages(@UploadedFiles() files: Express.Multer.File[]) {
-    if (!files || files.length === 0) {
-      throw new BadRequestException('No files provided');
-    }
-
-    await this.imageUploadService.validateMultipleImages(files);
-    await this.imageUploadService.ensureUploadDir();
-
-    const images = [];
-    for (const file of files) {
-      const compressed = await this.imageUploadService.validateAndCompressImage(file);
-      const urls = await this.imageUploadService.saveImages(compressed);
-      images.push({
-        id: compressed.id,
-        fullUrl: urls.fullUrl,
-        thumbnailUrl: urls.thumbnailUrl,
-        sizeBytes: compressed.sizeBytes,
-        uploadedAt: new Date(),
-      });
-    }
-
-    return {
-      success: true,
-      data: { images },
       timestamp: new Date(),
     };
   }
