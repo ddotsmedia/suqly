@@ -292,6 +292,7 @@ export default function SellerDashboard() {
             <ul className="mt-3 space-y-1">
               {[
                 { href: '/messages', icon: MessageCircle, label: 'Messages' },
+                { href: '/offers', icon: Tag, label: 'Offers' },
                 { href: '/seller/verification', icon: ShieldCheck, label: 'Get verified' },
                 { href: '/account', icon: Pencil, label: 'Account settings' },
                 { href: '/listings', icon: TrendingUp, label: 'See what is selling' },
