@@ -1,5 +1,10 @@
-import { Loader2 } from 'lucide-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Radio } from 'lucide-react';
 import LiveSessionCard from '@/components/LiveSessionCard';
+
+// Live selling has no backend yet (there is no /live-sessions API), so keep it out of search.
+export const metadata: Metadata = { title: 'Live selling', robots: { index: false, follow: true } };
 
 interface LiveSession {
   id: number;
@@ -72,8 +77,9 @@ export default async function LivePage() {
         {/* Empty State */}
         {sessions.length === 0 && (
           <div className="text-center py-20">
-            <Loader2 className="w-12 h-12 text-gray-400 mx-auto mb-4 animate-spin" />
-            <p className="text-gray-600 text-lg">Loading live sessions...</p>
+            <Radio className="w-12 h-12 text-gray-400 mx-auto mb-4" aria-hidden="true" />
+            <p className="text-gray-900 text-lg font-semibold">No live sessions right now</p>
+            <p className="mt-1 text-gray-600">Check back later, or <Link href="/listings" className="font-semibold text-blue-700 hover:underline">browse all listings</Link>.</p>
           </div>
         )}
       </div>
