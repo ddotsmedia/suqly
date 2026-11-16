@@ -17,7 +17,10 @@ export default function HomeRecentlyViewed() {
   return (
     <section className="py-12 px-4 bg-gray-50">
       <div className="max-w-7xl mx-auto">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Recently viewed</h2>
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <h2 className="text-2xl font-bold text-gray-900">Recently viewed</h2>
+          <Link href="/recently-viewed" className="text-sm font-semibold text-blue-700 hover:text-blue-800">See all →</Link>
+        </div>
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {items.map((item) => (
             <li key={item.id}>
