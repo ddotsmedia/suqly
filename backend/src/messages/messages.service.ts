@@ -1,14 +1,27 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Message } from './message.entity';
 import { OFFER_PREFIX, OfferMessage, summariseOffers } from './offers';
+import { WebPushService } from '../notifications/web-push.service';
+
+// Lock-screen text for a new message: offers get their own wording; long text is cut short.
+export function pushPreview(content: string, senderId: number): { title: string; body: string; url: string } {
+  const text = String(content ?? '').replace(/\s+/g, ' ').trim();
+  const isOffer = text.startsWith(OFFER_PREFIX);
+  return {
+    title: isOffer ? 'New offer on Suqly' : 'New message on Suqly',
+    body: text.length > 90 ? `${text.slice(0, 87)}…` : text,
+    url: `/messages/${senderId}`,
+  };
+}
 
 @Injectable()
 export class MessagesService {
   constructor(
     @InjectRepository(Message)
     private messagesRepository: Repository<Message>,
+    @Optional() private webPush?: WebPushService,
   ) {}
 
   async createMessage(
@@ -24,7 +37,10 @@ export class MessagesService {
       content,
     });
 
-    return this.messagesRepository.save(message);
+    const saved = await this.messagesRepository.save(message);
+    // Tell the recipient's browsers (no-op until push is configured). Never block the send.
+    void this.webPush?.sendToUser(recipientId, pushPreview(content, senderId)).catch(() => undefined);
+    return saved;
   }
 
   async getMessagesForListing(

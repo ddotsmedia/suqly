@@ -54,7 +54,8 @@
     "stripe": "^23.1.0",
     "twilio": "^6.1.1",
     "typeorm": "^0.3.17",
-    "uuid": "^14.0.3"
+    "uuid": "^14.0.3",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@babel/core": "^7.29.13",
@@ -64,6 +65,7 @@
     "@types/bcrypt": "^6.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.19.2",
+    "@types/web-push": "^3.6.4",
     "babel-jest": "^30.5.2",
     "babel-plugin-transform-import-meta": "^2.3.3",
     "eslint": "^10.15.0",

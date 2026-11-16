@@ -7,6 +7,7 @@ import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { NotificationRow, splitNotification } from '@/lib/notifications';
 import { TrendingDown } from 'lucide-react';
+import PushOptIn from '@/components/PushOptIn';
 
 type Notification = NotificationRow;
 
@@ -47,6 +48,7 @@ export default function NotificationsPage() {
       <Header />
       <section className="max-w-3xl mx-auto px-4 py-10">
         <h1 className="text-3xl font-bold text-gray-900 mb-6">Notifications</h1>
+        <PushOptIn />
 
         {!signedIn && (
           <p className="text-gray-700">

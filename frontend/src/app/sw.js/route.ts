@@ -29,6 +29,28 @@ self.addEventListener('fetch', (event) => {
     )
   );
 });
+// Browser push: show the notification and open the conversation when it is tapped.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  const title = data.title || 'Suqly';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || '',
+    icon: '/pwa-icon',
+    badge: '/pwa-icon',
+    data: { url: typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/messages' },
+  }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data && event.notification.data.url || '/messages', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      for (const w of wins) { if (w.url === url && 'focus' in w) return w.focus(); }
+      return self.clients.openWindow(url);
+    })
+  );
+});
 `;
 
 export function GET() {
