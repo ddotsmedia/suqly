@@ -1,0 +1,125 @@
+'use client';
+
+import { Attributes, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CURRENT_YEAR, FUELS, PROPERTY_TYPES, PURPOSES, TRANSMISSIONS } from '@/lib/verticals';
+
+const inputClass =
+  'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-gray-900 shadow-xs focus:border-blue-500 focus:outline-hidden focus:ring-4 focus:ring-blue-100';
+
+function Chips({ value, options, onChange, label }: { value: unknown; options: Record<string, string>; onChange: (v: string | undefined) => void; label: string }) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold text-gray-700">{label}</legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {Object.entries(options).map(([v, l]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={value === v}
+            onClick={() => onChange(value === v ? undefined : v)}
+            className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
+              value === v ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-indigo-300'
+            }`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+// Extra fields for motors and property listings. Renders nothing for other categories.
+export default function VerticalDetailsFields({
+  category,
+  value,
+  onChange,
+}: {
+  category: string;
+  value: Attributes;
+  onChange: (next: Attributes) => void;
+}) {
+  const set = (key: string, v: string | number | boolean | undefined) => onChange({ ...value, [key]: v });
+  const str = (k: string) => (value[k] === undefined ? '' : String(value[k]));
+
+  if (category === 'motors') {
+    return (
+      <div className="space-y-5 rounded-2xl bg-blue-50/60 p-5 ring-1 ring-blue-100">
+        <p className="text-sm font-semibold text-blue-900">Car details <span className="font-normal text-blue-700">— buyers filter by these</span></p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="text-sm font-semibold text-gray-700">Make</span>
+            <select value={str('make')} onChange={(e) => set('make', e.target.value || undefined)} className={inputClass}>
+              <option value="">Select make</option>
+              {CAR_MAKES.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold text-gray-700">Model</span>
+            <input value={str('model')} maxLength={60} placeholder="e.g. Land Cruiser" onChange={(e) => set('model', e.target.value || undefined)} className={inputClass} />
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold text-gray-700">Year</span>
+            <input type="number" inputMode="numeric" min={1950} max={CURRENT_YEAR + 1} value={str('year')} placeholder={String(CURRENT_YEAR - 3)} onChange={(e) => set('year', e.target.value ? Number(e.target.value) : undefined)} className={inputClass} />
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold text-gray-700">Mileage (km)</span>
+            <input type="number" inputMode="numeric" min={0} value={str('mileage')} placeholder="e.g. 85000" onChange={(e) => set('mileage', e.target.value ? Number(e.target.value) : undefined)} className={inputClass} />
+          </label>
+        </div>
+        <Chips label="Transmission" value={value.transmission} options={TRANSMISSIONS} onChange={(v) => set('transmission', v)} />
+        <Chips label="Fuel" value={value.fuel} options={FUELS} onChange={(v) => set('fuel', v)} />
+        <Chips label="Body type" value={value.bodyType} options={BODY_TYPES} onChange={(v) => set('bodyType', v)} />
+      </div>
+    );
+  }
+
+  if (category === 'property') {
+    return (
+      <div className="space-y-5 rounded-2xl bg-emerald-50/60 p-5 ring-1 ring-emerald-100">
+        <p className="text-sm font-semibold text-emerald-900">Property details <span className="font-normal text-emerald-700">— buyers and tenants filter by these</span></p>
+        <Chips label="Purpose" value={value.purpose} options={PURPOSES} onChange={(v) => set('purpose', v)} />
+        <Chips label="Property type" value={value.propertyType} options={PROPERTY_TYPES} onChange={(v) => set('propertyType', v)} />
+        <fieldset>
+          <legend className="text-sm font-semibold text-gray-700">Bedrooms</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {BEDROOM_OPTIONS.map((b) => {
+              const selected = value.bedrooms !== undefined && String(value.bedrooms) === b.value;
+              return (
+                <button
+                  key={b.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => set('bedrooms', selected ? undefined : Number(b.value))}
+                  className={`min-w-12 rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
+                    selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-emerald-300'
+                  }`}
+                >
+                  {b.label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="text-sm font-semibold text-gray-700">Bathrooms</span>
+            <input type="number" inputMode="numeric" min={0} max={20} value={str('bathrooms')} onChange={(e) => set('bathrooms', e.target.value ? Number(e.target.value) : undefined)} className={inputClass} />
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold text-gray-700">Size (sqft)</span>
+            <input type="number" inputMode="numeric" min={50} value={str('sizeSqft')} placeholder="e.g. 1100" onChange={(e) => set('sizeSqft', e.target.value ? Number(e.target.value) : undefined)} className={inputClass} />
+          </label>
+        </div>
+        <Chips
+          label="Furnished"
+          value={value.furnished === true ? 'yes' : value.furnished === false ? 'no' : undefined}
+          options={{ yes: 'Furnished', no: 'Unfurnished' }}
+          onChange={(v) => set('furnished', v === undefined ? undefined : v === 'yes')}
+        />
+        {value.purpose === 'rent' && <p className="text-xs text-emerald-800">For rentals, enter the yearly rent as the price.</p>}
+      </div>
+    );
+  }
+
+  return null;
+}

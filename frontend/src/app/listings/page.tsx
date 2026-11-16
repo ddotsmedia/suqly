@@ -118,7 +118,7 @@ function ListingsContent() {
   const [minInput, setMinInput] = useState(filters.priceMin);
   const [maxInput, setMaxInput] = useState(filters.priceMax);
 
-  useEffect(() => setRecent(readRecentlyViewed()), []);
+  useEffect(() => setRecent(readRecentlyViewed().slice(0, 8)), []);
 
   function apply(next: Partial<Filters>) {
     const merged = { ...filters, page: 1, ...next };

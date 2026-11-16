@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Message } from './message.entity';
+import { OFFER_PREFIX, OfferMessage, summariseOffers } from './offers';
 
 @Injectable()
 export class MessagesService {
@@ -120,5 +121,23 @@ export class MessagesService {
     });
 
     return Array.from(conversations.values());
+  }
+
+  // Offers the user sent or received, latest per listing and counterpart.
+  async getOffers(userId: number) {
+    const rows = await this.messagesRepository
+      .createQueryBuilder('m')
+      .leftJoinAndSelect('m.listing', 'listing')
+      .leftJoinAndSelect('listing.images', 'images')
+      .leftJoin('m.sender', 'sender')
+      .addSelect(['sender.id', 'sender.displayName'])
+      .leftJoin('m.recipient', 'recipient')
+      .addSelect(['recipient.id', 'recipient.displayName'])
+      .where('(m.senderId = :userId OR m.recipientId = :userId)', { userId })
+      .andWhere('m.content LIKE :prefix', { prefix: `${OFFER_PREFIX}%` })
+      .orderBy('m.createdAt', 'DESC')
+      .take(200)
+      .getMany();
+    return summariseOffers(userId, rows as unknown as OfferMessage[]);
   }
 }

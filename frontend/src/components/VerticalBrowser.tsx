@@ -1,0 +1,271 @@
+'use client';
+
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { Loader2, SlidersHorizontal, X } from 'lucide-react';
+import ListingCards from '@/components/ListingCards';
+import { apiCall } from '@/lib/api';
+import { EMIRATES, ListingSummary, readListingsBody } from '@/lib/site';
+import { BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CURRENT_YEAR, FUELS, PROPERTY_TYPES, TRANSMISSIONS } from '@/lib/verticals';
+
+type Vertical = 'motors' | 'property';
+
+// Filters each vertical reads from and writes to the URL, so results can be shared and bookmarked.
+const KEYS: Record<Vertical, string[]> = {
+  motors: ['emirate', 'make', 'model', 'yearMin', 'yearMax', 'mileageMax', 'transmission', 'fuel', 'bodyType', 'priceMin', 'priceMax', 'sort'],
+  property: ['emirate', 'propertyType', 'bedrooms', 'furnished', 'priceMin', 'priceMax', 'sort'],
+};
+
+const SORTS = { newest: 'Newest', 'price-asc': 'Price: low to high', 'price-desc': 'Price: high to low' };
+const PAGE_SIZE = 24;
+
+const fieldClass =
+  'mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-100';
+
+export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertical: Vertical; fixed?: Record<string, string> }) {
+  // Compare fixed filters by value: a new object on every render must not refetch.
+  const fixedKey = JSON.stringify(fixedProp ?? {});
+  const fixed = useMemo(() => JSON.parse(fixedKey) as Record<string, string>, [fixedKey]);
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [items, setItems] = useState<ListingSummary[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+
+  // Current filter values from the URL, minus anything the page fixes (e.g. make on /motors/toyota).
+  const values = useMemo(() => {
+    const v: Record<string, string> = {};
+    for (const k of KEYS[vertical]) {
+      const x = params.get(k);
+      if (x && !(k in fixed)) v[k] = x;
+    }
+    return v;
+  }, [params, vertical, fixed]);
+
+  const query = useMemo(() => {
+    const q = new URLSearchParams({ category: vertical, limit: String(PAGE_SIZE), ...fixed, ...values });
+    return q;
+  }, [vertical, fixed, values]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setItems(null);
+    setError('');
+    setPage(1);
+    apiCall(`/listings?${query.toString()}&page=1`)
+      .then((res) => {
+        if (cancelled) return;
+        const body = readListingsBody(res);
+        setItems(body.items);
+        setTotal(body.total);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setItems([]);
+          setError('Could not load listings. Please try again.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [query]);
+
+  function setValue(key: string, value: string) {
+    const next = new URLSearchParams(params.toString());
+    if (value) next.set(key, value);
+    else next.delete(key);
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
+  function clearAll() {
+    router.replace(pathname, { scroll: false });
+  }
+
+  async function loadMore() {
+    setLoadingMore(true);
+    try {
+      const res = await apiCall(`/listings?${query.toString()}&page=${page + 1}`);
+      setItems((prev) => [...(prev ?? []), ...readListingsBody(res).items]);
+      setPage((p) => p + 1);
+    } catch {
+      setError('Could not load more listings.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const activeCount = Object.keys(values).filter((k) => k !== 'sort').length;
+
+  const filters = (
+    <div className="space-y-4">
+      <label className="block text-sm font-medium text-gray-700">
+        Emirate
+        <select value={values.emirate ?? ''} onChange={(e) => setValue('emirate', e.target.value)} className={fieldClass}>
+          <option value="">All emirates</option>
+          {EMIRATES.map((e) => <option key={e.slug} value={e.slug}>{e.name}</option>)}
+        </select>
+      </label>
+
+      {vertical === 'motors' && (
+        <>
+          {!('make' in fixed) && (
+            <label className="block text-sm font-medium text-gray-700">
+              Make
+              <select value={values.make ?? ''} onChange={(e) => setValue('make', e.target.value)} className={fieldClass}>
+                <option value="">Any make</option>
+                {CAR_MAKES.filter((m) => m !== 'Other').map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="block text-sm font-medium text-gray-700">
+            Model
+            <input defaultValue={values.model ?? ''} placeholder="e.g. Camry" onBlur={(e) => setValue('model', e.target.value.trim())} onKeyDown={(e) => e.key === 'Enter' && setValue('model', (e.target as HTMLInputElement).value.trim())} className={fieldClass} />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block text-sm font-medium text-gray-700">
+              Year from
+              <select value={values.yearMin ?? ''} onChange={(e) => setValue('yearMin', e.target.value)} className={fieldClass}>
+                <option value="">Any</option>
+                {Array.from({ length: 30 }, (_, i) => CURRENT_YEAR + 1 - i).map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-gray-700">
+              Year to
+              <select value={values.yearMax ?? ''} onChange={(e) => setValue('yearMax', e.target.value)} className={fieldClass}>
+                <option value="">Any</option>
+                {Array.from({ length: 30 }, (_, i) => CURRENT_YEAR + 1 - i).map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </label>
+          </div>
+          <label className="block text-sm font-medium text-gray-700">
+            Max mileage
+            <select value={values.mileageMax ?? ''} onChange={(e) => setValue('mileageMax', e.target.value)} className={fieldClass}>
+              <option value="">Any</option>
+              {[20000, 50000, 80000, 100000, 150000, 200000].map((k) => <option key={k} value={k}>{k.toLocaleString('en-US')} km</option>)}
+            </select>
+          </label>
+          {([['transmission', 'Transmission', TRANSMISSIONS], ['fuel', 'Fuel', FUELS], ['bodyType', 'Body type', BODY_TYPES]] as const).map(([key, label, opts]) => (
+            <label key={key} className="block text-sm font-medium text-gray-700">
+              {label}
+              <select value={values[key] ?? ''} onChange={(e) => setValue(key, e.target.value)} className={fieldClass}>
+                <option value="">Any</option>
+                {Object.entries(opts).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+          ))}
+        </>
+      )}
+
+      {vertical === 'property' && (
+        <>
+          <label className="block text-sm font-medium text-gray-700">
+            Property type
+            <select value={values.propertyType ?? ''} onChange={(e) => setValue('propertyType', e.target.value)} className={fieldClass}>
+              <option value="">Any</option>
+              {Object.entries(PROPERTY_TYPES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
+          <fieldset>
+            <legend className="text-sm font-medium text-gray-700">Bedrooms</legend>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {BEDROOM_OPTIONS.map((b) => (
+                <button
+                  key={b.value}
+                  type="button"
+                  aria-pressed={values.bedrooms === b.value}
+                  onClick={() => setValue('bedrooms', values.bedrooms === b.value ? '' : b.value)}
+                  className={`min-w-11 rounded-lg border px-2.5 py-1.5 text-sm font-medium ${values.bedrooms === b.value ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-gray-200 bg-white text-gray-700'}`}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <label className="block text-sm font-medium text-gray-700">
+            Furnishing
+            <select value={values.furnished ?? ''} onChange={(e) => setValue('furnished', e.target.value)} className={fieldClass}>
+              <option value="">Any</option>
+              <option value="true">Furnished</option>
+              <option value="false">Unfurnished</option>
+            </select>
+          </label>
+        </>
+      )}
+
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block text-sm font-medium text-gray-700">
+          Min price
+          <input type="number" inputMode="numeric" min={0} defaultValue={values.priceMin ?? ''} onBlur={(e) => setValue('priceMin', e.target.value)} className={fieldClass} placeholder="AED" />
+        </label>
+        <label className="block text-sm font-medium text-gray-700">
+          Max price
+          <input type="number" inputMode="numeric" min={0} defaultValue={values.priceMax ?? ''} onBlur={(e) => setValue('priceMax', e.target.value)} className={fieldClass} placeholder="AED" />
+        </label>
+      </div>
+      {activeCount > 0 && (
+        <button type="button" onClick={clearAll} className="inline-flex items-center gap-1 text-sm font-semibold text-red-600 hover:underline">
+          <X className="h-4 w-4" aria-hidden="true" /> Clear filters
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 py-8 grid gap-6 lg:grid-cols-[260px_1fr]">
+      <aside className="hidden lg:block">
+        <div className="sticky top-24 rounded-2xl bg-white p-5 shadow-xs ring-1 ring-gray-100">
+          <h2 className="mb-4 flex items-center gap-2 font-bold text-gray-900"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Filters</h2>
+          {filters}
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-gray-600" aria-live="polite">
+            {items === null ? 'Loading…' : `${total.toLocaleString('en-US')} ${total === 1 ? 'listing' : 'listings'}`}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowFilters((s) => !s)}
+              aria-expanded={showFilters}
+              className="lg:hidden inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800"
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Filters{activeCount ? ` (${activeCount})` : ''}
+            </button>
+            <label className="text-sm text-gray-600">
+              <span className="sr-only">Sort</span>
+              <select value={values.sort ?? 'newest'} onChange={(e) => setValue('sort', e.target.value === 'newest' ? '' : e.target.value)} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+                {Object.entries(SORTS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+          </div>
+        </div>
+
+        {showFilters && <div className="mb-5 rounded-2xl bg-white p-5 shadow-xs ring-1 ring-gray-100 lg:hidden">{filters}</div>}
+
+        {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+
+        {items === null ? (
+          <div className="flex justify-center py-20 text-gray-400"><Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" /></div>
+        ) : (
+          <>
+            <ListingCards listings={items} emptyText="No listings match these filters yet. Try widening your search." />
+            {items.length < total && (
+              <div className="mt-8 flex justify-center">
+                <button type="button" onClick={loadMore} disabled={loadingMore} className="rounded-xl bg-gray-900 px-6 py-3 font-semibold text-white hover:bg-gray-800 disabled:opacity-50">
+                  {loadingMore ? 'Loading…' : 'Show more'}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
