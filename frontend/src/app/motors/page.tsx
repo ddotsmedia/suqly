@@ -6,14 +6,15 @@ import BrowseHero from '@/components/BrowseHero';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import VerticalBrowser from '@/components/VerticalBrowser';
-import { absoluteUrl } from '@/lib/site';
+import { absoluteUrl, EMIRATES } from '@/lib/site';
 import { keywordsFor } from '@/lib/seo';
+import { BODY_SEO, BODY_SLUGS } from '@/lib/seo-keywords';
 import { CAR_MAKES, makeSlug } from '@/lib/verticals';
 
 export const metadata: Metadata = {
-  title: 'Used and new cars for sale in the UAE',
-  description: 'Browse cars for sale across Dubai, Abu Dhabi, Sharjah and the rest of the UAE. Filter by make, model, year, mileage and price.',
-  keywords: keywordsFor('used cars UAE', 'cars for sale Dubai', 'second hand cars Abu Dhabi', 'buy car UAE'),
+  title: 'Used cars for sale in the UAE: Dubai, Abu Dhabi & Sharjah',
+  description: 'Used and new cars for sale across Dubai, Abu Dhabi, Sharjah and the UAE. Filter by make, model, year, mileage and price, check fair prices, and sell your car free.',
+  keywords: keywordsFor('used cars UAE', 'cars for sale Dubai', 'second hand cars Abu Dhabi', 'buy car UAE', 'used cars for sale in UAE', 'cheap cars for sale UAE', 'GCC spec cars', 'sell my car Dubai', 'car prices UAE'),
   alternates: { canonical: absoluteUrl('/motors') },
 };
 
@@ -37,6 +38,26 @@ export default function MotorsPage() {
             <li key={m}>
               <Link href={`/motors/${makeSlug(m)}`} className="inline-block rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-800 shadow-xs ring-1 ring-gray-200 hover:ring-blue-400 hover:text-blue-700">
                 {m}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <h2 className="mt-6 text-lg font-bold text-gray-900">Browse by body type</h2>
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {BODY_SLUGS.map((t) => (
+            <li key={t}>
+              <Link href={`/motors/body/${t}`} className="inline-block rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-800 shadow-xs ring-1 ring-gray-200 hover:ring-blue-400 hover:text-blue-700">
+                {BODY_SEO[t].plural}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <h2 className="mt-6 text-lg font-bold text-gray-900">Used cars by emirate</h2>
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {EMIRATES.map((e) => (
+            <li key={e.slug}>
+              <Link href={`/emirates/${e.slug}/motors`} className="inline-block rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-800 shadow-xs ring-1 ring-gray-200 hover:ring-blue-400 hover:text-blue-700">
+                Used cars in {e.name}
               </Link>
             </li>
           ))}

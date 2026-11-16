@@ -103,13 +103,15 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
 
   const filters = (
     <div className="space-y-4">
-      <label className="block text-sm font-medium text-gray-700">
-        Emirate
-        <select value={values.emirate ?? ''} onChange={(e) => setValue('emirate', e.target.value)} className={fieldClass}>
-          <option value="">All emirates</option>
-          {EMIRATES.map((e) => <option key={e.slug} value={e.slug}>{e.name}</option>)}
-        </select>
-      </label>
+      {!('emirate' in fixed) && (
+        <label className="block text-sm font-medium text-gray-700">
+          Emirate
+          <select value={values.emirate ?? ''} onChange={(e) => setValue('emirate', e.target.value)} className={fieldClass}>
+            <option value="">All emirates</option>
+            {EMIRATES.map((e) => <option key={e.slug} value={e.slug}>{e.name}</option>)}
+          </select>
+        </label>
+      )}
 
       {vertical === 'motors' && (
         <>
@@ -149,7 +151,7 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
               {[20000, 50000, 80000, 100000, 150000, 200000].map((k) => <option key={k} value={k}>{k.toLocaleString('en-US')} km</option>)}
             </select>
           </label>
-          {([['transmission', 'Transmission', TRANSMISSIONS], ['fuel', 'Fuel', FUELS], ['bodyType', 'Body type', BODY_TYPES]] as const).map(([key, label, opts]) => (
+          {([['transmission', 'Transmission', TRANSMISSIONS], ['fuel', 'Fuel', FUELS], ['bodyType', 'Body type', BODY_TYPES]] as const).filter(([key]) => !(key in fixed)).map(([key, label, opts]) => (
             <label key={key} className="block text-sm font-medium text-gray-700">
               {label}
               <select value={values[key] ?? ''} onChange={(e) => setValue(key, e.target.value)} className={fieldClass}>
