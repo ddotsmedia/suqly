@@ -105,3 +105,28 @@
     }
   }
 }
+
+/* Price bubbles on the listings map (components/ListingsMap.tsx). */
+.suqly-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  white-space: nowrap;
+  border-radius: 9999px;
+  background: var(--color-blue-600, #2563eb);
+  color: #fff;
+  font: 700 12px/1 system-ui, sans-serif;
+  padding: 0 6px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+  border: 2px solid #fff;
+  cursor: pointer;
+}
+.suqly-pin.is-approx { background: var(--color-indigo-500, #6366f1); }
+.suqly-pin.is-selected { background: var(--color-amber-400, #fbbf24); color: #111827; transform: scale(1.15); }
+.suqly-popup { display: grid; gap: 4px; width: 200px; color: #111827; text-decoration: none; }
+.suqly-popup img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; }
+.suqly-popup span { font-size: 13px; color: #374151; }
+.suqly-popup em { font-size: 11px; color: #6b7280; }

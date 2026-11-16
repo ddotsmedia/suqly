@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { MapPin } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -84,6 +85,9 @@ export default function ListingsPage() {
         <div className="max-w-7xl mx-auto">
           <h1 className="text-2xl md:text-4xl font-bold md:mb-2">Browse listings across the UAE</h1>
           <p className="hidden sm:block text-blue-100">Used and new items from sellers in all seven emirates. Contact sellers directly to agree a deal.</p>
+          <Link href="/listings/map" className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/25">
+            <MapPin className="h-4 w-4" aria-hidden="true" /> View on map
+          </Link>
         </div>
       </section>
       <Suspense fallback={<p className="max-w-7xl mx-auto px-4 py-12 text-gray-600">Loading listings…</p>}>
