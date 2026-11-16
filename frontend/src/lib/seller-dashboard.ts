@@ -43,10 +43,11 @@ export function summarize(listings: MyListing[]) {
   return { counts, views };
 }
 
-export type ListingAction = 'publish' | 'pause' | 'resume' | 'reserve' | 'unreserve' | 'mark-sold';
+export type ListingAction = 'publish' | 'bump' | 'pause' | 'resume' | 'reserve' | 'unreserve' | 'mark-sold';
 
 export const ACTION_REQUEST: Record<ListingAction, { method: 'POST' | 'PUT'; path: (id: number) => string; label: string }> = {
   publish: { method: 'POST', path: (id) => `/listings/${id}/publish`, label: 'Publish' },
+  bump: { method: 'PUT', path: (id) => `/listings/${id}/bump`, label: 'Bump to top' },
   pause: { method: 'PUT', path: (id) => `/listings/${id}/pause`, label: 'Pause' },
   resume: { method: 'PUT', path: (id) => `/listings/${id}/resume`, label: 'Resume' },
   reserve: { method: 'PUT', path: (id) => `/listings/${id}/reserve`, label: 'Reserve' },
@@ -59,7 +60,7 @@ export function actionsFor(status: string): ListingAction[] {
     case 'draft':
       return ['publish'];
     case 'active':
-      return ['pause', 'reserve', 'mark-sold'];
+      return ['bump', 'pause', 'reserve', 'mark-sold'];
     case 'reserved':
       return ['unreserve', 'mark-sold'];
     case 'paused':
@@ -67,4 +68,13 @@ export function actionsFor(status: string): ListingAction[] {
     default:
       return [];
   }
+}
+
+// Mirrors the API rule: an active ad can be bumped once every 7 days from publish or last bump.
+export const BUMP_INTERVAL_DAYS = 7;
+
+export function bumpWait(publishedAt: string | null | undefined, now = Date.now()): number {
+  if (!publishedAt) return 0;
+  const ms = new Date(publishedAt).getTime() + BUMP_INTERVAL_DAYS * 86_400_000 - now;
+  return ms > 0 ? Math.ceil(ms / 86_400_000) : 0;
 }

@@ -12,6 +12,8 @@ import { PhoneVerifiedBadge } from '@/components/PhoneVerifiedBadge';
 import { recordRecentlyViewed } from '@/lib/recent';
 import { AppealForm } from '@/components/AppealForm';
 import PriceHistory from '@/components/PriceHistory';
+import FinanceCalculator from '@/components/FinanceCalculator';
+import { financeKindFor } from '@/lib/finance';
 import SimilarListings from '@/components/SimilarListings';
 
 import ListingGallery from '@/components/ListingGallery';
@@ -105,15 +107,23 @@ export default function ListingDetailContent() {
       ? 'Price on request'
       : `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
   const details = attributeRows(listing.category, listing.attributes);
+  const financeKind = financeKindFor(listing.category, listing.attributes);
   const emirateName = findEmirate(listing.emirate)?.name ?? listing.emirate;
   const memberSince = listing.user?.createdAt
     ? new Date(listing.user.createdAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
     : null;
 
   const contactAction = isOwner ? (
-    <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
-      Edit your listing
-    </Link>
+    <div className="space-y-2">
+      <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
+        Edit your listing
+      </Link>
+      {listing.status === 'active' && (
+        <Link href={`/listings/${listing.id}/flyer`} className="block w-full rounded-xl border border-gray-300 px-5 py-3 text-center font-semibold text-gray-800 hover:bg-gray-50">
+          Print a flyer with QR code
+        </Link>
+      )}
+    </div>
   ) : sold ? (
     <p className="rounded-xl bg-gray-100 px-5 py-3 text-center font-semibold text-gray-600">This item has been sold</p>
   ) : (
@@ -245,6 +255,12 @@ export default function ListingDetailContent() {
                 </div>
               ))}
             </dl>
+          </div>
+        )}
+
+        {financeKind && Number(listing.price) > 0 && (
+          <div className="md:col-span-3">
+            <FinanceCalculator kind={financeKind} price={Number(listing.price)} />
           </div>
         )}
 

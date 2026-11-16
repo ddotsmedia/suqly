@@ -12,6 +12,7 @@ import {
   UseInterceptors,
   Request,
   BadRequestException,
+  ForbiddenException,
   ParseFloatPipe,
   ParseIntPipe,
   UploadedFiles,
@@ -245,6 +246,15 @@ export class ListingsController {
     return { success: true, data: await this.listingsService.setReserved(parseInt(id), req.user.id, false), timestamp: new Date() };
   }
 
+  @Put(':id/bump')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Move own active listing back to the top (free, once every 7 days)' })
+  async bumpListing(@Param('id') id: string, @Request() req: any) {
+    const listing = await this.listingsService.bump(parseInt(id), req.user.id);
+    return { success: true, data: listing, timestamp: new Date() };
+  }
+
   @Put(':id/mark-sold')
   @UseGuards(JwtGuard)
   @ApiBearerAuth()
@@ -475,6 +485,8 @@ export class ListingsController {
     @Body() body: { listingIds: number[]; tier: 'free' | 'premium' },
     @Request() req: any,
   ) {
+    // Featuring isn't sold to sellers; bulk featuring is an admin tool.
+    if (req.user?.role !== 'admin') throw new ForbiddenException('Admins only');
     const result = await this.batchOperationsService.batchFeature(
       body.listingIds,
       body.tier,
