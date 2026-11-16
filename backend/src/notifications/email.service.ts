@@ -1,6 +1,10 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import * as sgMail from '@sendgrid/mail';
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
 @Injectable()
 export class EmailService {
   private apiKey: string;
@@ -41,7 +45,7 @@ export class EmailService {
         to: email,
         from: this.fromEmail,
         subject: 'Verify your Suqly email',
-        html: `<p>Hi ${displayName},</p><p>Confirm your email to finish creating your Suqly account.</p><p><a href="${link}">Verify my email</a></p><p>This link expires in 24 hours. If you did not sign up, you can ignore this email.</p>`,
+        html: `<p>Hi ${escapeHtml(displayName || 'there')},</p><p>Confirm your email to finish creating your Suqly account.</p><p><a href="${link}">Verify my email</a></p><p>This link expires in 24 hours. If you did not sign up, you can ignore this email.</p>`,
       });
     } catch (error) {
       console.error('SendGrid error:', error);

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Button, Input, Alert, Card } from '@/components';
 import { safeNextPath } from '@/lib/safe-next';
 import Header from '@/components/Header';
@@ -15,8 +16,17 @@ async function apiErrorMessage(res: Response, fallback: string): Promise<string>
   }
   const body = await res.json().catch(() => null);
   const message = body?.error ?? body?.message;
+  if (res.status >= 500 || message === 'Internal server error') return 'Something went wrong on our side. Please try again in a moment.';
   return typeof message === 'string' ? message : fallback;
 }
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Local (050 123 4567) or international (+971 50 123 4567); the API does the real check.
+const looksLikePhone = (v: string) => /^[+\d\s().\-٠-٩۰-۹]+$/.test(v.trim()) && v.replace(/[^\d٠-٩۰-۹]/g, '').length >= 8;
+const NETWORK_ERROR = 'Could not reach Suqly. Check your connection and try again.';
+const goNext = () => {
+  window.location.href = safeNextPath(new URLSearchParams(window.location.search).get('next'));
+};
 
 export default function AuthPage() {
   const [tab, setTab] = useState<'signin' | 'register'>('signin');
@@ -34,40 +44,51 @@ export default function AuthPage() {
   const [loginPassword, setLoginPassword] = useState('');
   const [notice, setNotice] = useState('');
 
+  // /auth?tab=register opens the Register tab directly.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'register') setTab('register');
+  }, []);
+
+  const switchTab = (next: 'signin' | 'register') => {
+    setTab(next);
+    setError('');
+    setNotice('');
+  };
+
   const handleEmailLogin = async () => {
-    if (!loginEmail || !loginPassword) {
-      setError('Email and password required');
+    if (!EMAIL_RE.test(loginEmail.trim()) || !loginPassword) {
+      setError('Enter your email and password');
       return;
     }
     setLoading(true);
+    setError('');
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/login-email`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+        body: JSON.stringify({ email: loginEmail.trim(), password: loginPassword }),
       });
       if (res.ok) {
         const data = await res.json();
         localStorage.setItem('auth_token', data.token);
-        window.location.href = safeNextPath(new URLSearchParams(window.location.search).get('next'));
+        goNext();
       } else {
-        const body = await res.json().catch(() => null);
-        const message = body?.error ?? body?.message;
-        setError(typeof message === 'string' ? message : 'Invalid email or password');
+        setError(await apiErrorMessage(res, 'Invalid email or password'));
       }
-    } catch (err) {
-      setError('Error signing in');
+    } catch {
+      setError(NETWORK_ERROR);
     } finally {
       setLoading(false);
     }
   };
 
   const handleGetOtp = async () => {
-    if (!phone) {
-      setError('Phone number required');
+    if (!looksLikePhone(phone)) {
+      setError('Enter your mobile number, e.g. 050 123 4567');
       return;
     }
     setLoading(true);
+    setError('');
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/login`, {
         method: 'POST',
@@ -76,23 +97,23 @@ export default function AuthPage() {
       });
       if (res.ok) {
         setShowOtp(true);
-        setError('');
       } else {
-        setError(await apiErrorMessage(res, 'Failed to send OTP'));
+        setError(await apiErrorMessage(res, 'Could not send the code. Please try again.'));
       }
-    } catch (err) {
-      setError('Error sending OTP');
+    } catch {
+      setError(NETWORK_ERROR);
     } finally {
       setLoading(false);
     }
   };
 
   const handleVerifyOtp = async () => {
-    if (!otp) {
-      setError('OTP required');
+    if (!/^\d{6}$/.test(otp)) {
+      setError('Enter the 6-digit code we sent you');
       return;
     }
     setLoading(true);
+    setError('');
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/verify-otp`, {
         method: 'POST',
@@ -101,55 +122,67 @@ export default function AuthPage() {
       });
       if (res.ok) {
         const data = await res.json();
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('auth_token', data.token);
-        }
-        window.location.href = safeNextPath(new URLSearchParams(window.location.search).get('next'));
+        localStorage.setItem('auth_token', data.token);
+        goNext();
       } else {
-        setError(await apiErrorMessage(res, 'Invalid OTP'));
+        setError(await apiErrorMessage(res, 'That code is not right. Please try again.'));
       }
-    } catch (err) {
-      setError('Error verifying OTP');
+    } catch {
+      setError(NETWORK_ERROR);
     } finally {
       setLoading(false);
     }
   };
 
   const handleRegister = async () => {
-    if (!name || !email || !phone || !password) {
-      setError('All fields required');
-      return;
-    }
-    if (!termsAccepted) {
-      setError('Must accept terms');
+    const problem = !name.trim()
+      ? 'Enter your full name'
+      : !EMAIL_RE.test(email.trim())
+        ? 'Enter a valid email address'
+        : !looksLikePhone(phone)
+          ? 'Enter your mobile number, e.g. 050 123 4567'
+          : password.length < 8
+            ? 'Password must be at least 8 characters'
+            : !termsAccepted
+              ? 'Please accept the Terms of Service and Privacy Policy'
+              : '';
+    if (problem) {
+      setError(problem);
       return;
     }
     setLoading(true);
+    setError('');
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, phone, password, termsAccepted }),
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), phone, password, termsAccepted }),
       });
       if (res.ok) {
-        setTab('signin');
+        const data = await res.json().catch(() => null);
+        if (data?.token) {
+          // Signed in straight away; the email link only confirms the address.
+          localStorage.setItem('auth_token', data.token);
+          goNext();
+          return;
+        }
+        switchTab('signin');
         setSigninMode('password');
-        setLoginEmail(email);
-        setLoginPassword('');
-        setError('');
-        setNotice('Account created. Check your email to verify it, then sign in below.');
+        setLoginEmail(email.trim());
         setPassword('');
+        setNotice('Account created. Sign in below.');
       } else {
-        const body = await res.json().catch(() => null);
-        const message = body?.error;
-        setError(typeof message === 'string' ? message : 'Registration failed');
+        setError(await apiErrorMessage(res, 'Could not create your account. Please try again.'));
       }
-    } catch (err) {
-      setError('Error registering');
+    } catch {
+      setError(NETWORK_ERROR);
     } finally {
       setLoading(false);
     }
   };
+
+  const tabClass = (active: boolean) =>
+    `pb-2 font-semibold border-b-2 ${active ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-600'}`;
 
   return (
     <>
@@ -157,21 +190,11 @@ export default function AuthPage() {
     <div className="min-h-screen bg-linear-to-br from-blue-500 to-blue-700 flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <h1 className="mb-4 text-2xl font-bold text-gray-900">{tab === 'signin' ? 'Sign in to Suqly' : 'Create your Suqly account'}</h1>
-        <div className="flex gap-4 mb-6 border-b">
-          <button
-            onClick={() => setTab('signin')}
-            className={`pb-2 font-semibold border-b-2 ${
-              tab === 'signin' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-600'
-            }`}
-          >
+        <div className="flex gap-4 mb-6 border-b" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'signin'} onClick={() => switchTab('signin')} className={tabClass(tab === 'signin')}>
             Sign In
           </button>
-          <button
-            onClick={() => setTab('register')}
-            className={`pb-2 font-semibold border-b-2 ${
-              tab === 'register' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-600'
-            }`}
-          >
+          <button type="button" role="tab" aria-selected={tab === 'register'} onClick={() => switchTab('register')} className={tabClass(tab === 'register')}>
             Register
           </button>
         </div>
@@ -180,10 +203,13 @@ export default function AuthPage() {
         {notice && <Alert variant="success" message={notice} onClose={() => setNotice('')} />}
 
         {tab === 'signin' && signinMode === 'password' && (
-          <div className="space-y-4">
+          <form noValidate onSubmit={(e) => { e.preventDefault(); void handleEmailLogin(); }} className="space-y-4">
             <Input
               label="Email"
               type="email"
+              name="email"
+              autoComplete="email"
+              inputMode="email"
               placeholder="john@example.com"
               value={loginEmail}
               onChange={(e) => setLoginEmail(e.target.value)}
@@ -192,66 +218,65 @@ export default function AuthPage() {
             <Input
               label="Password"
               type="password"
+              name="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               value={loginPassword}
               onChange={(e) => setLoginPassword(e.target.value)}
               required
             />
-            <Button onClick={handleEmailLogin} isLoading={loading} className="w-full">
+            <Button type="submit" isLoading={loading} className="w-full">
               Sign In
             </Button>
-            <button
-              type="button"
-              onClick={() => setSigninMode('otp')}
-              className="w-full text-sm text-blue-600 hover:underline"
-            >
+            <button type="button" onClick={() => { setSigninMode('otp'); setError(''); }} className="w-full py-2 text-sm text-blue-600 hover:underline">
               Sign in with phone OTP instead
             </button>
-          </div>
+            <p className="text-center text-sm text-gray-600">
+              New to Suqly?{' '}
+              <button type="button" onClick={() => switchTab('register')} className="font-semibold text-blue-600 hover:underline">
+                Create an account
+              </button>
+            </p>
+          </form>
         )}
 
         {tab === 'signin' && signinMode === 'otp' && (
-          <div className="space-y-4">
+          <form noValidate onSubmit={(e) => { e.preventDefault(); void (showOtp ? handleVerifyOtp() : handleGetOtp()); }} className="space-y-4">
             {!showOtp ? (
               <>
                 <Input
-                  label="Phone Number"
+                  label="Mobile number"
                   type="tel"
-                  placeholder="+971 50 123 4567"
+                  name="tel"
+                  autoComplete="tel"
+                  placeholder="050 123 4567"
+                  hint="UAE mobile, or include your country code"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
                 />
-                <Button
-                  onClick={handleGetOtp}
-                  isLoading={loading}
-                  className="w-full"
-                >
+                <Button type="submit" isLoading={loading} className="w-full">
                   Get OTP
                 </Button>
               </>
             ) : (
               <>
                 <Input
-                  label="OTP"
+                  label="Code"
                   type="text"
+                  name="one-time-code"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
                   placeholder="000000"
+                  hint={`We sent a 6-digit code to ${phone}`}
                   value={otp}
-                  onChange={(e) => setOtp(e.target.value.slice(0, 6))}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   required
                 />
-                <Button
-                  onClick={handleVerifyOtp}
-                  isLoading={loading}
-                  className="w-full"
-                >
+                <Button type="submit" isLoading={loading} className="w-full">
                   Verify & Sign In
                 </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => setShowOtp(false)}
-                  className="w-full"
-                >
+                <Button type="button" variant="ghost" onClick={() => { setShowOtp(false); setOtp(''); setError(''); }} className="w-full">
                   Back
                 </Button>
               </>
@@ -261,19 +286,22 @@ export default function AuthPage() {
               onClick={() => {
                 setSigninMode('password');
                 setShowOtp(false);
+                setError('');
               }}
-              className="w-full text-sm text-blue-600 hover:underline"
+              className="w-full py-2 text-sm text-blue-600 hover:underline"
             >
               Sign in with email and password instead
             </button>
-          </div>
+          </form>
         )}
 
         {tab === 'register' && (
-          <div className="space-y-4">
+          <form noValidate onSubmit={(e) => { e.preventDefault(); void handleRegister(); }} className="space-y-4">
             <Input
               label="Full Name"
               type="text"
+              name="name"
+              autoComplete="name"
               placeholder="John Doe"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -282,15 +310,21 @@ export default function AuthPage() {
             <Input
               label="Email"
               type="email"
+              name="email"
+              autoComplete="email"
+              inputMode="email"
               placeholder="john@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
             <Input
-              label="Phone"
+              label="Mobile number"
               type="tel"
-              placeholder="+971 50 123 4567"
+              name="tel"
+              autoComplete="tel"
+              placeholder="050 123 4567"
+              hint="UAE mobile, or include your country code"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required
@@ -298,24 +332,38 @@ export default function AuthPage() {
             <Input
               label="Password"
               type="password"
+              name="new-password"
+              autoComplete="new-password"
               placeholder="••••••••"
+              hint="At least 8 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            <label className="flex items-center gap-2">
+            <label className="flex items-start gap-3">
               <input
                 type="checkbox"
                 checked={termsAccepted}
                 onChange={(e) => setTermsAccepted(e.target.checked)}
-                className="rounded"
+                className="mt-0.5 h-5 w-5 shrink-0 rounded"
               />
-              <span className="text-sm text-gray-700">I agree to terms</span>
+              <span className="text-sm text-gray-700">
+                I agree to the{' '}
+                <Link href="/terms" target="_blank" className="font-semibold text-blue-600 hover:underline">Terms of Service</Link>
+                {' '}and{' '}
+                <Link href="/privacy" target="_blank" className="font-semibold text-blue-600 hover:underline">Privacy Policy</Link>
+              </span>
             </label>
-            <Button onClick={handleRegister} isLoading={loading} className="w-full">
+            <Button type="submit" isLoading={loading} className="w-full">
               Create Account
             </Button>
-          </div>
+            <p className="text-center text-sm text-gray-600">
+              Already have an account?{' '}
+              <button type="button" onClick={() => switchTab('signin')} className="font-semibold text-blue-600 hover:underline">
+                Sign in
+              </button>
+            </p>
+          </form>
         )}
 
       </Card>

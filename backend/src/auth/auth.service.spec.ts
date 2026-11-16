@@ -7,6 +7,8 @@ import { EmailService } from '../notifications/email.service';
 import { User } from '../users/user.entity';
 import { ConflictException } from '@nestjs/common';
 
+let phoneOwner: any = null;
+
 describe('AuthService', () => {
   let service: AuthService;
 
@@ -25,6 +27,11 @@ describe('AuthService', () => {
           provide: getRepositoryToken(User),
           useValue: {
             findOne: jest.fn(),
+            exist: jest.fn(async () => false),
+            createQueryBuilder: jest.fn(() => {
+              const qb: any = { where: () => qb, orWhere: () => qb, orderBy: () => qb, getOne: async () => phoneOwner };
+              return qb;
+            }),
             create: jest.fn(),
             save: jest.fn(),
           },
@@ -71,11 +78,38 @@ describe('AuthService', () => {
   describe('register', () => {
     const input = { name: 'Test User', email: 'test@example.com', phone: '+971509379212', password: 'secret-pass' };
 
-    it('rejects an email or phone that is already registered', async () => {
+    afterEach(() => {
+      phoneOwner = null;
+    });
+
+    it('rejects an email that is already registered', async () => {
       const repo = (service as any).usersRepository;
-      repo.findOne.mockResolvedValue({ id: 5 });
+      repo.exist.mockResolvedValueOnce(true);
+      await expect(service.register(input)).rejects.toThrow('This email is already registered');
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects a phone already registered, whatever format the old row used', async () => {
+      const repo = (service as any).usersRepository;
+      phoneOwner = { id: 5, phone: '050 937 9212' };
       await expect(service.register(input)).rejects.toBeInstanceOf(ConflictException);
       expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('turns a unique-key race into 409, not 500', async () => {
+      const repo = (service as any).usersRepository;
+      repo.create.mockImplementation((d: any) => d);
+      repo.save.mockRejectedValueOnce(Object.assign(new Error('duplicate key'), { code: '23505' }));
+      await expect(service.register(input)).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('gives the new account a free username when user_<digits> is taken', async () => {
+      const repo = (service as any).usersRepository;
+      repo.exist.mockImplementation(async ({ where }: any) => where.username === 'user_971509379212');
+      repo.create.mockImplementation((d: any) => d);
+      repo.save.mockImplementation(async (d: any) => ({ id: 9, ...d }));
+      await service.register(input);
+      expect(repo.save.mock.calls.at(-1)[0].username).toMatch(/^user_971509379212_\d{4}$/);
     });
 
     it('stores a bcrypt hash, never the plain password', async () => {
@@ -88,7 +122,8 @@ describe('AuthService', () => {
       expect(saved.passwordHash).not.toBe(input.password);
       expect(saved.passwordHash).toMatch(/^\$2[aby]\$/);
       expect(saved.phoneVerified).toBe(false);
-      expect(result.user).toEqual({ id: 9, email: input.email, phone: input.phone, displayName: input.name });
+      expect(result.user).toEqual({ id: 9, email: input.email, phone: input.phone, displayName: input.name, role: 'buyer' });
+      expect(result.token).toBe('test-token');
       expect(JSON.stringify(result)).not.toContain('passwordHash');
     });
   });

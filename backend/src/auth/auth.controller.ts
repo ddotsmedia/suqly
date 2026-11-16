@@ -1,6 +1,9 @@
 import { Controller, Post, Body, Headers, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
+import { normalizePhone } from './phone';
+
+const PHONE_HELP = 'Enter a valid mobile number, e.g. 050 123 4567 or +971 50 123 4567';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -11,11 +14,12 @@ export class AuthController {
   @ApiOperation({ summary: 'Send OTP to phone' })
   @ApiResponse({ status: 200, description: 'OTP sent successfully' })
   async login(@Body() body: { phone: string }) {
-    if (!body.phone || !/^\+?[0-9]{7,15}$/.test(body.phone.replace(/\D/g, ''))) {
-      throw new BadRequestException('Invalid phone number');
+    const phone = normalizePhone(body?.phone);
+    if (!phone) {
+      throw new BadRequestException(PHONE_HELP);
     }
 
-    return this.authService.sendOTP(body.phone);
+    return this.authService.sendOTP(phone);
   }
 
   @Post('register')
@@ -28,23 +32,26 @@ export class AuthController {
   ) {
     const name = (body.name ?? '').trim();
     const email = (body.email ?? '').trim().toLowerCase();
-    // Convert Arabic-Indic digits (٠-٩) and Persian digits (۰-۹) to ASCII before validating.
-    const phone = (body.phone ?? '')
-      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-      .trim();
+    // Accepts local and international formats, including Arabic-Indic digits.
+    const phone = normalizePhone(body.phone);
 
-    if (!name || name.length > 100) {
+    if (!name) {
       throw new BadRequestException('Name is required');
+    }
+    if (name.length > 100) {
+      throw new BadRequestException('Name must be 100 characters or fewer');
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 100) {
       throw new BadRequestException('A valid email is required');
     }
-    if (!/^\+?[0-9]{7,15}$/.test(phone.replace(/\D/g, ''))) {
-      throw new BadRequestException('Invalid phone number');
+    if (!phone) {
+      throw new BadRequestException(PHONE_HELP);
     }
-    if (!body.password || body.password.length < 8) {
+    if (typeof body.password !== 'string' || body.password.length < 8) {
       throw new BadRequestException('Password must be at least 8 characters');
+    }
+    if (body.password.length > 128) {
+      throw new BadRequestException('Password must be 128 characters or fewer');
     }
     if (body.termsAccepted !== true) {
       throw new BadRequestException('You must accept the terms');
@@ -62,15 +69,17 @@ export class AuthController {
   @ApiOperation({ summary: 'Verify OTP and get JWT token' })
   @ApiResponse({ status: 200, description: 'Token issued successfully' })
   async verifyOtp(@Body() body: { phone: string; code: string }) {
-    if (!body.phone || !body.code) {
+    const phone = normalizePhone(body?.phone);
+    const code = typeof body?.code === 'string' ? body.code.trim() : '';
+    if (!phone || !code) {
       throw new BadRequestException('Phone and code are required');
     }
 
-    if (!/^\d{6}$/.test(body.code)) {
+    if (!/^\d{6}$/.test(code)) {
       throw new BadRequestException('Code must be 6 digits');
     }
 
-    return this.authService.verifyOTP(body.phone, body.code);
+    return this.authService.verifyOTP(phone, code);
   }
 
   @Post('login-email')
