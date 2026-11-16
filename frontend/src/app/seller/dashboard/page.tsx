@@ -30,6 +30,7 @@ import {
   actionsFor,
   summarize,
   tabOf,
+  bumpWait,
 } from '@/lib/seller-dashboard';
 
 interface Stats {
@@ -262,23 +263,29 @@ export default function SellerDashboard() {
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                       </Link>
-                      {actionsFor(l.status).map((a) => (
+                      {actionsFor(l.status).map((a) => {
+                        const wait = a === 'bump' ? bumpWait(l.publishedAt) : 0;
+                        return (
                         <button
                           key={a}
                           type="button"
-                          disabled={busy}
+                          disabled={busy || wait > 0}
+                          title={a === 'bump' ? (wait > 0 ? `You can bump this ad again in ${wait} day${wait === 1 ? '' : 's'}` : 'Move this ad back to the top of the newest listings, free once a week') : undefined}
                           onClick={() => run(l, a)}
                           className={`rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50 ${
                             a === 'publish' || a === 'resume'
                               ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+                              : a === 'bump'
+                                ? 'bg-amber-50 text-amber-800 hover:bg-amber-100'
                               : a === 'mark-sold'
                                 ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                                 : 'border border-gray-200 text-gray-700 hover:bg-gray-50'
                           }`}
                         >
-                          {busy ? '…' : ACTION_REQUEST[a].label}
+                          {busy ? '…' : wait > 0 ? `Bump in ${wait}d` : ACTION_REQUEST[a].label}
                         </button>
-                      ))}
+                        );
+                      })}
                     </div>
                   </li>
                 );
