@@ -1,7 +1,6 @@
 'use client';
 
 import { Play, Users } from 'lucide-react';
-import Link from 'next/link';
 
 interface LiveSession {
   id: number;
@@ -20,8 +19,8 @@ export default function LiveSessionCard({ session }: { session: LiveSession }) {
   const scheduled = session.status === 'scheduled';
 
   return (
-    <Link href={`/live/${session.id}`}>
-      <div className="bg-white rounded-lg shadow-sm hover:shadow-lg transition-shadow overflow-hidden h-full cursor-pointer">
+    <div>
+      <div className="bg-white rounded-lg shadow-sm overflow-hidden h-full">
         {/* Thumbnail */}
         <div className="relative bg-gray-900 aspect-video">
           {session.thumbnail ? (
@@ -94,6 +93,6 @@ export default function LiveSessionCard({ session }: { session: LiveSession }) {
           )}
         </div>
       </div>
-    </Link>
+    </div>
   );
 }

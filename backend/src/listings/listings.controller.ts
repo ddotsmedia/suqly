@@ -12,6 +12,7 @@ import {
   UseInterceptors,
   Request,
   BadRequestException,
+  ForbiddenException,
   ParseFloatPipe,
   ParseIntPipe,
   UploadedFiles,
@@ -115,6 +116,30 @@ export class ListingsController {
     return { success: true, timestamp: new Date() };
   }
 
+  // Declared before ':id' so "nearby" is not read as a listing id.
+  @Get('nearby')
+  @ApiOperation({ summary: 'Get listings within radius (spatial search)' })
+  async getNearbyListings(
+    @Query('lat', new ParseFloatPipe()) lat: number,
+    @Query('lng', new ParseFloatPipe()) lng: number,
+    @Query('radius', new ParseIntPipe({ optional: true })) radius: number = 5,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit: number = 20,
+  ) {
+    const listings = await this.listingsService.findAll({}, 1, 1000);
+    const nearby = await this.geocodingService.searchNearby(
+      lat,
+      lng,
+      radius,
+      listings.data,
+    );
+    return {
+      success: true,
+      data: nearby.slice(0, limit),
+      count: nearby.length,
+      timestamp: new Date(),
+    };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get listing by ID' })
   async getListing(@Param('id') id: string) {
@@ -205,6 +230,15 @@ export class ListingsController {
     };
   }
 
+  @Put(':id/bump')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Move own active listing back to the top (free, once every 7 days)' })
+  async bumpListing(@Param('id') id: string, @Request() req: any) {
+    const listing = await this.listingsService.bump(parseInt(id), req.user.id);
+    return { success: true, data: listing, timestamp: new Date() };
+  }
+
   @Put(':id/mark-sold')
   @UseGuards(JwtGuard)
   @ApiBearerAuth()
@@ -275,29 +309,6 @@ export class ListingsController {
     return {
       success: true,
       data: image,
-      timestamp: new Date(),
-    };
-  }
-
-  @Get('nearby')
-  @ApiOperation({ summary: 'Get listings within radius (spatial search)' })
-  async getNearbyListings(
-    @Query('lat', new ParseFloatPipe()) lat: number,
-    @Query('lng', new ParseFloatPipe()) lng: number,
-    @Query('radius', new ParseIntPipe({ optional: true })) radius: number = 5,
-    @Query('limit', new ParseIntPipe({ optional: true })) limit: number = 20,
-  ) {
-    const listings = await this.listingsService.findAll({}, 1, 1000);
-    const nearby = await this.geocodingService.searchNearby(
-      lat,
-      lng,
-      radius,
-      listings.data,
-    );
-    return {
-      success: true,
-      data: nearby.slice(0, limit),
-      count: nearby.length,
       timestamp: new Date(),
     };
   }
@@ -458,6 +469,8 @@ export class ListingsController {
     @Body() body: { listingIds: number[]; tier: 'free' | 'premium' },
     @Request() req: any,
   ) {
+    // Featuring isn't sold to sellers; bulk featuring is an admin tool.
+    if (req.user?.role !== 'admin') throw new ForbiddenException('Admins only');
     const result = await this.batchOperationsService.batchFeature(
       body.listingIds,
       body.tier,
