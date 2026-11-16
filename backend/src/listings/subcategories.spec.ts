@@ -39,9 +39,9 @@ describe('ListingsService subcategory rules', () => {
     expect(repo.update).not.toHaveBeenCalled();
   });
 
-  it('clears a stale subcategory when the category changes', async () => {
+  it('clears a stale subcategory and old category details when the category changes', async () => {
     await service.update(5, 1, { category: 'motors' });
-    expect(repo.update).toHaveBeenCalledWith(5, { category: 'motors', subcategory: null });
+    expect(repo.update).toHaveBeenCalledWith(5, { category: 'motors', subcategory: null, attributes: {} });
   });
 
   it('accepts a valid subcategory update', async () => {

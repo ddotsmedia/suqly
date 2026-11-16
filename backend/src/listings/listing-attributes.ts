@@ -1,0 +1,137 @@
+// Category-specific listing details (motors, property) stored in the listings.attributes jsonb
+// column. Only the keys below are accepted from sellers, and only these filters are searchable,
+// so the column never holds arbitrary client data and every query parameter is bound.
+
+export const CURRENT_YEAR = new Date().getFullYear();
+
+export const MOTORS_TRANSMISSIONS = ['automatic', 'manual'] as const;
+export const MOTORS_FUELS = ['petrol', 'diesel', 'hybrid', 'electric'] as const;
+export const MOTORS_BODY_TYPES = ['sedan', 'suv', 'hatchback', 'coupe', 'pickup', 'van', 'convertible', 'other'] as const;
+export const PROPERTY_PURPOSES = ['rent', 'sale'] as const;
+export const PROPERTY_TYPES = ['apartment', 'villa', 'townhouse', 'penthouse', 'office', 'shop', 'land', 'other'] as const;
+
+type Rule =
+  | { kind: 'text'; max: number }
+  | { kind: 'int'; min: number; max: number }
+  | { kind: 'enum'; values: readonly string[] }
+  | { kind: 'bool' };
+
+const RULES: Record<string, Record<string, Rule>> = {
+  motors: {
+    make: { kind: 'text', max: 40 },
+    model: { kind: 'text', max: 60 },
+    year: { kind: 'int', min: 1950, max: CURRENT_YEAR + 1 },
+    mileage: { kind: 'int', min: 0, max: 2_000_000 },
+    transmission: { kind: 'enum', values: MOTORS_TRANSMISSIONS },
+    fuel: { kind: 'enum', values: MOTORS_FUELS },
+    bodyType: { kind: 'enum', values: MOTORS_BODY_TYPES },
+  },
+  property: {
+    purpose: { kind: 'enum', values: PROPERTY_PURPOSES },
+    propertyType: { kind: 'enum', values: PROPERTY_TYPES },
+    bedrooms: { kind: 'int', min: 0, max: 20 },
+    bathrooms: { kind: 'int', min: 0, max: 20 },
+    sizeSqft: { kind: 'int', min: 50, max: 1_000_000 },
+    furnished: { kind: 'bool' },
+  },
+};
+
+function clean(rule: Rule, value: unknown): string | number | boolean | undefined {
+  if (value === null || value === undefined || value === '') return undefined;
+  switch (rule.kind) {
+    case 'text': {
+      if (typeof value !== 'string') return undefined;
+      const v = value.replace(/\s+/g, ' ').trim().slice(0, rule.max);
+      return v || undefined;
+    }
+    case 'int': {
+      const n = typeof value === 'number' ? value : Number(String(value).replace(/[,\s]/g, ''));
+      return Number.isInteger(n) && n >= rule.min && n <= rule.max ? n : undefined;
+    }
+    case 'enum':
+      return typeof value === 'string' && rule.values.includes(value.toLowerCase()) ? value.toLowerCase() : undefined;
+    case 'bool':
+      if (value === true || value === 'true' || value === 'yes') return true;
+      if (value === false || value === 'false' || value === 'no') return false;
+      return undefined;
+  }
+}
+
+// Keeps only the known keys for the category, with valid values. Other categories get {}.
+export function sanitizeAttributes(category: string | undefined, input: unknown): Record<string, string | number | boolean> {
+  const rules = category ? RULES[category] : undefined;
+  if (!rules || !input || typeof input !== 'object' || Array.isArray(input)) return {};
+  const out: Record<string, string | number | boolean> = {};
+  for (const [key, rule] of Object.entries(rules)) {
+    const v = clean(rule, (input as Record<string, unknown>)[key]);
+    if (v !== undefined) out[key] = v;
+  }
+  return out;
+}
+
+export interface AttributeFilterClause {
+  sql: string;
+  params: Record<string, unknown>;
+}
+
+// "attributes->>'year'" as an integer, or NULL when the stored value is not a whole number,
+// so a malformed row can never make the cast fail the whole query.
+const intExpr = (key: string) =>
+  `(CASE WHEN listing.attributes->>'${key}' ~ '^[0-9]+$' THEN (listing.attributes->>'${key}')::int END)`;
+
+const intParam = (raw: unknown, min: number, max: number): number | undefined => {
+  const n = Number(raw);
+  return raw !== undefined && raw !== '' && Number.isInteger(n) && n >= min && n <= max ? n : undefined;
+};
+
+// Search filters on attributes. Keys are fixed in code; values are always bound parameters.
+export function attributeFilterClauses(filters: Record<string, unknown>): AttributeFilterClause[] {
+  const out: AttributeFilterClause[] = [];
+  const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+
+  const make = text(filters.make, 40);
+  if (make) out.push({ sql: "LOWER(listing.attributes->>'make') = LOWER(:attrMake)", params: { attrMake: make } });
+
+  const model = text(filters.model, 60);
+  if (model) {
+    const like = `%${model.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    out.push({ sql: "listing.attributes->>'model' ILIKE :attrModel", params: { attrModel: like } });
+  }
+
+  const yearMin = intParam(filters.yearMin, 1950, CURRENT_YEAR + 1);
+  if (yearMin !== undefined) out.push({ sql: `${intExpr('year')} >= :attrYearMin`, params: { attrYearMin: yearMin } });
+  const yearMax = intParam(filters.yearMax, 1950, CURRENT_YEAR + 1);
+  if (yearMax !== undefined) out.push({ sql: `${intExpr('year')} <= :attrYearMax`, params: { attrYearMax: yearMax } });
+  const mileageMax = intParam(filters.mileageMax, 0, 2_000_000);
+  if (mileageMax !== undefined) out.push({ sql: `${intExpr('mileage')} <= :attrMileageMax`, params: { attrMileageMax: mileageMax } });
+
+  const enumFilter = (key: string, values: readonly string[], param: string) => {
+    const v = typeof filters[key] === 'string' ? (filters[key] as string).toLowerCase() : undefined;
+    if (v && values.includes(v)) out.push({ sql: `listing.attributes->>'${key}' = :${param}`, params: { [param]: v } });
+  };
+  enumFilter('transmission', MOTORS_TRANSMISSIONS, 'attrTransmission');
+  enumFilter('fuel', MOTORS_FUELS, 'attrFuel');
+  enumFilter('bodyType', MOTORS_BODY_TYPES, 'attrBodyType');
+  enumFilter('purpose', PROPERTY_PURPOSES, 'attrPurpose');
+  enumFilter('propertyType', PROPERTY_TYPES, 'attrPropertyType');
+
+  // bedrooms=0 is a studio; bedrooms=5 means 5 or more, as on most UAE property sites.
+  const bedrooms = intParam(filters.bedrooms, 0, 20);
+  if (bedrooms !== undefined) {
+    out.push(
+      bedrooms >= 5
+        ? { sql: `${intExpr('bedrooms')} >= :attrBedrooms`, params: { attrBedrooms: bedrooms } }
+        : { sql: `${intExpr('bedrooms')} = :attrBedrooms`, params: { attrBedrooms: bedrooms } },
+    );
+  }
+
+  if (filters.furnished === 'true' || filters.furnished === 'false') {
+    out.push({ sql: "listing.attributes->>'furnished' = :attrFurnished", params: { attrFurnished: filters.furnished } });
+  }
+  return out;
+}
+
+export const ATTRIBUTE_FILTER_KEYS = [
+  'make', 'model', 'yearMin', 'yearMax', 'mileageMax', 'transmission', 'fuel', 'bodyType',
+  'purpose', 'propertyType', 'bedrooms', 'furnished',
+] as const;
