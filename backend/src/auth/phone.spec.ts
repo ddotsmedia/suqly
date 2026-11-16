@@ -1,4 +1,4 @@
-import { legacyPhoneDigits, normalizePhone } from './phone';
+import { formatPhone, legacyPhoneDigits, normalizePhone } from './phone';
 
 describe('normalizePhone', () => {
   it.each([
@@ -24,5 +24,10 @@ describe('normalizePhone', () => {
   it('lists the digit forms an old row may hold', () => {
     expect(legacyPhoneDigits('+971501234567')).toEqual(['971501234567', '0501234567']);
     expect(legacyPhoneDigits('+447700900123')).toEqual(['447700900123']);
+  });
+
+  it('formats UAE mobiles for messages', () => {
+    expect(formatPhone('+971501234567')).toBe('+971 50 123 4567');
+    expect(formatPhone('+97141234567')).toBe('+97141234567');
   });
 });

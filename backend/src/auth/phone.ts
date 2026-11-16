@@ -39,3 +39,9 @@ export function legacyPhoneDigits(normalized: string): string[] {
   if (digits.startsWith('971')) out.push('0' + digits.slice(3));
   return out;
 }
+
+// Readable form for messages: +971 50 123 4567 for UAE mobiles, the E.164 string otherwise.
+export function formatPhone(normalized: string): string {
+  const m = /^\+971(5\d)(\d{3})(\d{4})$/.exec(normalized);
+  return m ? `+971 ${m[1]} ${m[2]} ${m[3]}` : normalized;
+}
