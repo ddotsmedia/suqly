@@ -13,7 +13,7 @@ import { Listing } from './listing.entity';
 export type FeaturedPriceTier = 'free' | 'premium';
 
 @Entity('featured_listings')
-@Index('idx_listing_id', ['listingId'], { unique: true })
+@Index('idx_featured_listing_id', ['listingId'], { unique: true })
 @Index('idx_is_active_expires', ['isActive', 'expiresAt'])
 @Index('idx_featured_by_admin', ['featuredByAdmin'])
 export class FeaturedListing {

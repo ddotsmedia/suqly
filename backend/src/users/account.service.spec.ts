@@ -4,6 +4,8 @@ import { AccountService, isDeletedUser } from './account.service';
 import { User } from './user.entity';
 import { Listing } from '../listings/listing.entity';
 import { SavedSearch } from '../subscriptions/subscription.entity';
+import { SavedSearch as ListingSavedSearch } from '../listings/saved-search.entity';
+import { WishlistItem, WishlistShare } from '../listings/wishlist.entity';
 import { PushSubscription } from '../notifications/push-subscription.entity';
 import { Notification } from '../notifications/notification.entity';
 
@@ -68,17 +70,9 @@ describe('AccountService', () => {
       expect(isDeletedUser({ username: patch.username })).toBe(true);
 
       expect(manager.update).toHaveBeenCalledWith(Listing, { userId: 7 }, { status: 'expired' });
-      for (const e of [SavedSearch, PushSubscription, Notification]) {
+      for (const e of [SavedSearch, ListingSavedSearch, WishlistItem, WishlistShare, PushSubscription, Notification]) {
         expect(manager.delete).toHaveBeenCalledWith(e, { userId: 7 });
       }
-      expect(manager.query).toHaveBeenCalledWith('DELETE FROM wishlist_items WHERE "userId" = $1', [7]);
-    });
-
-    it('skips the wishlist table where it does not exist', async () => {
-      users.findOne.mockResolvedValue({ id: 7, username: 'ahmed' });
-      manager.query.mockImplementation(async (sql: string) => (sql.includes('to_regclass') ? [{ t: null }] : []));
-      await service.deleteAccount(7, 'DELETE');
-      expect(manager.query).toHaveBeenCalledTimes(1);
     });
 
     it('cannot delete an account twice', async () => {
