@@ -15,6 +15,14 @@ import { JwtGuard } from '../auth/jwt.guard';
 export class MessagesController {
   constructor(private messagesService: MessagesService) {}
 
+  @Get('offers')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Offers the signed-in user sent or received' })
+  async getOffers(@Request() req: any) {
+    return { success: true, data: await this.messagesService.getOffers(req.user.id), timestamp: new Date() };
+  }
+
   @Get('conversations')
   @UseGuards(JwtGuard)
   @ApiBearerAuth()

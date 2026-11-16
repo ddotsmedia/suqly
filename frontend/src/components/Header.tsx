@@ -124,6 +124,8 @@ export default function Header() {
                 ['/emirates', 'Emirates'],
                 ['/messages', 'Messages'],
                 ['/wishlist', 'Saved items'],
+                ['/offers', 'My offers'],
+                ['/recently-viewed', 'Recently viewed'],
                 ['/account', 'Account settings'],
                 ['/help', 'Help'],
               ].map(([href, label]) => (
