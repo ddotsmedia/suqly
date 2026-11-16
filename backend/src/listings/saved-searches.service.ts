@@ -4,6 +4,17 @@ import { Repository } from 'typeorm';
 import { SavedSearch, EmailFrequency } from './saved-search.entity';
 import { ListingsService } from './listings.service';
 
+// A saved search stores the keywords in `query` (e.g. { q: 'camry' }, or a plain string) and the
+// browse filters in `filters`; this turns both into the filters the browse query understands.
+export function browseFilters(query: unknown, filters: unknown): Record<string, any> {
+  const f = filters && typeof filters === 'object' ? { ...(filters as Record<string, any>) } : {};
+  const q = typeof query === 'string' ? query : (query as any)?.q ?? (query as any)?.keyword ?? (query as any)?.search;
+  if (typeof q === 'string' && q.trim()) f.q = q.trim();
+  delete f.page;
+  delete f.limit;
+  return f;
+}
+
 @Injectable()
 export class SavedSearchesService {
   constructor(
@@ -93,7 +104,7 @@ export class SavedSearchesService {
       .createQueryBuilder('ss')
       .where('ss.emailAlert = :emailAlert', { emailAlert: true })
       .andWhere(
-        '(ss.frequency = :daily AND (ss.lastAlertSent IS NULL OR ss.lastAlertSent < :dailyCutoff)) OR (ss.frequency = :weekly AND (ss.lastAlertSent IS NULL OR ss.lastAlertSent < :weeklyCutoff))',
+        '((ss.frequency = :daily AND (ss.lastAlertSent IS NULL OR ss.lastAlertSent < :dailyCutoff)) OR (ss.frequency = :weekly AND (ss.lastAlertSent IS NULL OR ss.lastAlertSent < :weeklyCutoff)))',
         {
           daily: 'daily',
           weekly: 'weekly',
@@ -117,7 +128,14 @@ export class SavedSearchesService {
   async searchListings(
     query: Record<string, any>,
     filters: Record<string, any>,
-  ): Promise<any[]> {
-    return this.listingsService.findAll(filters, 1, 100);
+  ): Promise<any> {
+    return this.listingsService.findAll(browseFilters(query, filters), 1, 100);
+  }
+
+  // Ads matching a saved search that were published after `since`, newest first.
+  async newListingsFor(search: Pick<SavedSearch, 'query' | 'filters'>, since: Date): Promise<any[]> {
+    const res = await this.listingsService.findAll({ ...browseFilters(search.query, search.filters), sort: 'newest' }, 1, 100);
+    const items: any[] = Array.isArray(res) ? res : (res?.data ?? []);
+    return items.filter((l) => l.publishedAt && new Date(l.publishedAt) > since);
   }
 }
