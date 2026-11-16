@@ -54,12 +54,15 @@ export function ReviewForm({ listingId, onSuccess }: { listingId: number; onSucc
 
       <div className="mb-4">
         <label className="block text-sm font-medium mb-2">Rating</label>
-        <div className="flex gap-2">
+        <div className="flex gap-1">
           {[1, 2, 3, 4, 5].map((star) => (
             <button
               key={star}
+              type="button"
               onClick={() => setRating(star)}
-              className={`text-2xl ${star <= rating ? 'text-yellow-400' : 'text-gray-300'}`}
+              aria-label={`${star} star${star === 1 ? '' : 's'}`}
+              aria-pressed={star <= rating}
+              className={`flex h-10 w-10 items-center justify-center text-2xl ${star <= rating ? 'text-yellow-400' : 'text-gray-300'}`}
             >
               ★
             </button>

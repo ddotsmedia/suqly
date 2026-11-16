@@ -4,6 +4,8 @@ import { Card, Input, Button, Alert } from '@/components';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { apiCall } from '@/lib/api';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 
 type TabType = 'account' | 'addresses' | 'preferences' | 'activity';
 
@@ -71,18 +73,24 @@ export default function ProfilePage() {
 
   if (!signedIn) {
     return (
+      <>
+      <Header />
       <div className="min-h-screen bg-gray-50 p-6">
         <p className="max-w-6xl mx-auto text-gray-700">
           <Link href="/auth" className="text-blue-600 font-semibold">Sign in</Link> to view your profile.
         </p>
       </div>
+      <Footer />
+      </>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <>
+    <Header />
+    <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
       <div className="max-w-6xl mx-auto">
-        <h1 className="text-4xl font-bold mb-8">My Profile</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold mb-8">My Profile</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Sidebar */}
@@ -101,12 +109,12 @@ export default function ProfilePage() {
           {/* Main Content */}
           <div className="lg:col-span-3">
             {/* Tabs */}
-            <div className="flex gap-4 mb-6 border-b">
+            <div className="flex gap-4 mb-6 border-b overflow-x-auto text-sm sm:text-base">
               {(['account', 'addresses', 'preferences', 'activity'] as TabType[]).map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`pb-2 font-semibold border-b-2 transition ${
+                  className={`shrink-0 whitespace-nowrap pb-2 font-semibold border-b-2 transition ${
                     activeTab === tab
                       ? 'border-blue-600 text-blue-600'
                       : 'border-transparent text-gray-600'
@@ -233,5 +241,7 @@ export default function ProfilePage() {
         </div>
       </div>
     </div>
+    <Footer />
+    </>
   );
 }

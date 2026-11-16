@@ -27,49 +27,49 @@ export default function Footer() {
 
           <div>
             <h4 className="text-white font-semibold mb-5 text-sm uppercase tracking-wider">Browse</h4>
-            <ul className="space-y-3 text-sm">
-              <li><Link href="/listings" className="text-gray-400 hover:text-white transition">All Listings</Link></li>
-              <li><Link href="/categories" className="text-gray-400 hover:text-white transition">Categories</Link></li>
-              <li><Link href="/emirates" className="text-gray-400 hover:text-white transition">Emirates</Link></li>
-              <li><Link href="/compare" className="text-gray-400 hover:text-white transition">Compare Listings</Link></li>
-              <li><Link href="/communities" className="text-gray-400 hover:text-white transition">Dubai Areas</Link></li>
-              <li><Link href="/stores" className="text-gray-400 hover:text-white transition">Stores &amp; Dealers</Link></li>
-              <li><Link href="/listings" className="text-gray-400 hover:text-white transition">Trending Now</Link></li>
-              <li><Link href="/listings" className="text-gray-400 hover:text-white transition">Sale Items</Link></li>
+            <ul className="text-sm">
+              <li><Link href="/listings" className="inline-block py-2 text-gray-400 hover:text-white transition">All Listings</Link></li>
+              <li><Link href="/categories" className="inline-block py-2 text-gray-400 hover:text-white transition">Categories</Link></li>
+              <li><Link href="/emirates" className="inline-block py-2 text-gray-400 hover:text-white transition">Emirates</Link></li>
+              <li><Link href="/compare" className="inline-block py-2 text-gray-400 hover:text-white transition">Compare Listings</Link></li>
+              <li><Link href="/communities" className="inline-block py-2 text-gray-400 hover:text-white transition">Dubai Areas</Link></li>
+              <li><Link href="/stores" className="inline-block py-2 text-gray-400 hover:text-white transition">Stores &amp; Dealers</Link></li>
+              <li><Link href="/listings" className="inline-block py-2 text-gray-400 hover:text-white transition">Trending Now</Link></li>
+              <li><Link href="/listings" className="inline-block py-2 text-gray-400 hover:text-white transition">Sale Items</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-white font-semibold mb-5 text-sm uppercase tracking-wider">Sell</h4>
-            <ul className="space-y-3 text-sm">
-              <li><Link href="/auth" className="text-gray-400 hover:text-white transition">Start Selling</Link></li>
-              <li><Link href="/seller/dashboard" className="text-gray-400 hover:text-white transition">Seller Dashboard</Link></li>
-              <li><Link href="/help" className="text-gray-400 hover:text-white transition">Seller Help</Link></li>
-              <li><Link href="/pricing" className="text-gray-400 hover:text-white transition">Pricing Plans</Link></li>
-              <li><Link href="/price-guide" className="text-gray-400 hover:text-white transition">Price Guide</Link></li>
+            <ul className="text-sm">
+              <li><Link href="/auth" className="inline-block py-2 text-gray-400 hover:text-white transition">Start Selling</Link></li>
+              <li><Link href="/seller/dashboard" className="inline-block py-2 text-gray-400 hover:text-white transition">Seller Dashboard</Link></li>
+              <li><Link href="/help" className="inline-block py-2 text-gray-400 hover:text-white transition">Seller Help</Link></li>
+              <li><Link href="/pricing" className="inline-block py-2 text-gray-400 hover:text-white transition">Pricing Plans</Link></li>
+              <li><Link href="/price-guide" className="inline-block py-2 text-gray-400 hover:text-white transition">Price Guide</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-white font-semibold mb-5 text-sm uppercase tracking-wider">Support</h4>
-            <ul className="space-y-3 text-sm">
-              <li><Link href="/contact" className="text-gray-400 hover:text-white transition">Contact Us</Link></li>
-              <li><Link href="/faq" className="text-gray-400 hover:text-white transition">FAQ</Link></li>
-              <li><Link href="/how-it-works" className="text-gray-400 hover:text-white transition">How It Works</Link></li>
-              <li><Link href="/safety" className="text-gray-400 hover:text-white transition">Safety Tips</Link></li>
-              <li><Link href="/community-guidelines" className="text-gray-400 hover:text-white transition">Community Guidelines</Link></li>
-              <li><Link href="/prohibited-items" className="text-gray-400 hover:text-white transition">Prohibited Items</Link></li>
-              <li><Link href="/privacy" className="text-gray-400 hover:text-white transition">Privacy Policy</Link></li>
+            <ul className="text-sm">
+              <li><Link href="/contact" className="inline-block py-2 text-gray-400 hover:text-white transition">Contact Us</Link></li>
+              <li><Link href="/faq" className="inline-block py-2 text-gray-400 hover:text-white transition">FAQ</Link></li>
+              <li><Link href="/how-it-works" className="inline-block py-2 text-gray-400 hover:text-white transition">How It Works</Link></li>
+              <li><Link href="/safety" className="inline-block py-2 text-gray-400 hover:text-white transition">Safety Tips</Link></li>
+              <li><Link href="/community-guidelines" className="inline-block py-2 text-gray-400 hover:text-white transition">Community Guidelines</Link></li>
+              <li><Link href="/prohibited-items" className="inline-block py-2 text-gray-400 hover:text-white transition">Prohibited Items</Link></li>
+              <li><Link href="/privacy" className="inline-block py-2 text-gray-400 hover:text-white transition">Privacy Policy</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-white font-semibold mb-5 text-sm uppercase tracking-wider">Company</h4>
-            <ul className="space-y-3 text-sm">
-              <li><Link href="/about" className="text-gray-400 hover:text-white transition">About Us</Link></li>
-              <li><Link href="/blog" className="text-gray-400 hover:text-white transition">Blog</Link></li>
-              <li><Link href="/careers" className="text-gray-400 hover:text-white transition">Careers</Link></li>
-              <li><Link href="/press" className="text-gray-400 hover:text-white transition">Press</Link></li>
+            <ul className="text-sm">
+              <li><Link href="/about" className="inline-block py-2 text-gray-400 hover:text-white transition">About Us</Link></li>
+              <li><Link href="/blog" className="inline-block py-2 text-gray-400 hover:text-white transition">Blog</Link></li>
+              <li><Link href="/careers" className="inline-block py-2 text-gray-400 hover:text-white transition">Careers</Link></li>
+              <li><Link href="/press" className="inline-block py-2 text-gray-400 hover:text-white transition">Press</Link></li>
             </ul>
           </div>
         </div>
@@ -78,7 +78,7 @@ export default function Footer() {
           <h4 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Popular searches</h4>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             {POPULAR_SEARCHES.map((p) => (
-              <li key={p.href}><Link href={p.href} className="text-gray-400 hover:text-white transition">{p.label}</Link></li>
+              <li key={p.href}><Link href={p.href} className="inline-block py-2 text-gray-400 hover:text-white transition">{p.label}</Link></li>
             ))}
           </ul>
         </nav>
@@ -88,12 +88,12 @@ export default function Footer() {
             <p className="text-sm text-gray-500 mb-4 md:mb-0">
               &copy; 2026 Suqly. All rights reserved.
             </p>
-            <div className="flex gap-6 text-sm text-gray-500">
-              <Link href="/terms" className="hover:text-white transition">Terms of Service</Link>
-              <Link href="/privacy" className="hover:text-white transition">Privacy Policy</Link>
-              <Link href="/cookies" className="hover:text-white transition">Cookie Policy</Link>
-              <Link href="/disclaimer" className="hover:text-white transition">Disclaimer</Link>
-              <Link href="/refunds" className="hover:text-white transition">Refund Policy</Link>
+            <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-gray-500">
+              <Link href="/terms" className="py-2 hover:text-white transition">Terms of Service</Link>
+              <Link href="/privacy" className="py-2 hover:text-white transition">Privacy Policy</Link>
+              <Link href="/cookies" className="py-2 hover:text-white transition">Cookie Policy</Link>
+              <Link href="/disclaimer" className="py-2 hover:text-white transition">Disclaimer</Link>
+              <Link href="/refunds" className="py-2 hover:text-white transition">Refund Policy</Link>
             </div>
           </div>
 
@@ -117,7 +117,7 @@ export default function Footer() {
                   D
                 </span>
                 <span className="flex flex-col text-left leading-tight">
-                  <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-gray-400">Built &amp; managed by</span>
+                  <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-gray-400">Built &amp; managed by</span>
                   <span className="bg-linear-to-r from-blue-300 via-purple-300 to-pink-300 bg-clip-text text-sm font-semibold text-transparent sm:text-base">
                     Ddotsmedia Technologies LLC
                   </span>

@@ -2,6 +2,8 @@
 
 import { Card, Button, Badge } from '@/components';
 import { useState } from 'react';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 
 interface Tier {
   id: string;
@@ -67,6 +69,8 @@ export default function SubscriptionsPage() {
   };
 
   return (
+    <>
+    <Header />
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12">
@@ -115,5 +119,7 @@ export default function SubscriptionsPage() {
         </div>
       </div>
     </div>
+    <Footer />
+    </>
   );
 }
