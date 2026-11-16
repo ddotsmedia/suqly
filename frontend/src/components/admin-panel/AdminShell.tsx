@@ -8,7 +8,7 @@ import { AdminApiError, adminFetch, clearAdminToken, getAdminToken } from '@/lib
 import { adminPath } from '@/lib/admin/host';
 import { AdminBase, AdminLink } from './ui';
 import CommandPalette from './CommandPalette';
-import { NAV } from './nav';
+import { navFor } from './nav';
 
 
 type Me = { id: number; email: string; role: string };
@@ -52,6 +52,20 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
+  // Work waiting for staff, shown as sidebar badges and in the tab title.
+  const counts = useQuery({
+    queryKey: ['admin', 'counts'],
+    queryFn: () => adminFetch<{ data: { pendingReports: number; pendingAppeals: number } }>('/admin/counts').then((r) => r.data),
+    enabled: !!me.data,
+    refetchInterval: 60_000,
+  });
+  const waiting = (counts.data?.pendingReports ?? 0) + (counts.data?.pendingAppeals ?? 0);
+  useEffect(() => {
+    if (isLogin) return;
+    const base = document.title.replace(/^\(\d+\) /, '');
+    document.title = waiting ? `(${waiting}) ${base}` : base;
+  }, [waiting, pathname, isLogin]);
+
   if (isLogin) return <>{children}</>;
   if (!me.data) {
     return (
@@ -73,7 +87,7 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
 
   const nav = (
     <nav aria-label="Admin" className="flex flex-1 flex-col gap-1 px-3">
-      {NAV.map(({ href, label, icon: Icon }) => (
+      {navFor(me.data.role).map(({ href, label, icon: Icon, badge }) => (
         <AdminLink
           key={href}
           href={href}
@@ -83,7 +97,12 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
           }`}
         >
           <Icon className="h-4.5 w-4.5" aria-hidden="true" />
-          {label}
+          <span className="flex-1">{label}</span>
+          {badge && !!counts.data?.[badge] && (
+            <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white" aria-label={`${counts.data[badge]} waiting`}>
+              {counts.data[badge]}
+            </span>
+          )}
         </AdminLink>
       ))}
     </nav>

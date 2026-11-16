@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, ExternalLink } from 'lucide-react';
+import { Download, ExternalLink, Sparkles } from 'lucide-react';
 import { adminFetch, qs, type Paged } from '@/lib/admin/api';
 import { ago, downloadCsv, label, money, nf } from '@/lib/admin/format';
 import { CATEGORIES, EMIRATES, SITE_URL } from '@/lib/site';
@@ -42,6 +42,8 @@ export default function ListingsAdminPage() {
   const [reason, setReason] = useState('');
   const [toast, setToast] = useState<{ m: string; tone?: 'error' } | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [bulk, setBulk] = useState<string | null>(null);
 
   // Deep links from the command palette and overview: /listings?q=123
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function ListingsAdminPage() {
   }, []);
   const q = useDebounced(search);
   useEffect(() => setPage(1), [q, status, category, emirate, sort]);
+  useEffect(() => setSelected([]), [q, status, category, emirate, sort, page]);
 
   const filters = { q, status, category, emirate, sort };
   const list = useQuery({
@@ -63,6 +66,34 @@ export default function ListingsAdminPage() {
     onSuccess: (_, v) => {
       setToast({ m: `Ad #${v.id} is now ${label(v.status).toLowerCase()}` });
       setTarget(null);
+      setReason('');
+      client.invalidateQueries({ queryKey: ['admin'] });
+    },
+    onError: (e) => setToast({ m: (e as Error).message, tone: 'error' }),
+  });
+
+  const bulkChange = useMutation({
+    mutationFn: async (action: string) => {
+      if (action === 'feature') {
+        let ok = 0;
+        const errors: string[] = [];
+        for (const id of selected) {
+          try {
+            await adminFetch(`/admin/featured/${id}`, { method: 'POST', body: JSON.stringify({ days: 7 }) });
+            ok++;
+          } catch (e) {
+            errors.push(`#${id}: ${(e as Error).message}`);
+          }
+        }
+        return { text: `${ok} ad${ok === 1 ? '' : 's'} featured for 7 days${errors.length ? ` · ${errors.length} skipped (${errors[0]})` : ''}`, error: !ok };
+      }
+      const r = await adminFetch<{ data: { updated: number } }>('/admin/listings/bulk-status', { method: 'POST', body: JSON.stringify({ ids: selected, status: action, reason }) });
+      return { text: `${r.data.updated} ad${r.data.updated === 1 ? '' : 's'} now ${label(action).toLowerCase()}`, error: false };
+    },
+    onSuccess: (r) => {
+      setToast({ m: r.text, tone: r.error ? 'error' : undefined });
+      setBulk(null);
+      setSelected([]);
       setReason('');
       client.invalidateQueries({ queryKey: ['admin'] });
     },
@@ -87,6 +118,8 @@ export default function ListingsAdminPage() {
   };
 
   const rows = list.data?.data ?? [];
+  const allChecked = rows.length > 0 && rows.every((r) => selected.includes(r.id));
+  const bulkText = bulk === 'feature' ? 'Feature for 7 days' : ACTIONS.find((a) => a.status === bulk)?.text;
 
   return (
     <>
@@ -103,6 +136,15 @@ export default function ListingsAdminPage() {
         <Select label="Sort" value={sort} onChange={setSort} options={[['newest', 'Newest'], ['oldest', 'Oldest'], ['views', 'Most viewed'], ['price', 'Highest price']]} />
       </div>
 
+      {selected.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-indigo-50 px-4 py-3 ring-1 ring-indigo-200">
+          <span className="mr-1 text-sm font-semibold text-indigo-900">{selected.length} selected</span>
+          {ACTIONS.map((a) => <Btn key={a.status} size="sm" tone={a.tone} onClick={() => setBulk(a.status)}>{a.text}</Btn>)}
+          <Btn size="sm" onClick={() => setBulk('feature')}><Sparkles className="h-3.5 w-3.5" /> Feature 7 days</Btn>
+          <Btn size="sm" tone="ghost" onClick={() => setSelected([])}>Clear</Btn>
+        </div>
+      )}
+
       <Card className="overflow-hidden">
         <div className="-m-5">
           {list.isLoading && <Loading />}
@@ -113,6 +155,9 @@ export default function ListingsAdminPage() {
               <table className="min-w-full text-sm">
                 <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
+                    <th className="w-10 px-4 py-3">
+                      <input type="checkbox" aria-label="Select all on this page" checked={allChecked} onChange={(e) => setSelected(e.target.checked ? rows.map((r) => r.id) : [])} className="h-4 w-4 rounded" />
+                    </th>
                     <th className="px-4 py-3">Ad</th>
                     <th className="px-4 py-3">Seller</th>
                     <th className="px-4 py-3">Status</th>
@@ -124,7 +169,10 @@ export default function ListingsAdminPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {rows.map((r) => (
-                    <tr key={r.id} className="hover:bg-slate-50/60">
+                    <tr key={r.id} className={selected.includes(r.id) ? 'bg-indigo-50/50' : 'hover:bg-slate-50/60'}>
+                      <td className="px-4 py-3">
+                        <input type="checkbox" aria-label={`Select ad ${r.id}`} checked={selected.includes(r.id)} onChange={(e) => setSelected((s) => (e.target.checked ? [...s, r.id] : s.filter((x) => x !== r.id)))} className="h-4 w-4 rounded" />
+                      </td>
                       <td className="max-w-sm px-4 py-3">
                         <a href={`${SITE_URL}/listings/${r.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-slate-900 hover:underline">
                           <span className="truncate">{r.title}</span> <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
@@ -169,6 +217,23 @@ export default function ListingsAdminPage() {
           <Btn tone={ACTIONS.find((a) => a.status === target?.status)?.tone === 'danger' ? 'danger' : 'primary'} busy={change.isPending} onClick={() => target && change.mutate({ id: target.row.id, status: target.status })}>
             Confirm
           </Btn>
+        </div>
+      </Dialog>
+      <Dialog open={!!bulk} title={`${bulkText}: ${selected.length} ad${selected.length === 1 ? '' : 's'}`} onClose={() => setBulk(null)}>
+        <p className="text-sm text-slate-600">
+          {bulk === 'feature'
+            ? 'Each live ad is featured for 7 days and its seller is told. Ads that are not live are skipped.'
+            : `All ${selected.length} selected ads change to ${label(bulk).toLowerCase()}. Each change is recorded in the audit log.`}
+        </p>
+        {bulk !== 'feature' && (
+          <label className="mt-4 block">
+            <span className="text-sm font-medium text-slate-700">Note for the audit log <span className="font-normal text-slate-400">(optional)</span></span>
+            <textarea value={reason} onChange={(e) => setReason(e.target.value.slice(0, 300))} rows={2} className="mt-1.5 w-full rounded-lg border-0 text-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-indigo-500" />
+          </label>
+        )}
+        <div className="mt-5 flex justify-end gap-2">
+          <Btn tone="ghost" onClick={() => setBulk(null)}>Cancel</Btn>
+          <Btn tone={ACTIONS.find((a) => a.status === bulk)?.tone === 'danger' ? 'danger' : 'primary'} busy={bulkChange.isPending} onClick={() => bulk && bulkChange.mutate(bulk)}>Confirm</Btn>
         </div>
       </Dialog>
       {toast && <Toast message={toast.m} tone={toast.tone} onDone={() => setToast(null)} />}
