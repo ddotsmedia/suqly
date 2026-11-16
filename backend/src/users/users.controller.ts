@@ -1,3 +1,4 @@
+import { AccountService } from './account.service';
 import { Controller, Get, Put, Post, Delete, Param, Body, Request, UseGuards, ForbiddenException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
@@ -15,6 +16,7 @@ export class UsersController {
     private sellerStatsService: SellerStatsService,
     private reviewsService: ReviewsService,
     private blocksService: BlocksService,
+    private accountService: AccountService,
   ) {}
 
   @Get('me')
@@ -41,6 +43,32 @@ export class UsersController {
       },
       timestamp: new Date(),
     };
+  }
+
+  @Get('me/account')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Account settings summary for the signed-in user' })
+  async getAccount(@Request() req: any) {
+    return { success: true, data: { hasPassword: await this.accountService.hasPassword(req.user.id) } };
+  }
+
+  @Post('me/password')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Set or change the sign-in password' })
+  async changePassword(@Body() body: { currentPassword?: string; newPassword: string }, @Request() req: any) {
+    await this.accountService.changePassword(req.user.id, body?.currentPassword, body?.newPassword);
+    return { success: true };
+  }
+
+  @Post('me/delete')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete the signed-in account (removes personal data)' })
+  async deleteAccount(@Body() body: { confirm: string }, @Request() req: any) {
+    await this.accountService.deleteAccount(req.user.id, body?.confirm);
+    return { success: true };
   }
 
   @Get(':id')

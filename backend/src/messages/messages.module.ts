@@ -6,10 +6,11 @@ import { MessagesService } from './messages.service';
 import { MessagesController } from './messages.controller';
 import { MessagesGateway } from './messages.gateway';
 import { Message } from './message.entity';
+import { User } from '../users/user.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Message]),
+    TypeOrmModule.forFeature([Message, User]),
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'suqly-super-secret-key-dev-only',
     }),
