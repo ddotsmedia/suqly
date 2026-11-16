@@ -17,7 +17,8 @@ interface Check {
   tip: string;
 }
 
-const has = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== '';
+const has = (v: unknown) =>
+  typeof v === 'string' ? v.trim() !== '' : typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || (v !== undefined && v !== null && typeof v === 'object');
 
 const VERTICAL_FIELDS: Record<string, [string, string][]> = {
   motors: [['make', 'Add the make'], ['model', 'Add the model'], ['year', 'Add the year'], ['mileage', 'Add the mileage']],
