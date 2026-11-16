@@ -9,6 +9,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { RateLimitGuard } from './common/guards/rate-limit.guard';
 import { securityHeaders } from './common/security-headers.middleware';
+import { liveMetricsMiddleware } from './admin/live-metrics';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -20,6 +21,7 @@ async function bootstrap() {
   // Hide the framework banner and send baseline security headers (before static files, so /uploads gets them).
   app.disable('x-powered-by');
   app.use(securityHeaders);
+  app.use(liveMetricsMiddleware); // in-memory counters for the admin Live page
 
   // Compressed listing photos written by ImageUploadService.saveImages
   app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads' });

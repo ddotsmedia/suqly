@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Analytics from '@/components/Analytics';
+import PageViewBeacon from '@/components/PageViewBeacon';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import { SITE_URL, SUPPORT_WHATSAPP } from '@/lib/site';
 import { jsonLdHtml, keywordsFor } from '@/lib/seo';
@@ -78,6 +79,7 @@ export default function RootLayout({
           {children}
         </div>
         <Analytics />
+        <PageViewBeacon />
         <ServiceWorkerRegister />
       </body>
     </html>

@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { StaffGuard } from '../common/guards/staff.guard';
 import { AdminPanelService } from './admin-panel.service';
+import { AdminAnalyticsService } from './admin-analytics.service';
 
 // Admin panel API (admin.suqly.com). Staff only; role changes are admin only.
 @ApiTags('Admin panel')
@@ -10,7 +11,7 @@ import { AdminPanelService } from './admin-panel.service';
 @Controller('admin')
 @UseGuards(JwtGuard, StaffGuard)
 export class AdminPanelController {
-  constructor(private panel: AdminPanelService) {}
+  constructor(private panel: AdminPanelService, private analyticsService: AdminAnalyticsService) {}
 
   private actor(req: any) {
     return { id: Number(req.user.id), role: String(req.user.role) };
@@ -86,6 +87,18 @@ export class AdminPanelController {
   @Get('audit')
   async audit(@Query() q: any) {
     return { success: true, ...(await this.panel.auditLog(q)) };
+  }
+
+  @Get('live')
+  @ApiOperation({ summary: 'Live traffic, today vs yesterday and the activity feed' })
+  async live() {
+    return { success: true, data: await this.analyticsService.live() };
+  }
+
+  @Get('analytics')
+  @ApiOperation({ summary: 'Analytics for the last 7, 30 or 90 days' })
+  async analytics(@Query('days') days?: string) {
+    return { success: true, data: await this.analyticsService.analytics(days) };
   }
 
   @Get('system')
