@@ -230,6 +230,15 @@ export class ListingsController {
     };
   }
 
+  @Put(':id/bump')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Move own active listing back to the top (free, once every 7 days)' })
+  async bumpListing(@Param('id') id: string, @Request() req: any) {
+    const listing = await this.listingsService.bump(parseInt(id), req.user.id);
+    return { success: true, data: listing, timestamp: new Date() };
+  }
+
   @Put(':id/mark-sold')
   @UseGuards(JwtGuard)
   @ApiBearerAuth()

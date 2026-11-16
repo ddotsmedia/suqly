@@ -40,6 +40,14 @@ export const LISTING_EMIRATES = ['dubai', 'abudhabi', 'sharjah', 'ajman', 'umm_a
 // coordinates, dates) is server-controlled.
 const LISTING_EDITABLE_FIELDS = ['title', 'description', 'category', 'subcategory', 'emirate', 'community', 'publicLocation', 'price', 'currency', 'condition'];
 
+export const BUMP_INTERVAL_DAYS = 7;
+
+export function bumpAvailability(publishedAt: Date | string | null | undefined, now = new Date()): { canBump: boolean; nextAt: Date | null } {
+  if (!publishedAt) return { canBump: true, nextAt: null };
+  const next = new Date(new Date(publishedAt).getTime() + BUMP_INTERVAL_DAYS * 86_400_000);
+  return next <= now ? { canBump: true, nextAt: null } : { canBump: false, nextAt: next };
+}
+
 @Injectable()
 export class ListingsService {
   constructor(
@@ -364,6 +372,18 @@ export class ListingsService {
   async recordView(id: number): Promise<void> {
     if (!Number.isInteger(id) || id <= 0) return;
     await this.listingsRepository.increment({ id }, 'viewCount', 1);
+  }
+
+  // Free "bump": moves an active ad back to the top of the newest-first lists by resetting
+  // publishedAt, at most once every BUMP_INTERVAL_DAYS (counted from publish or last bump).
+  async bump(id: number, userId: number): Promise<Listing> {
+    const listing = await this.findById(id);
+    if (listing.userId !== userId) throw new ForbiddenException("Cannot bump another user's listing");
+    if (listing.status !== 'active') throw new BadRequestException('Only active listings can be bumped');
+    const { canBump, nextAt } = bumpAvailability(listing.publishedAt);
+    if (!canBump) throw new BadRequestException(`You can bump this ad again on ${nextAt!.toISOString().slice(0, 10)}`);
+    listing.publishedAt = new Date();
+    return this.listingsRepository.save(listing);
   }
 
   async markSold(id: number, userId: number): Promise<Listing> {
