@@ -26,9 +26,9 @@ import {
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 const STEPS = [
-  { n: 1, label: 'What are you selling?' },
-  { n: 2, label: 'Photos & price' },
-  { n: 3, label: 'Location & review' },
+  { n: 1, label: 'What are you selling?', short: 'Details' },
+  { n: 2, label: 'Photos & price', short: 'Photos & price' },
+  { n: 3, label: 'Location & review', short: 'Location & review' },
 ] as const;
 
 interface Photo {
@@ -53,6 +53,8 @@ export default function NewListingPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [signedIn, setSignedIn] = useState(true);
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const formTop = useRef<HTMLDivElement>(null);
+  const toFormTop = () => formTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
@@ -134,12 +136,13 @@ export default function NewListingPage() {
     }
     setError('');
     setStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toFormTop();
   }
 
   function back() {
     setError('');
     setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s));
+    toFormTop();
   }
 
   async function uploadPhotos(listingId: number) {
@@ -263,24 +266,24 @@ export default function NewListingPage() {
 
       <section className="relative overflow-hidden bg-linear-to-br from-blue-700 via-indigo-700 to-purple-700 text-white">
         <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
-        <div className="relative max-w-5xl mx-auto px-4 pt-10 pb-24">
-          <h1 className="text-3xl md:text-4xl font-bold">Post your ad</h1>
-          <p className="mt-2 text-blue-100">Free to post. Buyers across the UAE can message you as soon as it goes live.</p>
+        <div className="relative max-w-5xl mx-auto px-4 pt-6 pb-20 md:pt-10 md:pb-24">
+          <h1 className="text-2xl md:text-4xl font-bold">Post your ad</h1>
+          <p className="mt-1 text-sm text-blue-100 md:mt-2 md:text-base">Free to post. Buyers across the UAE can message you as soon as it goes live.</p>
 
-          <ol className="mt-8 grid grid-cols-3 gap-2" aria-label="Steps">
+          <ol className="mt-5 grid grid-cols-3 gap-2 md:mt-8" aria-label="Steps">
             {STEPS.map((s) => {
               const done = step > s.n;
               const current = step === s.n;
               return (
-                <li key={s.n} className="flex items-center gap-3" aria-current={current ? 'step' : undefined}>
+                <li key={s.n} className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3" aria-current={current ? 'step' : undefined}>
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
+                    className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
                       done ? 'bg-emerald-400 text-emerald-950' : current ? 'bg-white text-indigo-700 shadow-lg' : 'bg-white/20 text-white'
                     }`}
                   >
                     {done ? <Check className="h-5 w-5" aria-hidden="true" /> : s.n}
                   </span>
-                  <span className={`hidden sm:block text-sm font-medium ${current ? 'text-white' : 'text-blue-100'}`}>{s.label}</span>
+                  <span className={`text-[11px] leading-tight sm:text-sm font-medium ${current ? 'text-white' : 'text-blue-100'}`}>{s.short}</span>
                 </li>
               );
             })}
@@ -291,9 +294,9 @@ export default function NewListingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 max-w-5xl mx-auto px-4 -mt-16 pb-16">
+      <section className="relative z-10 max-w-5xl mx-auto px-4 -mt-14 pb-16 md:-mt-16">
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <div className="rounded-3xl bg-white p-6 md:p-8 shadow-xl ring-1 ring-gray-100">
+          <div ref={formTop} className="scroll-mt-20 rounded-3xl bg-white p-5 md:p-8 shadow-xl ring-1 ring-gray-100">
             <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Step {step} of 3</p>
             <h2 className="mt-1 text-2xl font-bold text-gray-900">{STEPS[step - 1].label}</h2>
 
@@ -301,7 +304,7 @@ export default function NewListingPage() {
               <div className="mt-6 space-y-6">
                 <fieldset>
                   <legend className="text-sm font-semibold text-gray-700">Category</legend>
-                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
                     {CATEGORIES.map((c) => {
                       const style = CATEGORY_STYLE[c.slug] ?? CATEGORY_FALLBACK;
                       const Icon = style.icon;
@@ -317,14 +320,14 @@ export default function NewListingPage() {
                             setSubcategory('');
                             setError('');
                           }}
-                          className={`flex flex-col items-center rounded-2xl border-2 p-4 text-center transition hover:-translate-y-0.5 hover:shadow-md ${
+                          className={`flex flex-col items-center rounded-2xl border-2 p-2.5 sm:p-4 text-center transition hover:-translate-y-0.5 hover:shadow-md ${
                             selected ? 'border-indigo-600 bg-indigo-50 shadow-md' : 'border-gray-100 bg-white'
                           }`}
                         >
-                          <span className={`flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br ${style.tile} text-white shadow-sm`}>
-                            <Icon className="h-6 w-6" aria-hidden="true" />
+                          <span className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-linear-to-br ${style.tile} text-white shadow-sm`}>
+                            <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                           </span>
-                          <span className="mt-2 font-semibold text-gray-900">{c.name}</span>
+                          <span className="mt-1.5 text-xs font-semibold text-gray-900 sm:mt-2 sm:text-base">{c.name}</span>
                         </button>
                       );
                     })}
@@ -560,16 +563,16 @@ export default function NewListingPage() {
               </div>
             )}
 
-            {error && (
-              <p className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{error}</p>
-            )}
+
             {status && (
               <p className="mt-6 flex items-center gap-2 text-sm text-gray-600" role="status">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {status}
               </p>
             )}
 
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-6">
+            {/* Always in view on phones so the next step is never hidden below the fold. */}
+            <div className="sticky bottom-0 z-20 -mx-5 mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 bg-white/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:static md:mx-0 md:bg-transparent md:px-0 md:pt-6 md:pb-0 md:backdrop-blur-none">
+              {error && <p className="w-full rounded-xl bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700" role="alert">{error}</p>}
               {step > 1 ? (
                 <button type="button" onClick={back} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50">
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
@@ -579,7 +582,7 @@ export default function NewListingPage() {
               )}
               {step < 3 ? (
                 <button type="button" onClick={next} className="inline-flex items-center gap-1.5 rounded-xl bg-linear-to-r from-blue-600 to-purple-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg">
-                  Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <span className="text-left leading-tight">Continue<span className="block text-[11px] font-normal text-white/80">Next: {STEPS[step === 1 ? 1 : 2].label}</span></span> <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               ) : (
                 <div className="flex flex-wrap gap-3">

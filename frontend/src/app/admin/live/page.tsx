@@ -168,7 +168,7 @@ export default function LivePage() {
             <section className="min-w-0 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 lg:col-span-2">
               <header className="flex flex-col gap-3 border-b border-slate-100 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <h2 className="text-sm font-semibold text-slate-800">Activity feed</h2>
-                <div className="-mx-1 flex gap-1 overflow-x-auto px-1" role="group" aria-label="Filter activity">
+                <div className="flex flex-wrap gap-1" role="group" aria-label="Filter activity">
                   {(['all', 'signup', 'listing', 'message', 'review', 'report', 'admin'] as const).map((k) => (
                     <button
                       key={k}

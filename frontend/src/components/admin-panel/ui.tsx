@@ -17,9 +17,9 @@ export function AdminLink({ href, ...rest }: React.ComponentProps<typeof Link> &
   return <Link href={to(href)} {...rest} />;
 }
 
-export function Card({ title, action, children, className = '' }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+export function Card({ title, action, children, className = '', id }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 ${className}`}>
+    <section id={id} className={`scroll-mt-20 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 ${className}`}>
       {(title || action) && (
         <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
           {title && <h2 className="text-sm font-semibold text-slate-800">{title}</h2>}

@@ -126,6 +126,18 @@ export default function AdminUserPage({ params }: { params: Promise<{ id: string
             </div>
           </div>
 
+          {/* Quick actions up top, so nothing important is buried at the bottom on phones. */}
+          {canManage && (
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="toolbar" aria-label="User actions">
+              <Btn onClick={() => { setEdit({ displayName: u.displayName ?? '', email: u.email ?? '', phone: u.phone ?? '', sellerBio: u.sellerBio ?? '' }); document.getElementById('details')?.scrollIntoView({ behavior: 'smooth' }); }} className="shrink-0">Edit details</Btn>
+              <Btn onClick={() => document.getElementById('message')?.scrollIntoView({ behavior: 'smooth' })} className="shrink-0"><Send className="h-4 w-4" /> Message</Btn>
+              <Btn tone="danger" disabled={!q.data.stats.liveAds} onClick={() => setConfirm('hide')} className="shrink-0"><EyeOff className="h-4 w-4" /> Ads offline</Btn>
+              <Btn onClick={() => setConfirm('restore')} className="shrink-0"><RotateCcw className="h-4 w-4" /> Restore ads</Btn>
+              {isAdmin && <Btn onClick={() => setConfirm('reset')} className="shrink-0"><KeyRound className="h-4 w-4" /> Reset password</Btn>}
+              {isAdmin && <Btn tone="danger" onClick={() => setConfirm('delete')} className="shrink-0"><Trash2 className="h-4 w-4" /> Delete account</Btn>}
+            </div>
+          )}
+
           {!canManage && (
             <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200">
               {u.deleted ? 'This account was deleted. Only its history is kept.' : isSelf ? 'This is your own account. Change your details under Change password or on suqly.com/account.' : 'Only admins can change staff accounts.'}
@@ -142,6 +154,7 @@ export default function AdminUserPage({ params }: { params: Promise<{ id: string
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="space-y-6 lg:col-span-2">
               <Card
+                id="details"
                 title="Details"
                 action={canManage && !edit && (
                   <Btn size="sm" onClick={() => setEdit({ displayName: u.displayName ?? '', email: u.email ?? '', phone: u.phone ?? '', sellerBio: u.sellerBio ?? '' })}>Edit</Btn>
@@ -192,7 +205,7 @@ export default function AdminUserPage({ params }: { params: Promise<{ id: string
               </Card>
 
               {canManage && (
-                <Card title="Send a message">
+                <Card title="Send a message" id="message">
                   <form onSubmit={(e) => { e.preventDefault(); message.mutate(); }} className="space-y-3">
                     <input value={msg.title} maxLength={120} placeholder="Title, e.g. Please update your photos" onChange={(e) => setMsg({ ...msg, title: e.target.value })} className={field} aria-label="Title" />
                     <textarea value={msg.message} maxLength={1000} rows={3} placeholder="Your message. It appears on their Notifications page." onChange={(e) => setMsg({ ...msg, message: e.target.value })} className={field} aria-label="Message" />
