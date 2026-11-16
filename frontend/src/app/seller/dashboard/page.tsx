@@ -293,7 +293,7 @@ export default function SellerDashboard() {
               {[
                 { href: '/messages', icon: MessageCircle, label: 'Messages' },
                 { href: '/seller/verification', icon: ShieldCheck, label: 'Get verified' },
-                { href: '/profile', icon: Pencil, label: 'Edit profile' },
+                { href: '/account', icon: Pencil, label: 'Account settings' },
                 { href: '/listings', icon: TrendingUp, label: 'See what is selling' },
               ].map((s) => (
                 <li key={s.href}>

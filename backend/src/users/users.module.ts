@@ -10,11 +10,12 @@ import { User } from './user.entity';
 import { Listing } from '../listings/listing.entity';
 import { Review } from '../reviews/review.entity';
 import { Message } from '../messages/message.entity';
+import { AccountService } from './account.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([User, Listing, Review, Message]), BlocksModule],
   controllers: [UsersController, SellersController],
-  providers: [UsersService, SellerStatsService, ReviewsService],
+  providers: [UsersService, SellerStatsService, ReviewsService, AccountService],
   exports: [UsersService, SellerStatsService],
 })
 export class UsersModule {}

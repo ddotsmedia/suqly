@@ -1,0 +1,288 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { FormEvent, ReactNode, useEffect, useState } from 'react';
+import { AlertTriangle, ArrowRight, BadgeCheck, Bell, KeyRound, Loader2, Mail, Phone, Settings, Trash2, UserRound } from 'lucide-react';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
+import { apiCall } from '@/lib/api';
+import { passwordProblem } from '@/lib/account';
+
+interface Me {
+  id: number;
+  email?: string;
+  phone?: string;
+  displayName?: string;
+  bio?: string;
+  language?: string;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+}
+
+const inputClass =
+  'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-gray-900 shadow-xs focus:border-blue-500 focus:outline-hidden focus:ring-4 focus:ring-blue-100';
+
+function Card({ icon: Icon, title, children, tone = 'from-blue-500 to-indigo-500' }: { icon: typeof Settings; title: string; children: ReactNode; tone?: string }) {
+  return (
+    <section className="rounded-3xl bg-white p-6 shadow-xs ring-1 ring-gray-100">
+      <h2 className="flex items-center gap-3 text-lg font-bold text-gray-900">
+        <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br ${tone} text-white`}>
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+        {title}
+      </h2>
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+function Notice({ kind, children }: { kind: 'ok' | 'error'; children: ReactNode }) {
+  return (
+    <p role={kind === 'error' ? 'alert' : 'status'} className={`mt-4 rounded-xl px-4 py-2.5 text-sm font-medium ${kind === 'ok' ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>
+      {children}
+    </p>
+  );
+}
+
+export default function AccountPage() {
+  const router = useRouter();
+  const [signedIn, setSignedIn] = useState(true);
+  const [me, setMe] = useState<Me | null>(null);
+  const [hasPassword, setHasPassword] = useState(false);
+
+  const [displayName, setDisplayName] = useState('');
+  const [bio, setBio] = useState('');
+  const [profileMsg, setProfileMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwMsg, setPwMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [savingPw, setSavingPw] = useState(false);
+
+  const [deleteWord, setDeleteWord] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  useEffect(() => {
+    if (!localStorage.getItem('auth_token')) {
+      setSignedIn(false);
+      return;
+    }
+    apiCall('/users/me')
+      .then((res) => {
+        setMe(res.data);
+        setDisplayName(res.data?.displayName ?? '');
+        setBio(res.data?.bio ?? '');
+      })
+      .catch(() => setSignedIn(false));
+    apiCall('/users/me/account')
+      .then((res) => setHasPassword(Boolean(res.data?.hasPassword)))
+      .catch(() => {});
+  }, []);
+
+  async function saveProfile(e: FormEvent) {
+    e.preventDefault();
+    if (!me) return;
+    if (!displayName.trim()) return setProfileMsg({ kind: 'error', text: 'Add a display name.' });
+    setSavingProfile(true);
+    setProfileMsg(null);
+    try {
+      await apiCall(`/users/${me.id}`, { method: 'PUT', body: JSON.stringify({ displayName: displayName.trim(), bio }) });
+      setProfileMsg({ kind: 'ok', text: 'Profile saved.' });
+    } catch {
+      setProfileMsg({ kind: 'error', text: 'Could not save your profile. Try again.' });
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function savePassword(e: FormEvent) {
+    e.preventDefault();
+    const problem = passwordProblem(newPassword, confirmPassword, hasPassword ? currentPassword : undefined);
+    if (problem) return setPwMsg({ kind: 'error', text: problem });
+    setSavingPw(true);
+    setPwMsg(null);
+    try {
+      await apiCall('/users/me/password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: hasPassword ? currentPassword : undefined, newPassword }),
+      });
+      setPwMsg({ kind: 'ok', text: hasPassword ? 'Password changed.' : 'Password set. You can now also sign in with your email.' });
+      setHasPassword(true);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err) {
+      const unauthorized = err instanceof Error && err.message.includes('401');
+      setPwMsg({ kind: 'error', text: unauthorized ? 'Your current password is incorrect.' : 'Could not update your password. Try again.' });
+    } finally {
+      setSavingPw(false);
+    }
+  }
+
+  async function deleteAccount() {
+    if (deleteWord !== 'DELETE') return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await apiCall('/users/me/delete', { method: 'POST', body: JSON.stringify({ confirm: 'DELETE' }) });
+      localStorage.removeItem('auth_token');
+      router.push('/?account=deleted');
+    } catch {
+      setDeleteError('Could not delete your account. Try again or contact support.');
+      setDeleting(false);
+    }
+  }
+
+  if (!signedIn) {
+    return (
+      <main className="min-h-screen bg-gray-50">
+        <Header />
+        <section className="max-w-xl mx-auto px-4 py-16 text-center">
+          <h1 className="text-2xl font-bold text-gray-900">Sign in to manage your account</h1>
+          <Link href="/auth?next=/account" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-blue-600 to-purple-600 px-6 py-3 font-semibold text-white shadow-md">
+            Sign in <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </section>
+        <Footer />
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-gray-50">
+      <Header />
+      <section className="bg-linear-to-br from-slate-800 via-indigo-800 to-purple-800 text-white">
+        <div className="max-w-3xl mx-auto px-4 py-10">
+          <p className="text-sm text-indigo-200">Account</p>
+          <h1 className="mt-1 text-3xl font-bold">Account settings</h1>
+          <p className="mt-2 text-indigo-100">Your profile, sign-in details and privacy.</p>
+        </div>
+      </section>
+
+      <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+        {!me ? (
+          <div className="flex justify-center py-16 text-gray-400"><Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" /></div>
+        ) : (
+          <>
+            <Card icon={UserRound} title="Profile">
+              <form onSubmit={saveProfile} className="space-y-4">
+                <label className="block">
+                  <span className="text-sm font-semibold text-gray-700">Display name</span>
+                  <input value={displayName} maxLength={100} onChange={(e) => setDisplayName(e.target.value)} className={inputClass} />
+                  <span className="mt-1 block text-xs text-gray-500">Buyers see this on your ads and in chat.</span>
+                </label>
+                <label className="block">
+                  <span className="text-sm font-semibold text-gray-700">About you <span className="font-normal text-gray-400">(optional)</span></span>
+                  <textarea value={bio} rows={3} maxLength={1000} onChange={(e) => setBio(e.target.value)} className={inputClass} />
+                </label>
+                <button disabled={savingProfile} className="rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                  {savingProfile ? 'Saving…' : 'Save profile'}
+                </button>
+                {profileMsg && <Notice kind={profileMsg.kind}>{profileMsg.text}</Notice>}
+              </form>
+            </Card>
+
+            <Card icon={KeyRound} title="Sign-in and security" tone="from-emerald-500 to-teal-500">
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl bg-gray-50 p-4">
+                  <dt className="flex items-center gap-2 text-sm text-gray-500"><Phone className="h-4 w-4" aria-hidden="true" /> Mobile</dt>
+                  <dd className="mt-1 flex items-center gap-2 font-semibold text-gray-900">
+                    {me.phone || 'Not added'}
+                    {me.phone && me.phoneVerified && <BadgeCheck className="h-4 w-4 text-emerald-600" aria-label="Verified" />}
+                  </dd>
+                </div>
+                <div className="rounded-2xl bg-gray-50 p-4">
+                  <dt className="flex items-center gap-2 text-sm text-gray-500"><Mail className="h-4 w-4" aria-hidden="true" /> Email</dt>
+                  <dd className="mt-1 flex items-center gap-2 font-semibold text-gray-900 break-all">
+                    {me.email || 'Not added'}
+                    {me.email && me.emailVerified && <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-label="Verified" />}
+                  </dd>
+                  {me.email && !me.emailVerified && (
+                    <Link href="/verify-email" className="mt-1 inline-block text-sm font-semibold text-blue-700 hover:underline">Verify email</Link>
+                  )}
+                </div>
+              </dl>
+              <p className="mt-3 text-xs text-gray-500">To change your mobile number or email, contact support from the Help page.</p>
+
+              <form onSubmit={savePassword} className="mt-6 space-y-4 border-t border-gray-100 pt-6">
+                <h3 className="font-semibold text-gray-900">{hasPassword ? 'Change password' : 'Set a password'}</h3>
+                {!hasPassword && <p className="text-sm text-gray-600">You sign in with a code sent to your mobile. A password lets you also sign in with your email.</p>}
+                {hasPassword && (
+                  <label className="block">
+                    <span className="text-sm font-semibold text-gray-700">Current password</span>
+                    <input type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className={inputClass} />
+                  </label>
+                )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="text-sm font-semibold text-gray-700">New password</span>
+                    <input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={inputClass} />
+                  </label>
+                  <label className="block">
+                    <span className="text-sm font-semibold text-gray-700">Repeat new password</span>
+                    <input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={inputClass} />
+                  </label>
+                </div>
+                <p className="text-xs text-gray-500">At least 8 characters.</p>
+                <button disabled={savingPw} className="rounded-xl bg-emerald-600 px-5 py-2.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
+                  {savingPw ? 'Saving…' : hasPassword ? 'Change password' : 'Set password'}
+                </button>
+                {pwMsg && <Notice kind={pwMsg.kind}>{pwMsg.text}</Notice>}
+              </form>
+            </Card>
+
+            <Card icon={Bell} title="Notifications and alerts" tone="from-amber-500 to-orange-500">
+              <ul className="grid gap-2 sm:grid-cols-3">
+                {[
+                  ['/notifications', 'Notifications'],
+                  ['/saved-searches', 'Saved searches'],
+                  ['/wishlist', 'Saved items'],
+                ].map(([href, label]) => (
+                  <li key={href}>
+                    <Link href={href} className="flex items-center justify-between rounded-xl bg-gray-50 px-4 py-3 font-medium text-gray-800 hover:bg-amber-50">
+                      {label} <ArrowRight className="h-4 w-4 text-gray-400" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+
+            <section className="rounded-3xl bg-white p-6 shadow-xs ring-1 ring-red-100">
+              <h2 className="flex items-center gap-3 text-lg font-bold text-red-700">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-600 text-white"><Trash2 className="h-4 w-4" aria-hidden="true" /></span>
+                Delete account
+              </h2>
+              <div className="mt-4 rounded-2xl bg-red-50 p-4 text-sm text-red-900">
+                <p className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4" aria-hidden="true" /> This cannot be undone.</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  <li>Your name, mobile, email, photo and bio are removed.</li>
+                  <li>All your ads are taken down.</li>
+                  <li>Your saved items, saved searches and notifications are deleted.</li>
+                  <li>Messages you sent stay with the people you sent them to, shown as from &quot;Deleted user&quot;.</li>
+                </ul>
+              </div>
+              <label className="mt-4 block">
+                <span className="text-sm font-semibold text-gray-700">Type DELETE to confirm</span>
+                <input value={deleteWord} onChange={(e) => setDeleteWord(e.target.value)} autoComplete="off" className={inputClass} />
+              </label>
+              <button
+                type="button"
+                onClick={deleteAccount}
+                disabled={deleteWord !== 'DELETE' || deleting}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 font-semibold text-white hover:bg-red-700 disabled:opacity-40"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" /> {deleting ? 'Deleting…' : 'Delete my account'}
+              </button>
+              {deleteError && <Notice kind="error">{deleteError}</Notice>}
+            </section>
+          </>
+        )}
+      </div>
+      <Footer />
+    </main>
+  );
+}
