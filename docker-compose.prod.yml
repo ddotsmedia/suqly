@@ -98,6 +98,8 @@ services:
     environment:
       NEXT_PUBLIC_API_URL: https://suqly.com/api
       NEXT_PUBLIC_APP_NAME: Suqly
+      # Admin panel host (see docs/admin-panel.md); /admin is 404 on every other host.
+      ADMIN_HOST: ${ADMIN_HOST:-admin.suqly.com}
       NEXT_PUBLIC_ENABLE_ANALYTICS: "true"
       NEXT_PUBLIC_ENABLE_SENTRY: "true"
     ports:

@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdminService } from './admin.service';
 import { AdminController } from './admin.controller';
+import { AdminPanelController } from './admin-panel.controller';
+import { AdminPanelService } from './admin-panel.service';
+import { Review } from '../reviews/review.entity';
+import { Message } from '../messages/message.entity';
+import { AuditLog } from '../subscriptions/subscription.entity';
 import { User } from '../users/user.entity';
 import { Listing } from '../listings/listing.entity';
 import { Transaction } from '../payments/transaction.entity';
@@ -10,8 +15,8 @@ import { ModerationService } from '../moderation/moderation.service';
 import { Notification } from '../notifications/notification.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Listing, Transaction, ModerationQueue, Notification])],
-  controllers: [AdminController],
-  providers: [AdminService, ModerationService],
+  imports: [TypeOrmModule.forFeature([User, Listing, Transaction, ModerationQueue, Notification, Review, Message, AuditLog])],
+  controllers: [AdminController, AdminPanelController],
+  providers: [AdminService, ModerationService, AdminPanelService],
 })
 export class AdminModule {}

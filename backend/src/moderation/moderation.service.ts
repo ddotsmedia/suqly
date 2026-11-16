@@ -195,13 +195,19 @@ export class ModerationService {
       `Thanks for your report. The listing #${flag.listingId} was put on hold. You can appeal from your listing.`,
     );
 
-    // Move listing to on_hold or expired based on reason
+    // Take the ad off the site (it used to stay live unless it was pending review, while the
+    // reporter was told it had been put on hold) and tell the owner why.
     const listing = await this.listingsRepository.findOne({
       where: { id: flag.listingId },
     });
-    if (listing && listing.status === 'pending_review') {
+    if (listing && ['active', 'reserved', 'paused', 'pending_review'].includes(listing.status)) {
       listing.status = 'on_hold';
       await this.listingsRepository.save(listing);
+      await this.notify(
+        listing.userId,
+        'Your ad was put on hold',
+        `"${listing.title}" was taken off Suqly after a report${reason ? `: ${reason}` : ''}. You can appeal from your dashboard.`,
+      );
     }
 
     return this.moderationRepository.save(flag);
