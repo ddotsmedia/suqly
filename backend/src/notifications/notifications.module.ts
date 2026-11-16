@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { WebPushService } from './web-push.service';
+import { WebPushController } from './web-push.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EmailService } from './email.service';
 import { FirebaseService } from './firebase.service';
@@ -8,8 +10,8 @@ import { Notification } from './notification.entity';
 
 @Module({
   imports: [TypeOrmModule.forFeature([PushSubscription, Notification])],
-  controllers: [NotificationsController],
-  providers: [EmailService, FirebaseService],
-  exports: [EmailService, FirebaseService],
+  controllers: [NotificationsController, WebPushController],
+  providers: [EmailService, FirebaseService, WebPushService],
+  exports: [EmailService, FirebaseService, WebPushService],
 })
 export class NotificationsModule {}
