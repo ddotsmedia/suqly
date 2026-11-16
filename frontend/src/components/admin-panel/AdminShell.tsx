@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { Activity, Command, Loader2, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { Activity, Command, KeyRound, Loader2, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
 import { AdminApiError, adminFetch, clearAdminToken, getAdminToken } from '@/lib/admin/api';
 import { adminPath } from '@/lib/admin/host';
 import { AdminBase, AdminLink } from './ui';
@@ -105,7 +105,10 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
     <div className="border-t border-white/10 p-4">
       <p className="truncate text-sm font-medium text-white">{me.data.email}</p>
       <p className="text-xs capitalize text-slate-400">{me.data.role}</p>
-      <button type="button" onClick={signOut} className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
+      <AdminLink href="/password" onClick={() => setMenuOpen(false)} className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
+        <KeyRound className="h-4 w-4" aria-hidden="true" /> Change password
+      </AdminLink>
+      <button type="button" onClick={signOut} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
         <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
       </button>
     </div>
