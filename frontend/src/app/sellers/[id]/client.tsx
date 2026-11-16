@@ -162,7 +162,12 @@ export default function SellerProfileContent({ id }: { id: string }) {
       </section>
 
       <section className="max-w-6xl mx-auto px-4 py-10">
-        <h2 className="text-2xl font-bold text-gray-900 mb-5">Listings from {name}</h2>
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <h2 className="text-2xl font-bold text-gray-900">Listings from {name}</h2>
+          <Link href={`/stores/${id}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-purple-700 hover:underline">
+            <Store className="h-4 w-4" aria-hidden="true" /> Visit store
+          </Link>
+        </div>
         <ListingCards listings={listings} emptyText="This seller has no live listings right now." />
 
         <div className="mt-12 mb-5 flex items-end justify-between gap-4">

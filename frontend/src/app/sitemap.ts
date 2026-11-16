@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: absoluteUrl('/'), lastModified: now, changeFrequency: 'weekly', priority: 1 },
-    ...['/listings', '/categories', '/emirates', '/sell', '/pricing', '/faq', '/help', '/safety', '/about', '/contact'].map((path) => ({
+    ...['/listings', '/listings/map', '/categories', '/emirates', '/sell', '/pricing', '/faq', '/help', '/safety', '/about', '/contact'].map((path) => ({
       url: absoluteUrl(path),
       lastModified: now,
       changeFrequency: 'weekly' as const,
@@ -25,6 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/property',
     '/property/rent',
     '/property/sale',
+    '/stores',
     '/price-guide',
     '/price-guide/motors',
     '/price-guide/property',
