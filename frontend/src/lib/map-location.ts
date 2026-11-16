@@ -78,3 +78,28 @@ export function shortPrice(price: number | string | null | undefined): string {
   if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
   return String(Math.round(n));
 }
+
+// Great-circle distance in kilometres (haversine).
+export function distanceKm(a: LatLng, b: LatLng): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export function formatDistance(km: number): string {
+  if (km < 1) return `${Math.max(100, Math.round(km * 10) * 100)} m`;
+  if (km < 10) return `${km.toFixed(1)} km`;
+  return `${Math.round(km)} km`;
+}
+
+// Listings ordered nearest first; ads that cannot be placed go last.
+export function sortByDistance<T extends Placeable>(items: T[], from: LatLng): { item: T; km: number | null; exact: boolean }[] {
+  return items
+    .map((item) => {
+      const at = locate(item);
+      return { item, km: at ? distanceKm(from, at.position) : null, exact: at?.exact ?? false };
+    })
+    .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+}

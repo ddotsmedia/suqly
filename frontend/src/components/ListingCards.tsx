@@ -49,6 +49,9 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
             {condition}
           </span>
         )}
+        {listing.status === 'reserved' && (
+          <span className="absolute right-2 top-2 rounded-full bg-violet-600 px-2.5 py-0.5 text-xs font-bold text-white shadow-xs">Reserved</span>
+        )}
         {photos > 1 && (
           <span className="absolute right-2 bottom-2 rounded-md bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white">
             {photos} photos

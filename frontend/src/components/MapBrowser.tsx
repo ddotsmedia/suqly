@@ -4,10 +4,10 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { List, Loader2, MapPin } from 'lucide-react';
+import { Crosshair, List, Loader2, MapPin } from 'lucide-react';
 import { apiCall } from '@/lib/api';
 import { CATEGORIES, EMIRATES, primaryImage, readListingsBody } from '@/lib/site';
-import { locate } from '@/lib/map-location';
+import { formatDistance, LatLng, locate, sortByDistance } from '@/lib/map-location';
 import type { MapListing } from '@/components/ListingsMap';
 
 const ListingsMap = dynamic(() => import('@/components/ListingsMap'), {
@@ -28,6 +28,28 @@ export default function MapBrowser() {
   const [selected, setSelected] = useState<number | null>(null);
   const [view, setView] = useState<'map' | 'list'>('map');
   const [error, setError] = useState('');
+  const [me, setMe] = useState<LatLng | null>(null);
+  const [locating, setLocating] = useState(false);
+
+  function nearMe() {
+    if (!('geolocation' in navigator)) {
+      setError('Your browser cannot share your location.');
+      return;
+    }
+    setLocating(true);
+    setError('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocating(false);
+      },
+      (err) => {
+        setLocating(false);
+        setError(err.code === err.PERMISSION_DENIED ? 'Location is blocked. Allow location for this site to sort ads near you.' : 'Could not get your location. Try again.');
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -55,6 +77,11 @@ export default function MapBrowser() {
   }, [category, emirate]);
 
   const placed = useMemo(() => (items ?? []).filter((l) => locate(l)), [items]);
+  // With a location, the list runs nearest first and shows each ad's distance.
+  const ordered = useMemo(
+    () => (me ? sortByDistance(items ?? [], me) : (items ?? []).map((item) => ({ item, km: null as number | null, exact: false }))),
+    [items, me],
+  );
 
   function setFilter(key: string, value: string) {
     const next = new URLSearchParams(params.toString());
@@ -89,6 +116,15 @@ export default function MapBrowser() {
         </p>
         <button
           type="button"
+          onClick={nearMe}
+          disabled={locating}
+          aria-pressed={Boolean(me)}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-60 ${me ? 'bg-blue-600 text-white' : 'border border-blue-600 text-blue-700 hover:bg-blue-50'}`}
+        >
+          {locating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="h-4 w-4" aria-hidden="true" />} Near me
+        </button>
+        <button
+          type="button"
           onClick={() => setView((v) => (v === 'map' ? 'list' : 'map'))}
           className="lg:hidden inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-sm font-semibold text-white"
         >
@@ -100,7 +136,7 @@ export default function MapBrowser() {
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[380px_1fr]">
         <ul className={`${view === 'list' ? 'block' : 'hidden'} lg:block min-h-0 overflow-y-auto border-r border-gray-200 bg-white`}>
-          {(items ?? []).map((l) => {
+          {ordered.map(({ item: l, km }) => {
             const img = primaryImage(l);
             const approx = locate(l)?.exact === false;
             return (
@@ -122,7 +158,8 @@ export default function MapBrowser() {
                     <span className="block truncate text-sm text-gray-700">{l.title}</span>
                     <span className="block text-xs text-gray-500">
                       {[l.community, EMIRATES.find((e) => e.slug === l.emirate)?.name].filter(Boolean).join(', ')}
-                      {approx && ' · approx. location'}
+                      {km !== null && <> · <span className="font-semibold text-blue-700">{approx ? '~' : ''}{formatDistance(km)} away</span></>}
+                      {approx && km === null && ' · approx. location'}
                     </span>
                   </span>
                 </Link>
@@ -132,7 +169,7 @@ export default function MapBrowser() {
           {items !== null && items.length === 0 && <li className="p-6 text-center text-sm text-gray-500">No listings for these filters.</li>}
         </ul>
         <div className={`${view === 'map' ? 'block' : 'hidden'} lg:block min-h-[60vh] lg:min-h-0 relative z-0`}>
-          {items !== null && <ListingsMap listings={placed} selectedId={selected} onSelect={setSelected} />}
+          {items !== null && <ListingsMap listings={placed} selectedId={selected} onSelect={setSelected} userPosition={me} />}
         </div>
       </div>
     </div>

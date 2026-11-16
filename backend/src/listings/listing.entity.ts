@@ -69,7 +69,9 @@ export class Listing {
 
   @Column({
     type: 'enum',
-    enum: ['draft', 'pending_review', 'active', 'paused', 'on_hold', 'sold', 'expired'],
+    // 'reserved' (added 16 Nov 2026, owner-approved): a buyer has agreed; the ad stays visible
+    // with a Reserved badge so others can ask to be next, and can go back to active or to sold.
+    enum: ['draft', 'pending_review', 'active', 'paused', 'on_hold', 'sold', 'expired', 'reserved'],
     default: 'draft',
   })
   status: string;

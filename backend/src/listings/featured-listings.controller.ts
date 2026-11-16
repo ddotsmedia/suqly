@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Controller,
   Get,
   Post,
@@ -13,6 +14,12 @@ import {
 import { JwtGuard } from '../auth/jwt.guard';
 import { FeaturedListingsService } from './featured-listings.service';
 import { FeaturedListing } from './featured-listing.entity';
+
+// Featuring is not sold to sellers (Suqly takes no payments), so premium featuring, renewals
+// and the management list are admin-only. Sellers keep the free 3-day feature.
+function assertAdmin(req: any) {
+  if (req?.user?.role !== 'admin') throw new ForbiddenException('Admins only');
+}
 
 @Controller('listings/featured')
 export class FeaturedListingsController {
@@ -46,6 +53,7 @@ export class FeaturedListingsAdminController {
     @Param('id', ParseIntPipe) listingId: number,
     @Body() body: { paymentId: string },
   ): Promise<FeaturedListing> {
+    assertAdmin(req);
     return this.featuredService.featureListingPremium(
       listingId,
       req.user.id,
@@ -78,9 +86,11 @@ export class FeaturedListingsManagementController {
   @Get()
   @UseGuards(JwtGuard)
   async getAdminFeaturedListings(
+    @Request() req,
     @Query('limit', new ParseIntPipe({ optional: true })) limit: number = 20,
     @Query('offset', new ParseIntPipe({ optional: true })) offset: number = 0,
   ): Promise<any> {
+    assertAdmin(req);
     return this.featuredService.getAdminFeaturedListings(limit, offset);
   }
 
@@ -91,6 +101,7 @@ export class FeaturedListingsManagementController {
     @Param('id', ParseIntPipe) listingId: number,
     @Body() body: { paymentId: string },
   ): Promise<FeaturedListing> {
+    assertAdmin(req);
     return this.featuredService.renewFeaturedPremium(
       listingId,
       req.user.id,

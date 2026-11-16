@@ -12,6 +12,8 @@ import { PhoneVerifiedBadge } from '@/components/PhoneVerifiedBadge';
 import { recordRecentlyViewed } from '@/lib/recent';
 import { AppealForm } from '@/components/AppealForm';
 import PriceHistory from '@/components/PriceHistory';
+import FinanceCalculator from '@/components/FinanceCalculator';
+import { financeKindFor } from '@/lib/finance';
 import SimilarListings from '@/components/SimilarListings';
 
 import ListingGallery from '@/components/ListingGallery';
@@ -97,22 +99,31 @@ export default function ListingDetailContent() {
 
   const isOwner = viewerId !== null && viewerId === listing.userId;
   const sold = listing.status === 'sold';
+  const reserved = listing.status === 'reserved';
   const chatHref = `/messages/${listing.userId}?listing=${listing.id}`;
-  const canOffer = !isOwner && !sold && Number(listing.price) > 0;
+  const canOffer = !isOwner && !sold && !reserved && Number(listing.price) > 0;
   const priceText =
     listing.price === null || listing.price === undefined
       ? 'Price on request'
       : `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
   const details = attributeRows(listing.category, listing.attributes);
+  const financeKind = financeKindFor(listing.category, listing.attributes);
   const emirateName = findEmirate(listing.emirate)?.name ?? listing.emirate;
   const memberSince = listing.user?.createdAt
     ? new Date(listing.user.createdAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
     : null;
 
   const contactAction = isOwner ? (
-    <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
-      Edit your listing
-    </Link>
+    <div className="space-y-2">
+      <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
+        Edit your listing
+      </Link>
+      {listing.status === 'active' && (
+        <Link href={`/listings/${listing.id}/flyer`} className="block w-full rounded-xl border border-gray-300 px-5 py-3 text-center font-semibold text-gray-800 hover:bg-gray-50">
+          Print a flyer with QR code
+        </Link>
+      )}
+    </div>
   ) : sold ? (
     <p className="rounded-xl bg-gray-100 px-5 py-3 text-center font-semibold text-gray-600">This item has been sold</p>
   ) : (
@@ -135,6 +146,12 @@ export default function ListingDetailContent() {
             <p role="status" className="mb-3 inline-block rounded-full bg-gray-900 px-3 py-1 text-sm font-semibold text-white">
               Sold
             </p>
+          )}
+          {reserved && (
+            <div role="status" className="mb-3 rounded-xl bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200">
+              <span className="mr-2 inline-block rounded-full bg-violet-600 px-2.5 py-0.5 text-xs font-bold text-white">Reserved</span>
+              {isOwner ? 'Buyers can still message you to be next in line.' : 'A buyer has agreed to this. You can still message the seller to be next in line.'}
+            </div>
           )}
           <p className="text-3xl font-bold text-gray-900">{priceText}</p>
           <h1 className="mt-1 text-2xl font-semibold text-gray-900">{listing.title}</h1>
@@ -238,6 +255,12 @@ export default function ListingDetailContent() {
                 </div>
               ))}
             </dl>
+          </div>
+        )}
+
+        {financeKind && Number(listing.price) > 0 && (
+          <div className="md:col-span-3">
+            <FinanceCalculator kind={financeKind} price={Number(listing.price)} />
           </div>
         )}
 
