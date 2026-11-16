@@ -24,6 +24,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/property',
     '/property/rent',
     '/property/sale',
+    '/price-guide',
+    '/price-guide/motors',
+    '/price-guide/property',
+    '/price-guide/property?purpose=sale',
   ].map((path) => ({ url: absoluteUrl(path), lastModified: now, changeFrequency: 'daily' as const, priority: 0.8 }));
 
   const categoryPages: MetadataRoute.Sitemap = CATEGORIES.map((c) => ({

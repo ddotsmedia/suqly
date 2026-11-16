@@ -37,6 +37,8 @@ import { PriceDropService } from './price-drop.service';
 import { SavedSearchesEmailProcessor } from '../jobs/saved-searches-email.processor';
 import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expiry.processor';
 
+import { PriceGuideController } from './price-guide.controller';
+import { PriceGuideService } from './price-guide.service';
 @Module({
   imports: [
     ScheduleModule.forRoot(),
@@ -56,6 +58,7 @@ import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expir
   ],
   controllers: [
     ListingsController,
+    PriceGuideController,
     SavedSearchesController,
     WishlistController,
     WishlistListController,
@@ -66,6 +69,7 @@ import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expir
   ],
   providers: [
     ListingsService,
+    PriceGuideService,
     PriceDropService,
     ImageCompressionService,
     ImageUploadService,
