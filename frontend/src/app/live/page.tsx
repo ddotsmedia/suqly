@@ -22,7 +22,11 @@ async function getLiveSessions(): Promise<LiveSession[]> {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/live-sessions`, {
       cache: 'no-store',
     });
-    return res.json();
+    if (!res.ok) return [];
+    const body = await res.json();
+    // Accept a bare array or the API's usual { data: [...] } wrapper; anything else means none.
+    const list = Array.isArray(body) ? body : body?.data;
+    return Array.isArray(list) ? list : [];
   } catch {
     return [];
   }
