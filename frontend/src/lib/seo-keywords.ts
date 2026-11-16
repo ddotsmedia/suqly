@@ -125,6 +125,43 @@ export const POPULAR_SEARCHES: { label: string; href: string }[] = [
   { label: 'Businesses for sale in Dubai', href: '/emirates/dubai/businesses' },
   { label: 'Average rents in Dubai', href: '/price-guide/property?purpose=rent&emirate=dubai' },
   { label: 'Used car prices', href: '/price-guide/motors' },
+  { label: 'Used cars in Ajman', href: '/emirates/ajman/motors' },
+  { label: 'Used cars in Al Ain', href: '/emirates/al_ain/motors' },
+  { label: 'Apartments for rent in Dubai Marina', href: '/communities/dubai-marina' },
+  { label: 'Apartments for rent in JVC', href: '/communities/jumeirah-village-circle' },
 ];
 
 export const PROPERTY_AREA_PARAMS = (['rent', 'sale'] as const).flatMap((purpose) => EMIRATES.map((e) => ({ purpose, emirate: e.slug })));
+
+// Dubai community pages: /communities/[slug]
+export function communitySeo(name: string) {
+  return {
+    title: `${name}: apartments for rent & sale`,
+    description: `Apartments and villas for rent and sale in ${name}, Dubai, plus used cars, furniture and more from people nearby. Buy, sell and rent locally.`,
+    keywords: [`apartments for rent in ${name}`, `flat for rent ${name}`, `studio for rent ${name}`, `property for sale ${name}`, `${name} rent`, `${name} classifieds`, `used furniture ${name}`],
+  };
+}
+
+// Keywords for hub and information pages, keyed by route.
+export const PAGE_KEYWORDS: Record<string, string[]> = {
+  '/about': ['about Suqly', 'UAE online marketplace', 'local classifieds UAE', 'buy and sell platform Dubai'],
+  '/categories': ['classifieds categories UAE', 'cars property jobs UAE', 'second hand items categories', 'browse ads UAE'],
+  '/communities': ['Dubai areas', 'Dubai neighbourhoods', 'Dubai communities rent', 'best areas to live in Dubai', 'Dubai Marina', 'JVC', 'Business Bay', 'Downtown Dubai'],
+  '/emirates': ['classifieds by emirate', 'Dubai classifieds', 'Abu Dhabi classifieds', 'Sharjah classifieds', 'Ajman classifieds', 'Ras Al Khaimah classifieds', 'Al Ain classifieds', 'Fujairah classifieds'],
+  '/faq': ['how to post ad UAE', 'free ads FAQ', 'Suqly help', 'how to sell online UAE'],
+  '/help': ['Suqly help center', 'post free ad help', 'account help', 'seller help UAE'],
+  '/how-it-works': ['how to sell online UAE', 'post free classified ad', 'how to buy safely online UAE', 'sell items fast Dubai'],
+  '/pricing': ['featured ads UAE', 'promote ad Dubai', 'seller plans', 'boost listing', 'business account classifieds'],
+  '/safety': ['avoid scams UAE', 'online scam Dubai', 'safe buying tips', 'classifieds safety', 'fake buyer scam UAE'],
+  '/prohibited-items': ['prohibited items UAE', 'banned items for sale UAE', 'what can I sell online UAE'],
+  '/community-guidelines': ['classifieds rules UAE', 'posting guidelines', 'community guidelines Suqly'],
+  '/contact': ['contact Suqly', 'Suqly support', 'Suqly WhatsApp', 'customer support classifieds UAE'],
+  '/careers': ['jobs at Suqly', 'tech jobs Dubai', 'startup jobs UAE'],
+  '/press': ['Suqly press', 'Suqly news', 'UAE marketplace news'],
+  '/terms': ['Suqly terms of use'],
+  '/privacy': ['Suqly privacy policy', 'data protection UAE'],
+  '/cookies': ['Suqly cookie policy'],
+  '/refunds': ['Suqly refund policy', 'dispute resolution classifieds'],
+  '/disclaimer': ['Suqly disclaimer'],
+  '/accessibility': ['Suqly accessibility'],
+};

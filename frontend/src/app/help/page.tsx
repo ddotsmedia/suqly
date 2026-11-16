@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata = {
   alternates: { canonical: '/help' },
   title: 'Help Center',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/help']),
   description: 'Get help with buying, selling and managing your account on Suqly.',
 };
 

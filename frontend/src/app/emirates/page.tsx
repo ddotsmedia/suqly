@@ -3,9 +3,12 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { absoluteUrl, EMIRATES } from '@/lib/site';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata: Metadata = {
   title: 'Browse by Emirate',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/emirates']),
   description: 'Browse classified listings in every emirate of the UAE on Suqly.',
   alternates: { canonical: absoluteUrl('/emirates') },
 };

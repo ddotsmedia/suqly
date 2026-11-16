@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ make: str
   return {
     title: `${make} for sale in the UAE — used and new`,
     description: `Browse ${make} cars for sale in Dubai, Abu Dhabi, Sharjah and across the UAE. Filter by model, year, mileage and price.`,
-    keywords: keywordsFor(`${make} for sale UAE`, `used ${make} Dubai`, `${make} price UAE`),
+    keywords: keywordsFor(`${make} for sale UAE`, `used ${make} Dubai`, `${make} price UAE`, `used ${make} for sale Abu Dhabi`, `second hand ${make} UAE`, `${make} for sale Sharjah`, `cheap ${make} UAE`, `${make} GCC spec`),
     alternates: { canonical: absoluteUrl(`/motors/${makeSlug(make)}`) },
   };
 }

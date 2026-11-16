@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import StaticPage from '@/components/StaticPage';
 import { absoluteUrl } from '@/lib/site';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata: Metadata = {
   title: 'Community Guidelines',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/community-guidelines']),
   description: 'Conduct rules for buyers and sellers on Suqly.',
   alternates: { canonical: absoluteUrl('/community-guidelines') },
 };

@@ -3,9 +3,12 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { absoluteUrl, CATEGORIES } from '@/lib/site';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata: Metadata = {
   title: 'All Categories',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/categories']),
   description: 'Browse every listing category on Suqly: goods, property, motors, jobs, services and businesses across the UAE.',
   alternates: { canonical: absoluteUrl('/categories') },
 };

@@ -1,10 +1,13 @@
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { jsonLdHtml } from '@/lib/seo';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata = {
   alternates: { canonical: '/faq' },
   title: 'FAQ',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/faq']),
   description: 'Answers to common questions about buying and selling on Suqly.',
 };
 

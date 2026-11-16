@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import StaticPage from '@/components/StaticPage';
 import { absoluteUrl } from '@/lib/site';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata: Metadata = {
   title: 'How It Works',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/how-it-works']),
   description: 'How to buy and sell on Suqly, step by step.',
   alternates: { canonical: absoluteUrl('/how-it-works') },
 };

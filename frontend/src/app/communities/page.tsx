@@ -3,9 +3,12 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { absoluteUrl, DUBAI_COMMUNITIES } from '@/lib/site';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata: Metadata = {
   title: 'Dubai Areas',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/communities']),
   description: 'Browse listings by Dubai area on Suqly.',
   alternates: { canonical: absoluteUrl('/communities') },
 };

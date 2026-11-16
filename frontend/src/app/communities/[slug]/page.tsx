@@ -5,6 +5,8 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
 import { absoluteUrl, DUBAI_COMMUNITIES, fetchListingsFiltered, findDubaiCommunity } from '@/lib/site';
+import { keywordsFor } from '@/lib/seo';
+import { communitySeo } from '@/lib/seo-keywords';
 
 export function generateStaticParams() {
   return DUBAI_COMMUNITIES.map((c) => ({ slug: c.slug }));
@@ -16,8 +18,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!area) return { title: 'Area not found' };
   const listings = await fetchListingsFiltered({ emirate: 'dubai', community: area.name }, 1);
   return {
-    title: `Listings in ${area.name}, Dubai`,
-    description: `Browse listings in ${area.name}, Dubai, on Suqly.`,
+    title: communitySeo(area.name).title,
+    description: communitySeo(area.name).description,
+    keywords: keywordsFor(...communitySeo(area.name).keywords),
     alternates: { canonical: absoluteUrl(`/communities/${slug}`) },
     // Keep areas with no listings out of search results until they have content.
     robots: { index: listings.length > 0, follow: true },
@@ -39,7 +42,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
           <p className="text-blue-100 text-sm mb-2">
             <Link href="/emirates/dubai" className="hover:underline">Dubai</Link> / {area.name}
           </p>
-          <h1 className="text-4xl font-bold">Listings in {area.name}</h1>
+          <h1 className="text-4xl font-bold">{area.name}: property, cars &amp; classifieds</h1>
         </div>
       </section>
       <section className="max-w-6xl mx-auto px-4 py-10">

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { BODY_SLUGS, bodySeo, CATEGORY_SEO, categorySeo, POPULAR_SEARCHES, PROPERTY_AREA_PARAMS, propertyAreaSeo } from '@/lib/seo-keywords';
+import { BODY_SLUGS, bodySeo, CATEGORY_SEO, categorySeo, communitySeo, PAGE_KEYWORDS, POPULAR_SEARCHES, PROPERTY_AREA_PARAMS, propertyAreaSeo } from '@/lib/seo-keywords';
+import { DUBAI_COMMUNITIES } from '@/lib/site';
 import { CATEGORIES, EMIRATES } from '@/lib/site';
 
 const APP = path.join(__dirname, '..', '..', 'app');
@@ -31,6 +32,7 @@ describe('SEO keywords', () => {
       ...CATEGORIES.flatMap((c) => EMIRATES.map((e) => categorySeo(c.slug).headline(e.name))),
       ...PROPERTY_AREA_PARAMS.map((p) => propertyAreaSeo(p.purpose, p.emirate)!.title),
       ...BODY_SLUGS.map((t) => bodySeo(t)!.title),
+      ...DUBAI_COMMUNITIES.map((c) => communitySeo(c.name).title),
     ];
     // The layout appends " | Suqly" (8 characters); Google shows about 60.
     for (const t of titles) expect(t.length + 8).toBeLessThanOrEqual(62);
@@ -38,6 +40,7 @@ describe('SEO keywords', () => {
       ...CATEGORIES.flatMap((c) => EMIRATES.map((e) => categorySeo(c.slug).description(e.name))),
       ...PROPERTY_AREA_PARAMS.map((p) => propertyAreaSeo(p.purpose, p.emirate)!.description),
       ...BODY_SLUGS.map((t) => bodySeo(t)!.description),
+      ...DUBAI_COMMUNITIES.map((c) => communitySeo(c.name).description),
     ];
     for (const d of descriptions) expect(d.length).toBeLessThanOrEqual(165);
   });
@@ -56,4 +59,13 @@ describe('SEO keywords', () => {
     expect(broken).toEqual([]);
     expect(new Set(POPULAR_SEARCHES.map((p) => p.href)).size).toBe(POPULAR_SEARCHES.length);
   });
+
+  it('gives every information page its own keywords', () => {
+    for (const [route, words] of Object.entries(PAGE_KEYWORDS)) {
+      expect(routeExists(route)).toBe(true);
+      expect(words.length).toBeGreaterThan(0);
+    }
+  });
 });
+
+

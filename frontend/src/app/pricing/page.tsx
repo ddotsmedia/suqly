@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { keywordsFor } from '@/lib/seo';
+import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
 export const metadata = {
   alternates: { canonical: '/pricing' },
   title: 'Seller Plans',
+  keywords: keywordsFor(...PAGE_KEYWORDS['/pricing']),
   description: 'Choose a Suqly seller plan. Free and premium options help your listings stand out.',
 };
 
