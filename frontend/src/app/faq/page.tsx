@@ -41,8 +41,8 @@ const FAQS = [
     a: 'Manage your listings from your seller dashboard.',
   },
   {
-    q: 'What are seller plans?',
-    a: 'Seller plans are optional paid options that help your listings stand out. You can compare them on the Pricing page.',
+    q: 'Does it cost anything to sell on Suqly?',
+    a: 'No. Posting ads, messaging buyers and selling on Suqly is completely free.',
   },
 ];
 

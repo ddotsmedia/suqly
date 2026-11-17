@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Camera, Crown, Scale, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Camera, Megaphone, Scale, type LucideIcon } from 'lucide-react';
 
 const TOOLS: { href: string; title: string; description: string; icon: LucideIcon; color: string }[] = [
   {
@@ -17,10 +17,10 @@ const TOOLS: { href: string; title: string; description: string; icon: LucideIco
     color: 'from-rose-500 to-orange-500',
   },
   {
-    href: '/subscriptions',
-    title: 'Seller plans',
-    description: 'Compare plans to list more items and get featured.',
-    icon: Crown,
+    href: '/sell/new',
+    title: 'Sell for free',
+    description: 'Post as many ads as you like. Selling on Suqly is completely free.',
+    icon: Megaphone,
     color: 'from-amber-500 to-yellow-500',
   },
 ];
