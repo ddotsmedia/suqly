@@ -15,7 +15,9 @@ export default function VerifyEmailPage() {
   const [resent, setResent] = useState('');
 
   useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get('token');
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    setEmail(params.get('email') ?? ''); // eslint-disable-line react-hooks/set-state-in-effect -- prefill once from the link
     if (!token) {
       setState('no-token');
       return;
@@ -52,15 +54,19 @@ export default function VerifyEmailPage() {
         {state === 'success' && (
           <>
             <p role="status" className="text-green-700 mb-6">{message}</p>
-            <Link href="/auth" className="text-blue-600 font-semibold hover:underline">Go to sign in</Link>
+            <Link href={localStorage.getItem('auth_token') ? '/account' : '/auth'} className="text-blue-600 font-semibold hover:underline">
+              {localStorage.getItem('auth_token') ? 'Go to my account' : 'Go to sign in'}
+            </Link>
           </>
         )}
 
         {(state === 'failed' || state === 'no-token') && (
           <>
-            <p role="alert" className="text-red-700 mb-6">
-              {state === 'no-token' ? 'Open the link from your verification email.' : message}
-            </p>
+            {state === 'no-token' ? (
+              <p className="text-gray-600 mb-6">Open the link in the email we sent when you registered. Can&apos;t find it? Send a new one below.</p>
+            ) : (
+              <p role="alert" className="text-red-700 mb-6">{message}</p>
+            )}
             <form onSubmit={resend} className="space-y-3 text-left">
               <label htmlFor="resend-email" className="block text-sm font-medium text-gray-700">
                 Email address

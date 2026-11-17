@@ -13,9 +13,9 @@ describe('AuthService OTP limits', () => {
   let sentCode = '';
   const sms = { sendOtp: jest.fn(async (_p: string, code: string) => { sentCode = code; }) };
   const users = {
-    findOne: jest.fn(async () => ({ id: 1, phone: 'x', email: 'e', role: 'buyer' })),
+    findOne: jest.fn(async () => ({ id: 1, phone: 'x', email: 'e', username: 'user_1', role: 'buyer' })),
     createQueryBuilder: jest.fn(() => {
-      const qb: any = { where: () => qb, orWhere: () => qb, orderBy: () => qb, getOne: async () => ({ id: 1, phone: 'x', email: 'e', role: 'buyer' }) };
+      const qb: any = { where: () => qb, orWhere: () => qb, orderBy: () => qb, getOne: async () => ({ id: 1, phone: 'x', email: 'e', username: 'user_1', role: 'buyer' }) };
       return qb;
     }),
     exist: jest.fn(async () => false),
@@ -51,23 +51,23 @@ describe('AuthService OTP limits', () => {
     const phone = nextPhone();
     await service.sendOTP(phone);
     for (let i = 0; i < 4; i++) {
-      await expect(service.verifyOTP(phone, wrong())).rejects.toThrow('Invalid OTP');
+      await expect(service.verifyOTP(phone, wrong())).rejects.toThrow('not right');
     }
     await expect(service.verifyOTP(phone, wrong())).rejects.toThrow('Too many wrong codes');
-    await expect(service.verifyOTP(phone, sentCode)).rejects.toThrow('OTP expired');
+    await expect(service.verifyOTP(phone, sentCode)).rejects.toThrow('expired');
   });
 
   it('still accepts the right code after fewer than 5 wrong guesses', async () => {
     const phone = nextPhone();
     await service.sendOTP(phone);
-    await expect(service.verifyOTP(phone, wrong())).rejects.toThrow('Invalid OTP');
+    await expect(service.verifyOTP(phone, wrong())).rejects.toThrow('not right');
     await expect(service.verifyOTP(phone, sentCode)).resolves.toMatchObject({ token: 'jwt' });
   });
 
   it('rejects codes of a different length without throwing a crypto error', async () => {
     const phone = nextPhone();
     await service.sendOTP(phone);
-    await expect(service.verifyOTP(phone, '12')).rejects.toThrow('Invalid OTP');
+    await expect(service.verifyOTP(phone, '12')).rejects.toThrow('not right');
   });
 
   it('allows only one SMS per phone per minute', async () => {

@@ -1,7 +1,8 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { adminFetch } from '@/lib/admin/api';
+import { adminFetch, replaceAdminToken } from '@/lib/admin/api';
+import { passwordPolicyProblem } from '@/lib/account';
 import { Btn, Card, PageHeader } from '@/components/admin-panel/ui';
 
 const field = 'mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20';
@@ -18,16 +19,18 @@ export default function AdminPasswordPage() {
     e.preventDefault();
     setMsg(null);
     if (!current) return setMsg({ ok: false, text: 'Enter your current password.' });
-    if (next.length < 8 || next.length > 128) return setMsg({ ok: false, text: 'The new password must be 8 to 128 characters.' });
+    const weak = passwordPolicyProblem(next);
+    if (weak) return setMsg({ ok: false, text: weak });
     if (next !== confirm) return setMsg({ ok: false, text: 'The two new passwords do not match.' });
     if (next === current) return setMsg({ ok: false, text: 'Choose a password different from the current one.' });
     setBusy(true);
     try {
-      await adminFetch('/users/me/password', { method: 'POST', body: JSON.stringify({ currentPassword: current, newPassword: next }) });
+      const res = await adminFetch<{ token?: string }>('/users/me/password', { method: 'POST', body: JSON.stringify({ currentPassword: current, newPassword: next }) });
+      if (res?.token) replaceAdminToken(res.token); // other sessions are signed out; keep this one
       setCurrent('');
       setNext('');
       setConfirm('');
-      setMsg({ ok: true, text: 'Password changed. Use the new password next time you sign in, here and on suqly.com.' });
+      setMsg({ ok: true, text: 'Password changed. Other sessions, here and on suqly.com, have been signed out.' });
     } catch (err) {
       setMsg({ ok: false, text: (err as Error).message || 'Could not change the password. Try again.' });
     } finally {

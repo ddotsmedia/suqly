@@ -38,10 +38,24 @@ describe('AccountService', () => {
       expect(users.update).toHaveBeenCalledTimes(1);
     });
 
-    it('rejects short or oversized passwords before touching the database', async () => {
-      await expect(service.changePassword(1, undefined, 'short')).rejects.toBeInstanceOf(BadRequestException);
-      await expect(service.changePassword(1, undefined, 'x'.repeat(129))).rejects.toBeInstanceOf(BadRequestException);
-      expect(users.findOne).not.toHaveBeenCalled();
+    it('rejects short, oversized, common or personal passwords without saving', async () => {
+      users.findOne.mockResolvedValue({ id: 1, username: 'a', email: 'ahmed.k@example.com', phone: '+971501234567', passwordHash: null });
+      for (const bad of ['short', 'x'.repeat(129), 'password123', 'Password1', 'ahmed.k2024', 'pw01234567']) {
+        await expect(service.changePassword(1, undefined, bad)).rejects.toBeInstanceOf(BadRequestException);
+      }
+      expect(users.update).not.toHaveBeenCalled();
+    });
+
+    it('lets an account made by phone code set a first password (no current one to ask for)', async () => {
+      users.findOne.mockResolvedValue({ id: 1, username: 'a', passwordHash: 'otp-auth' });
+      expect(await service.hasPassword(1)).toBe(false);
+      await service.changePassword(1, undefined, 'new-password-1');
+      expect(users.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses the same password again', async () => {
+      users.findOne.mockResolvedValue({ id: 1, username: 'a', passwordHash: await bcrypt.hash('old-pass-1', 4) });
+      await expect(service.changePassword(1, 'old-pass-1', 'old-pass-1')).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('refuses deleted accounts', async () => {

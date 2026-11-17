@@ -6,6 +6,8 @@ import { Button, Input, Alert, Card } from '@/components';
 import { safeNextPath } from '@/lib/safe-next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import PasswordField from '@/components/PasswordField';
+import { NAME_PROBLEM, passwordPolicyProblem } from '@/lib/account';
 
 // Shows the API's own message (e.g. "Please wait a minute…", "Too many wrong codes…") when it sends one.
 async function apiErrorMessage(res: Response, fallback: string): Promise<string> {
@@ -20,7 +22,8 @@ async function apiErrorMessage(res: Response, fallback: string): Promise<string>
   return typeof message === 'string' ? message : fallback;
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+const RESEND_SECONDS = 60;
 // Local (050 123 4567) or international (+971 50 123 4567); the API does the real check.
 const looksLikePhone = (v: string) => /^[+\d\s().\-٠-٩۰-۹]+$/.test(v.trim()) && v.replace(/[^\d٠-٩۰-۹]/g, '').length >= 8;
 const NETWORK_ERROR = 'Could not reach Suqly. Check your connection and try again.';
@@ -45,6 +48,14 @@ export default function AuthPage() {
   const [notice, setNotice] = useState('');
   // Which register field the API said is already taken, so it can be marked.
   const [taken, setTaken] = useState<{ email?: boolean; phone?: boolean }>({});
+  // Seconds until another code may be requested (the API allows one SMS per number per minute).
+  const [resendIn, setResendIn] = useState(0);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
 
   // /auth?tab=register opens the Register tab directly.
   useEffect(() => {
@@ -109,6 +120,9 @@ export default function AuthPage() {
       });
       if (res.ok) {
         setShowOtp(true);
+        setOtp('');
+        setResendIn(RESEND_SECONDS);
+        setNotice(showOtp ? 'A new code is on its way.' : '');
       } else {
         setError(await apiErrorMessage(res, 'Could not send the code. Please try again.'));
       }
@@ -130,7 +144,8 @@ export default function AuthPage() {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, code: otp }),
+        // The consent line under the button covers a first sign-in that creates the account.
+        body: JSON.stringify({ phone, code: otp, termsAccepted: true }),
       });
       if (res.ok) {
         const data = await res.json();
@@ -147,17 +162,17 @@ export default function AuthPage() {
   };
 
   const handleRegister = async () => {
-    const problem = !name.trim()
-      ? 'Enter your full name'
-      : !EMAIL_RE.test(email.trim())
-        ? 'Enter a valid email address'
+    const weak = passwordPolicyProblem(password, { email, phone, name });
+    const problem = NAME_PROBLEM(name)
+      ?? (!EMAIL_RE.test(email.trim())
+        ? 'Enter a valid email address, e.g. name@example.com'
         : !looksLikePhone(phone)
           ? 'Enter your mobile number, e.g. 050 123 4567'
-          : password.length < 8
-            ? 'Password must be at least 8 characters'
+          : weak
+            ? weak
             : !termsAccepted
               ? 'Please accept the Terms of Service and Privacy Policy'
-              : '';
+              : '');
     if (problem) {
       setError(problem);
       return;
@@ -238,16 +253,12 @@ export default function AuthPage() {
               onChange={(e) => setLoginEmail(e.target.value)}
               required
             />
-            <Input
-              label="Password"
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              value={loginPassword}
-              onChange={(e) => setLoginPassword(e.target.value)}
-              required
-            />
+            <PasswordField label="Password" name="password" value={loginPassword} onChange={setLoginPassword} />
+            <div className="-mt-2 text-right">
+              <Link href={`/forgot-password${EMAIL_RE.test(loginEmail.trim()) ? `?email=${encodeURIComponent(loginEmail.trim())}` : ''}`} className="text-sm font-semibold text-blue-600 hover:underline">
+                Forgot password?
+              </Link>
+            </div>
             <Button type="submit" isLoading={loading} className="w-full">
               Sign In
             </Button>
@@ -291,7 +302,7 @@ export default function AuthPage() {
                   autoComplete="one-time-code"
                   inputMode="numeric"
                   placeholder="000000"
-                  hint={`We sent a 6-digit code to ${phone}`}
+                  hint={`We sent a 6-digit code to ${phone.trim()}`}
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   required
@@ -299,11 +310,21 @@ export default function AuthPage() {
                 <Button type="submit" isLoading={loading} className="w-full">
                   Verify & Sign In
                 </Button>
-                <Button type="button" variant="ghost" onClick={() => { setShowOtp(false); setOtp(''); setError(''); }} className="w-full">
-                  Back
-                </Button>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <button type="button" onClick={() => { setShowOtp(false); setOtp(''); setError(''); setNotice(''); }} className="font-semibold text-gray-600 hover:underline">
+                    Change number
+                  </button>
+                  <button type="button" disabled={resendIn > 0 || loading} onClick={() => void handleGetOtp()} className="font-semibold text-blue-600 hover:underline disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline">
+                    {resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
+                  </button>
+                </div>
               </>
             )}
+            <p className="text-center text-xs text-gray-500">
+              New here? Signing in with a code creates your account, and means you agree to the{' '}
+              <Link href="/terms" target="_blank" className="font-semibold text-blue-600 hover:underline">Terms</Link> and{' '}
+              <Link href="/privacy" target="_blank" className="font-semibold text-blue-600 hover:underline">Privacy Policy</Link>.
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -326,6 +347,7 @@ export default function AuthPage() {
               name="name"
               autoComplete="name"
               placeholder="John Doe"
+              maxLength={100}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -354,16 +376,15 @@ export default function AuthPage() {
               error={taken.phone ? 'This mobile number is already registered' : ''}
               required
             />
-            <Input
+            <PasswordField
               label="Password"
-              type="password"
               name="new-password"
               autoComplete="new-password"
-              placeholder="••••••••"
-              hint="At least 8 characters"
+              strength
+              context={{ email, phone, name }}
+              hint="At least 8 characters. A few words together is easy to remember and hard to guess."
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
+              onChange={setPassword}
             />
             <label className="flex items-start gap-3">
               <input

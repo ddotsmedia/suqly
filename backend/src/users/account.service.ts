@@ -11,7 +11,8 @@ import { WishlistItem, WishlistShare } from '../listings/wishlist.entity';
 import { PushSubscription } from '../notifications/push-subscription.entity';
 import { Notification } from '../notifications/notification.entity';
 
-export const PASSWORD_MIN = 8;
+import { hasRealPassword, passwordProblem, PASSWORD_MIN } from '../auth/password-policy';
+export { PASSWORD_MIN };
 export const DELETED_USERNAME_PREFIX = 'deleted-';
 
 export function isDeletedUser(user: Pick<User, 'username'> | null | undefined): boolean {
@@ -28,21 +29,28 @@ export class AccountService {
 
   async hasPassword(userId: number): Promise<boolean> {
     const user = await this.users.findOne({ where: { id: userId }, select: ['id', 'passwordHash'] });
-    return Boolean(user?.passwordHash);
+    // Accounts made by phone code store a marker, not a password; they set one without a current one.
+    return hasRealPassword(user?.passwordHash);
   }
 
   // Sets or changes the email sign-in password. When one exists, the current one is required.
-  async changePassword(userId: number, currentPassword: string | undefined, newPassword: string): Promise<void> {
-    if (typeof newPassword !== 'string' || newPassword.length < PASSWORD_MIN || newPassword.length > 128) {
-      throw new BadRequestException(`Password must be ${PASSWORD_MIN} to 128 characters.`);
-    }
-    const user = await this.users.findOne({ where: { id: userId }, select: ['id', 'username', 'passwordHash'] });
+  // Returns the updated user so the caller can issue a fresh session: the old tokens, on this and
+  // every other device, stop working because the password fingerprint changed.
+  async changePassword(userId: number, currentPassword: string | undefined, newPassword: string): Promise<User> {
+    const user = await this.users.findOne({ where: { id: userId }, select: ['id', 'username', 'email', 'phone', 'role', 'displayName', 'passwordHash'] });
     if (!user || isDeletedUser(user)) throw new NotFoundException('Account not found');
-    if (user.passwordHash) {
-      const ok = typeof currentPassword === 'string' && (await bcrypt.compare(currentPassword, user.passwordHash));
+    const weak = passwordProblem(newPassword, { email: user.email, phone: user.phone, name: user.displayName });
+    if (weak) throw new BadRequestException(weak);
+    if (hasRealPassword(user.passwordHash)) {
+      const ok = typeof currentPassword === 'string' && (await bcrypt.compare(currentPassword, user.passwordHash).catch(() => false));
       if (!ok) throw new UnauthorizedException('Current password is incorrect.');
+      if (await bcrypt.compare(newPassword, user.passwordHash).catch(() => false)) {
+        throw new BadRequestException('Choose a password different from the current one.');
+      }
     }
-    await this.users.update(userId, { passwordHash: await bcrypt.hash(newPassword, 10) });
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    await this.users.update(userId, { passwordHash: user.passwordHash });
+    return user;
   }
 
   // Deletes the account by removing personal data in place. The row stays so messages and

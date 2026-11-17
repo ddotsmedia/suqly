@@ -1,3 +1,4 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { HttpExceptionFilter } from './http-exception.filter';
 
 const host = () => {
@@ -16,5 +17,11 @@ describe('HttpExceptionFilter', () => {
     const { res, host: h } = host();
     new HttpExceptionFilter().catch(new Error('boom'), h);
     expect(res.status).toHaveBeenCalledWith(500);
+  });
+  it('passes plain-string HttpException messages through (rate limits, OTP resend wait)', () => {
+    const { res, host: h } = host();
+    new HttpExceptionFilter().catch(new HttpException('Please wait a minute before requesting another code', HttpStatus.TOO_MANY_REQUESTS), h);
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Please wait a minute before requesting another code' }));
   });
 });

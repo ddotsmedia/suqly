@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
 import { SmsService } from './sms.service';
+import { JWT_OPTIONS } from './session';
 import { User } from '../users/user.entity';
 import { NotificationsModule } from '../notifications/notifications.module';
 
@@ -14,10 +15,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     TypeOrmModule.forFeature([User]),
     NotificationsModule,
     PassportModule,
-    JwtModule.register({
-      secret: process.env.JWT_SECRET || 'suqly-super-secret-key-dev-only',
-      signOptions: { expiresIn: '7d' },
-    }),
+    JwtModule.register(JWT_OPTIONS()),
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, SmsService],

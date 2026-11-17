@@ -7,7 +7,7 @@ import { AlertTriangle, ArrowRight, BadgeCheck, Bell, KeyRound, Loader2, Mail, P
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
-import { passwordProblem } from '@/lib/account';
+import { isPlaceholderEmail, passwordProblem } from '@/lib/account';
 
 interface Me {
   id: number;
@@ -62,6 +62,10 @@ export default function AccountPage() {
   const [pwMsg, setPwMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [savingPw, setSavingPw] = useState(false);
 
+  const [newEmail, setNewEmail] = useState('');
+  const [emailMsg, setEmailMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [savingEmail, setSavingEmail] = useState(false);
+
   const [deleteWord, setDeleteWord] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -78,6 +82,9 @@ export default function AccountPage() {
         setBio(res.data?.bio ?? '');
       })
       .catch(() => setSignedIn(false));
+    if (new URLSearchParams(window.location.search).get('reset') === '1') {
+      setPwMsg({ kind: 'ok', text: 'Your new password is saved. Other devices have been signed out.' });
+    }
     apiCall('/users/me/account')
       .then((res) => setHasPassword(Boolean(res.data?.hasPassword)))
       .catch(() => {});
@@ -101,25 +108,55 @@ export default function AccountPage() {
 
   async function savePassword(e: FormEvent) {
     e.preventDefault();
-    const problem = passwordProblem(newPassword, confirmPassword, hasPassword ? currentPassword : undefined);
+    const problem = passwordProblem(newPassword, confirmPassword, hasPassword ? currentPassword : undefined, {
+      email: isPlaceholderEmail(me?.email) ? '' : me?.email,
+      phone: me?.phone,
+      name: me?.displayName,
+    });
     if (problem) return setPwMsg({ kind: 'error', text: problem });
     setSavingPw(true);
     setPwMsg(null);
     try {
-      await apiCall('/users/me/password', {
+      const res = await apiCall('/users/me/password', {
         method: 'POST',
         body: JSON.stringify({ currentPassword: hasPassword ? currentPassword : undefined, newPassword }),
       });
-      setPwMsg({ kind: 'ok', text: hasPassword ? 'Password changed.' : 'Password set. You can now also sign in with your email.' });
+      // Changing the password signs out every session; this one gets a fresh token.
+      if (res?.token) localStorage.setItem('auth_token', res.token);
+      setPwMsg({
+        kind: 'ok',
+        text: hasPassword
+          ? 'Password changed. Other devices have been signed out.'
+          : isPlaceholderEmail(me?.email)
+            ? 'Password set. Add your email above to also sign in with email and password.'
+            : 'Password set. You can now also sign in with your email.',
+      });
       setHasPassword(true);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      const unauthorized = err instanceof Error && err.message.includes('401');
-      setPwMsg({ kind: 'error', text: unauthorized ? 'Your current password is incorrect.' : 'Could not update your password. Try again.' });
+      setPwMsg({ kind: 'error', text: (err as Error).message?.startsWith('API Error') ? 'Could not update your password. Try again.' : (err as Error).message });
     } finally {
       setSavingPw(false);
+    }
+  }
+
+  async function addEmail(e: FormEvent) {
+    e.preventDefault();
+    const value = newEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(value)) return setEmailMsg({ kind: 'error', text: 'Enter a valid email, e.g. name@example.com' });
+    setSavingEmail(true);
+    setEmailMsg(null);
+    try {
+      const res = await apiCall('/auth/add-email', { method: 'POST', body: JSON.stringify({ email: value }) });
+      setMe((m) => (m ? { ...m, email: value, emailVerified: false } : m));
+      setNewEmail('');
+      setEmailMsg({ kind: 'ok', text: res?.message ?? 'Email added. Check your inbox to confirm it.' });
+    } catch (err) {
+      setEmailMsg({ kind: 'error', text: (err as Error).message?.startsWith('API Error') ? 'Could not add the email. Try again.' : (err as Error).message });
+    } finally {
+      setSavingEmail(false);
     }
   }
 
@@ -198,14 +235,28 @@ export default function AccountPage() {
                 <div className="rounded-2xl bg-gray-50 p-4">
                   <dt className="flex items-center gap-2 text-sm text-gray-500"><Mail className="h-4 w-4" aria-hidden="true" /> Email</dt>
                   <dd className="mt-1 flex items-center gap-2 font-semibold text-gray-900 break-all">
-                    {me.email || 'Not added'}
-                    {me.email && me.emailVerified && <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-label="Verified" />}
+                    {isPlaceholderEmail(me.email) ? 'Not added' : me.email}
+                    {!isPlaceholderEmail(me.email) && me.emailVerified && <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-label="Verified" />}
                   </dd>
-                  {me.email && !me.emailVerified && (
-                    <Link href="/verify-email" className="mt-1 inline-block text-sm font-semibold text-blue-700 hover:underline">Verify email</Link>
+                  {!isPlaceholderEmail(me.email) && !me.emailVerified && (
+                    <Link href={`/verify-email?email=${encodeURIComponent(me.email ?? '')}`} className="mt-1 inline-block text-sm font-semibold text-blue-700 hover:underline">Verify email</Link>
                   )}
                 </div>
               </dl>
+              {isPlaceholderEmail(me.email) && (
+                <form onSubmit={addEmail} className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-4">
+                  <label className="block">
+                    <span className="text-sm font-semibold text-gray-800">Add your email</span>
+                    <span className="block text-xs text-gray-600">Get account emails, and sign in with a password or reset it if you lose your phone.</span>
+                    <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+                      <input type="email" inputMode="email" autoComplete="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="name@example.com" className={`${inputClass} mt-0 sm:flex-1`} />
+                      <button disabled={savingEmail} className="rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{savingEmail ? 'Adding…' : 'Add email'}</button>
+                    </div>
+                  </label>
+                  {emailMsg && <Notice kind={emailMsg.kind}>{emailMsg.text}</Notice>}
+                </form>
+              )}
+              {emailMsg && !isPlaceholderEmail(me.email) && <Notice kind={emailMsg.kind}>{emailMsg.text}</Notice>}
               <p className="mt-3 text-xs text-gray-500">To change your mobile number or email, contact support from the Help page.</p>
 
               <form onSubmit={savePassword} className="mt-6 space-y-4 border-t border-gray-100 pt-6">
@@ -227,7 +278,7 @@ export default function AccountPage() {
                     <input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={inputClass} />
                   </label>
                 </div>
-                <p className="text-xs text-gray-500">At least 8 characters.</p>
+                <p className="text-xs text-gray-500">At least 8 characters, not a common password or your own email or number. A few words together works well.</p>
                 <button disabled={savingPw} className="rounded-xl bg-emerald-600 px-5 py-2.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
                   {savingPw ? 'Saving…' : hasPassword ? 'Change password' : 'Set password'}
                 </button>

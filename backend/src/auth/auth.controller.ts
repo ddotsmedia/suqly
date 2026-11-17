@@ -1,7 +1,16 @@
-import { Controller, Post, Body, Headers, BadRequestException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Controller, Post, Body, Headers, BadRequestException, UseGuards, Request } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtGuard } from './jwt.guard';
+import { cleanName, PASSWORD_MAX } from './password-policy';
 import { AuthService } from './auth.service';
 import { normalizePhone } from './phone';
+
+// Stricter than the old one-@-one-dot check: no spaces, quotes or consecutive dots, a real TLD.
+const EMAIL_RE = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
+const cleanEmail = (v: unknown) => {
+  const e = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  return EMAIL_RE.test(e) && e.length <= 100 && !e.includes('..') ? e : null;
+};
 
 const PHONE_HELP = 'Enter a valid mobile number, e.g. 050 123 4567 or +971 50 123 4567';
 
@@ -30,29 +39,25 @@ export class AuthController {
     @Body()
     body: { name: string; email: string; phone: string; password: string; termsAccepted?: boolean },
   ) {
-    const name = (body.name ?? '').trim();
-    const email = (body.email ?? '').trim().toLowerCase();
+    const named = cleanName(body?.name);
+    const email = cleanEmail(body?.email);
     // Accepts local and international formats, including Arabic-Indic digits.
-    const phone = normalizePhone(body.phone);
+    const phone = normalizePhone(body?.phone);
 
-    if (!name) {
-      throw new BadRequestException('Name is required');
+    if ('problem' in named) {
+      throw new BadRequestException(named.problem);
     }
-    if (name.length > 100) {
-      throw new BadRequestException('Name must be 100 characters or fewer');
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 100) {
-      throw new BadRequestException('A valid email is required');
+    const name = named.name;
+    if (!email) {
+      throw new BadRequestException('Enter a valid email address, e.g. name@example.com');
     }
     if (!phone) {
       throw new BadRequestException(PHONE_HELP);
     }
-    if (typeof body.password !== 'string' || body.password.length < 8) {
-      throw new BadRequestException('Password must be at least 8 characters');
+    if (typeof body.password !== 'string') {
+      throw new BadRequestException('Password is required');
     }
-    if (body.password.length > 128) {
-      throw new BadRequestException('Password must be 128 characters or fewer');
-    }
+    // Strength (common passwords, own email/phone) is checked in the service.
     if (body.termsAccepted !== true) {
       throw new BadRequestException('You must accept the terms');
     }
@@ -68,7 +73,7 @@ export class AuthController {
   @Post('verify-otp')
   @ApiOperation({ summary: 'Verify OTP and get JWT token' })
   @ApiResponse({ status: 200, description: 'Token issued successfully' })
-  async verifyOtp(@Body() body: { phone: string; code: string }) {
+  async verifyOtp(@Body() body: { phone: string; code: string; termsAccepted?: boolean }) {
     const phone = normalizePhone(body?.phone);
     const code = typeof body?.code === 'string' ? body.code.trim() : '';
     if (!phone || !code) {
@@ -79,15 +84,15 @@ export class AuthController {
       throw new BadRequestException('Code must be 6 digits');
     }
 
-    return this.authService.verifyOTP(phone, code);
+    return this.authService.verifyOTP(phone, code, body?.termsAccepted === true);
   }
 
   @Post('login-email')
   @ApiOperation({ summary: 'Sign in with email and password' })
   @ApiResponse({ status: 200, description: 'Token issued successfully' })
   async loginEmail(@Body() body: { email: string; password: string }) {
-    const email = (body.email ?? '').trim().toLowerCase();
-    if (!email || !body.password) {
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    if (!email || typeof body?.password !== 'string' || !body.password) {
       throw new BadRequestException('Email and password are required');
     }
 
@@ -97,7 +102,7 @@ export class AuthController {
   @Post('verify-email')
   @ApiOperation({ summary: 'Confirm an email address with the emailed link token' })
   async verifyEmail(@Body() body: { token: string }) {
-    if (!body.token || !/^[a-f0-9]{64}$/.test(body.token)) {
+    if (typeof body?.token !== 'string' || !/^[a-f0-9]{64}$/.test(body.token)) {
       throw new BadRequestException('A valid verification token is required');
     }
     return this.authService.verifyEmail(body.token);
@@ -106,10 +111,42 @@ export class AuthController {
   @Post('resend-verification')
   @ApiOperation({ summary: 'Send a new email verification link' })
   async resendVerification(@Body() body: { email: string }) {
-    if (!body.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
+    const email = cleanEmail(body?.email);
+    if (!email) {
       throw new BadRequestException('A valid email is required');
     }
-    return this.authService.resendVerification(body.email);
+    return this.authService.resendVerification(email);
+  }
+
+  @Post('forgot-password')
+  @ApiOperation({ summary: 'Email a one-hour password reset link (same answer whether or not the email exists)' })
+  async forgotPassword(@Body() body: { email: string }) {
+    const email = cleanEmail(body?.email);
+    if (!email) {
+      throw new BadRequestException('Enter a valid email address');
+    }
+    return this.authService.forgotPassword(email);
+  }
+
+  @Post('reset-password')
+  @ApiOperation({ summary: 'Set a new password with the emailed reset link; signs out other devices' })
+  async resetPassword(@Body() body: { token: string; password: string }) {
+    if (typeof body?.token !== 'string' || body.token.length > 1000 || typeof body?.password !== 'string' || body.password.length > PASSWORD_MAX) {
+      throw new BadRequestException('A reset link and a new password are required');
+    }
+    return this.authService.resetPassword(body.token, body.password);
+  }
+
+  @Post('add-email')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Add an email to an account created by phone code' })
+  async addEmail(@Body() body: { email: string }, @Request() req: any) {
+    const email = cleanEmail(body?.email);
+    if (!email) {
+      throw new BadRequestException('Enter a valid email address, e.g. name@example.com');
+    }
+    return this.authService.addEmail(req.user.id, email);
   }
 
   @Post('logout')
@@ -127,7 +164,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Admin login with username and password' })
   @ApiResponse({ status: 200, description: 'Admin token issued successfully' })
   async loginAdmin(@Body() body: { username: string; password: string }) {
-    if (!body.username || !body.password) {
+    if (typeof body?.username !== 'string' || typeof body?.password !== 'string' || !body.username || !body.password) {
       throw new BadRequestException('Username and password are required');
     }
 
