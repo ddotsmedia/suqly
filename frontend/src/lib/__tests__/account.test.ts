@@ -15,3 +15,28 @@ describe('passwordProblem', () => {
     expect(passwordProblem('same-pass-1', 'same-pass-1', 'same-pass-1')).toMatch(/different/);
   });
 });
+
+import { isPlaceholderEmail, NAME_PROBLEM, passwordPolicyProblem, passwordScore } from '@/lib/account';
+
+describe('password policy (mirrors the API)', () => {
+  it('refuses common and personal passwords', () => {
+    expect(passwordPolicyProblem('Password123')).toMatch(/easy/);
+    expect(passwordPolicyProblem('aaaaaaaaa')).toMatch(/easy/);
+    expect(passwordPolicyProblem('sara.k-1990', { email: 'sara.k@x.com' })).toMatch(/email/);
+    expect(passwordPolicyProblem('0501234567', { phone: '+971501234567' })).toMatch(/mobile/);
+    expect(passwordPolicyProblem('blue camel sunset')).toBeNull();
+  });
+  it('scores 0–4', () => {
+    expect(passwordScore('')).toBe(0);
+    expect(passwordScore('password1')).toBe(1);
+    expect(passwordScore('blue camel')).toBe(2);
+    expect(passwordScore('Blue camel 7')).toBe(4);
+  });
+  it('checks names and spots placeholder emails', () => {
+    expect(NAME_PROBLEM('A')).toMatch(/2 characters/);
+    expect(NAME_PROBLEM('visit www.x.com')).toMatch(/link/);
+    expect(NAME_PROBLEM('مريم')).toBeNull();
+    expect(isPlaceholderEmail('971501234567@suqly.local')).toBe(true);
+    expect(isPlaceholderEmail('a@b.co')).toBe(false);
+  });
+});

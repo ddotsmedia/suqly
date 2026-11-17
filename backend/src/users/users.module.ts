@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { JWT_OPTIONS } from '../auth/session';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BlocksModule } from '../blocks/blocks.module';
 import { UsersService } from './users.service';
@@ -14,7 +16,7 @@ import { AccountService } from './account.service';
 import { StoresService } from './stores.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Listing, Review, Message]), BlocksModule],
+  imports: [TypeOrmModule.forFeature([User, Listing, Review, Message]), BlocksModule, JwtModule.register(JWT_OPTIONS())],
   controllers: [UsersController, SellersController],
   providers: [UsersService, SellerStatsService, ReviewsService, AccountService, StoresService],
   exports: [UsersService, SellerStatsService, AccountService],

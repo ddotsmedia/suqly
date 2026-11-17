@@ -15,6 +15,9 @@ export class RateLimitGuard implements CanActivate {
     '/auth/register': 5,
     '/auth/resend-verification': 3,
     '/auth/verify-email': 10,
+    '/auth/forgot-password': 3,
+    '/auth/reset-password': 10,
+    '/auth/add-email': 5,
   };
 
   canActivate(context: ExecutionContext): boolean {

@@ -1,3 +1,5 @@
+import { JwtService } from '@nestjs/jwt';
+import { sessionPayload } from '../auth/session';
 import { AccountService } from './account.service';
 import { Controller, Get, Put, Post, Delete, Param, Body, Request, UseGuards, ForbiddenException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
@@ -17,6 +19,7 @@ export class UsersController {
     private reviewsService: ReviewsService,
     private blocksService: BlocksService,
     private accountService: AccountService,
+    private jwtService: JwtService,
   ) {}
 
   @Get('me')
@@ -58,8 +61,9 @@ export class UsersController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Set or change the sign-in password' })
   async changePassword(@Body() body: { currentPassword?: string; newPassword: string }, @Request() req: any) {
-    await this.accountService.changePassword(req.user.id, body?.currentPassword, body?.newPassword);
-    return { success: true };
+    const user = await this.accountService.changePassword(req.user.id, body?.currentPassword, body?.newPassword);
+    // Other devices are signed out; this one gets a fresh token so it stays signed in.
+    return { success: true, token: this.jwtService.sign(sessionPayload(user)) };
   }
 
   @Post('me/delete')

@@ -11,7 +11,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest();
 
     let status = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-    let message = exception instanceof HttpException ? (exception.getResponse() as any)?.message || 'Error' : 'Internal server error';
+    // new HttpException('text', status) has a plain string response; it used to come out as "Error".
+    const body = exception instanceof HttpException ? exception.getResponse() : null;
+    let message = exception instanceof HttpException ? (typeof body === 'string' ? body : (body as any)?.message) || exception.message || 'Error' : 'Internal server error';
 
     // Postgres "invalid input syntax" (e.g. /users/abc reaching an integer column) is a bad request, not a crash.
     const pgCode = (exception as { code?: string; driverError?: { code?: string } })?.driverError?.code ?? (exception as { code?: string })?.code;

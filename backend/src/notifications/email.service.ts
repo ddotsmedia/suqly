@@ -52,6 +52,23 @@ export class EmailService {
     }
   }
 
+  async sendPasswordReset(email: string, displayName: string, link: string): Promise<void> {
+    if (!this.ensureInitialized()) {
+      console.log(`[EMAIL] Password reset email queued for ${email} (SendGrid not configured)`);
+      return;
+    }
+    try {
+      await sgMail.send({
+        to: email,
+        from: this.fromEmail,
+        subject: 'Reset your Suqly password',
+        html: `<p>Hi ${escapeHtml(displayName || 'there')},</p><p>Someone asked to reset the password for your Suqly account.</p><p><a href="${link}">Choose a new password</a></p><p>This link works once and expires in 1 hour. If you did not ask for this, ignore this email; your password stays the same.</p>`,
+      });
+    } catch (error) {
+      console.error('SendGrid error:', error);
+    }
+  }
+
   async sendWelcome(email: string, displayName: string): Promise<void> {
     if (!this.ensureInitialized()) {
       console.log(`[EMAIL] Welcome email to ${email}`);

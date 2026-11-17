@@ -8,6 +8,7 @@ import { User } from '../users/user.entity';
 import { ConflictException } from '@nestjs/common';
 
 let phoneOwner: any = null;
+let emailOwner: any = null;
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -29,7 +30,8 @@ describe('AuthService', () => {
             findOne: jest.fn(),
             exist: jest.fn(async () => false),
             createQueryBuilder: jest.fn(() => {
-              const qb: any = { where: () => qb, orWhere: () => qb, orderBy: () => qb, getOne: async () => phoneOwner };
+              let byEmail = false;
+              const qb: any = { where: (sql: string) => ((byEmail = sql.includes('email')), qb), orWhere: () => qb, orderBy: () => qb, getOne: async () => (byEmail ? emailOwner : phoneOwner) };
               return qb;
             }),
             create: jest.fn(),
@@ -80,11 +82,12 @@ describe('AuthService', () => {
 
     afterEach(() => {
       phoneOwner = null;
+      emailOwner = null;
     });
 
     it('rejects an email that is already registered', async () => {
       const repo = (service as any).usersRepository;
-      repo.exist.mockResolvedValueOnce(true);
+      emailOwner = { id: 3, email: 'Test@Example.com' }; // older row saved with capitals
       await expect(service.register(input)).rejects.toThrow('The email test@example.com is already registered');
       expect(repo.save).not.toHaveBeenCalled();
     });
@@ -98,7 +101,7 @@ describe('AuthService', () => {
 
     it('names both when the email and the number are both taken', async () => {
       const repo = (service as any).usersRepository;
-      repo.exist.mockResolvedValueOnce(true);
+      emailOwner = { id: 3 };
       phoneOwner = { id: 5 };
       await expect(service.register(input)).rejects.toThrow(/test@example\.com and the mobile number \+971 50 937 9212/);
     });

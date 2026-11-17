@@ -15,6 +15,7 @@ interface InputProps {
   required?: boolean;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
+  maxLength?: number;
 }
 
 export default function Input({
@@ -32,6 +33,7 @@ export default function Input({
   required = false,
   className = '',
   size = 'md',
+  maxLength,
 }: InputProps) {
   const id = useId();
   const sizeClasses = {
@@ -53,6 +55,7 @@ export default function Input({
         name={name}
         autoComplete={autoComplete}
         inputMode={inputMode}
+        maxLength={maxLength}
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? `${id}-note` : undefined}

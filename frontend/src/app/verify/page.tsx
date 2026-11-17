@@ -5,8 +5,11 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
+import { isPlaceholderEmail } from '@/lib/account';
 
 interface VerificationFlags {
+  email: string;
+  hasEmail: boolean;
   emailVerified: boolean;
   phoneVerified: boolean;
   idVerified: boolean;
@@ -23,6 +26,8 @@ export default function VerifyPage() {
         if (cancelled) return;
         const d = res.data ?? {};
         setFlags({
+          email: d.email ?? '',
+          hasEmail: !isPlaceholderEmail(d.email),
           emailVerified: !!d.emailVerified,
           phoneVerified: !!d.phoneVerified,
           idVerified: !!d.idVerified,
@@ -65,7 +70,13 @@ export default function VerifyPage() {
         {status === 'ready' && flags && (
           <ul className="space-y-3">
             <Row label="Phone number" verified={flags.phoneVerified} note="Confirmed when you sign in with a one-time code." />
-            <Row label="Email address" verified={flags.emailVerified} note="Email verification is not available yet." />
+            <Row
+              label="Email address"
+              verified={flags.emailVerified}
+              note={flags.hasEmail ? 'Confirmed when you open the link we email you.' : 'Add an email in your account settings, then confirm it.'}
+              href={flags.hasEmail ? `/verify-email?email=${encodeURIComponent(flags.email)}` : '/account'}
+              linkText={flags.hasEmail ? 'Send a verification link' : 'Add an email'}
+            />
             <Row
               label="Identity (ID)"
               verified={flags.idVerified}

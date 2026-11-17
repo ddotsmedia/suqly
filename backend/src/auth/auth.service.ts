@@ -15,6 +15,9 @@ import { EmailService } from '../notifications/email.service';
 import * as crypto from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { formatPhone, legacyPhoneDigits } from './phone';
+import { hasRealPassword, isPlaceholderEmail, passwordProblem, PLACEHOLDER_EMAIL_DOMAIN, NO_PASSWORD_HASH } from './password-policy';
+import { passwordVersion, RESET_PURPOSE, RESET_TTL, sessionPayload } from './session';
+import { isDeletedUser } from '../users/account.service';
 
 // In-memory OTP state: valid while the API runs as a single instance. Moving it to Redis is Phase 2.
 const otpStore = new Map<string, { code: string; expires: number; attempts: number; sentAt: number }>();
@@ -63,6 +66,19 @@ export class AuthService {
     }
   }
 
+  // Emails are stored lower-case since #143, but older rows may not be; match either.
+  private findByEmail(email: string): Promise<User | null> {
+    return this.usersRepository
+      .createQueryBuilder('u')
+      .where('LOWER(u.email) = :email', { email: email.trim().toLowerCase() })
+      .orderBy('u.id', 'ASC')
+      .getOne();
+  }
+
+  private static frontendBase(): string {
+    return (process.env.FRONTEND_URL || 'https://suqly.com').replace(/\/$/, '');
+  }
+
   // Finds the account for a normalised phone, including rows saved before phones were normalised.
   private findByPhone(phone: string): Promise<User | null> {
     return this.usersRepository
@@ -85,7 +101,7 @@ export class AuthService {
   }
 
   private signFor(user: User): { token: string; user: Partial<User> } {
-    const token = this.jwtService.sign({ sub: user.id, email: user.email, phone: user.phone, role: user.role });
+    const token = this.jwtService.sign(sessionPayload(user));
     return {
       token,
       user: { id: user.id, email: user.email, phone: user.phone, displayName: user.displayName, role: user.role },
@@ -109,17 +125,18 @@ export class AuthService {
 
     await this.smsService.sendOtp(phone, otp);
 
-    return { success: true, message: `OTP sent to ${phone}` };
+    return { success: true, message: 'Code sent' };
   }
 
   async verifyOTP(
     phone: string,
     code: string,
-  ): Promise<{ token: string; user: Partial<User> }> {
+    termsAccepted = false,
+  ): Promise<{ token: string; user: Partial<User>; created?: boolean }> {
     const otpData = otpStore.get(phone);
 
     if (!otpData || otpData.expires < Date.now()) {
-      throw new UnauthorizedException('OTP expired');
+      throw new UnauthorizedException('This code has expired. Request a new one.');
     }
 
     if (!sameCode(otpData.code, code)) {
@@ -127,51 +144,46 @@ export class AuthService {
       // Cap guesses per code across all IPs; after that a new code must be requested.
       if (otpData.attempts >= OTP_MAX_ATTEMPTS) {
         otpStore.delete(phone);
-        throw new UnauthorizedException('Too many wrong codes. Request a new OTP.');
+        throw new UnauthorizedException('Too many wrong codes. Request a new one.');
       }
-      throw new UnauthorizedException('Invalid OTP');
+      throw new UnauthorizedException('That code is not right. Check the SMS and try again.');
     }
 
-    // Delete OTP after successful verification
+    let user = await this.findByPhone(phone);
+    // A first sign-in by code creates the account, so it needs the same consent as Register.
+    // The code is kept so the person can tick the box and continue without a new SMS.
+    if (!user && !termsAccepted) {
+      throw new BadRequestException('Please accept the Terms of Service and Privacy Policy to create your account.');
+    }
+    if (user && isDeletedUser(user)) {
+      otpStore.delete(phone);
+      throw new UnauthorizedException('This account was deleted.');
+    }
+
     otpStore.delete(phone);
 
-    // Find or create user
-    let user = await this.findByPhone(phone);
-
+    let created = false;
     if (!user) {
-      user = this.usersRepository.create({
-        phone,
-        email: `${phone.replace(/\D/g, '')}@suqly.local`,
-        username: await this.uniqueUsername(phone),
-        passwordHash: 'otp-auth',
-        phoneVerified: true,
-        role: 'buyer',
-      });
-      user = await this.usersRepository.save(user);
+      user = await this.usersRepository.save(
+        this.usersRepository.create({
+          phone,
+          email: `${phone.replace(/\D/g, '')}${PLACEHOLDER_EMAIL_DOMAIN}`,
+          username: await this.uniqueUsername(phone),
+          passwordHash: NO_PASSWORD_HASH,
+          phoneVerified: true,
+          role: 'buyer',
+          termsAccepted: true,
+          privacyAccepted: true,
+        }),
+      );
+      created = true;
     } else {
       user.phoneVerified = true;
       user.phone = phone; // store the normalised form from now on
       user = await this.usersRepository.save(user);
     }
 
-    // Generate JWT token
-    const token = this.jwtService.sign({
-      sub: user.id,
-      email: user.email,
-      phone: user.phone,
-      role: user.role,
-    });
-
-    return {
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        phone: user.phone,
-        displayName: user.displayName,
-        role: user.role,
-      },
-    };
+    return { ...this.signFor(user), created };
   }
 
   async register(data: {
@@ -181,7 +193,9 @@ export class AuthService {
     password: string;
   }): Promise<{ success: boolean; message: string; token: string; user: Partial<User> }> {
     // Say exactly which detail is taken, so the user knows what to change.
-    const emailTaken = await this.usersRepository.exist({ where: { email: data.email } });
+    const weak = passwordProblem(data.password, { email: data.email, phone: data.phone, name: data.name });
+    if (weak) throw new BadRequestException(weak);
+    const emailTaken = !!(await this.findByEmail(data.email));
     const phoneTaken = !!(await this.findByPhone(data.phone));
     if (emailTaken && phoneTaken) {
       throw new ConflictException(
@@ -249,8 +263,8 @@ export class AuthService {
 
   // Always returns the same response so the endpoint does not reveal which emails are registered.
   async resendVerification(email: string): Promise<{ success: boolean; message: string }> {
-    const user = await this.usersRepository.findOne({ where: { email: email.trim().toLowerCase() } });
-    if (user && !user.emailVerified) {
+    const user = await this.findByEmail(email);
+    if (user && !user.emailVerified && !isPlaceholderEmail(user.email) && !isDeletedUser(user)) {
       await this.issueVerification(user);
     }
     return { success: true, message: 'If that email is registered and not yet verified, a new link has been sent.' };
@@ -261,32 +275,79 @@ export class AuthService {
     email: string,
     password: string,
   ): Promise<{ token: string; user: Partial<User> }> {
-    const user = await this.usersRepository.findOne({ where: { email } });
+    const user = await this.findByEmail(email);
     const valid =
       !!user &&
-      user.passwordHash !== 'otp-auth' &&
+      !isDeletedUser(user) &&
+      hasRealPassword(user.passwordHash) &&
       (await bcrypt.compare(password, user.passwordHash).catch(() => false)); // malformed hash = no login, not 500
     if (!user || !valid) {
       throw new UnauthorizedException('Invalid email or password');
     }
+    return this.signFor(user);
+  }
 
-    const token = this.jwtService.sign({
-      sub: user.id,
-      email: user.email,
-      phone: user.phone,
-      role: user.role,
-    });
+  // Always the same answer, so the form does not reveal which emails have accounts.
+  async forgotPassword(email: string): Promise<{ success: boolean; message: string }> {
+    const message = 'If an account uses that email, we have sent a link to reset the password. It works for 1 hour.';
+    const user = await this.findByEmail(email);
+    if (!user || isDeletedUser(user) || isPlaceholderEmail(user.email)) return { success: true, message };
+    const token = this.jwtService.sign(
+      { sub: user.id, purpose: RESET_PURPOSE, pv: passwordVersion(user.passwordHash) },
+      { expiresIn: RESET_TTL },
+    );
+    try {
+      await this.emailService.sendPasswordReset(user.email, user.displayName, `${AuthService.frontendBase()}/reset-password?token=${token}`);
+    } catch (error) {
+      console.error('Password reset email failed:', error);
+    }
+    return { success: true, message };
+  }
 
-    return {
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        phone: user.phone,
-        displayName: user.displayName,
-        role: user.role,
-      },
-    };
+  // Sets a new password from an emailed link. The link is single use: once the password changes,
+  // its fingerprint no longer matches. Opening it also proves the inbox, so the email is verified.
+  async resetPassword(token: string, password: string): Promise<{ success: boolean; message: string; token: string; user: Partial<User> }> {
+    const invalid = new BadRequestException('This reset link is invalid or has expired. Request a new one.');
+    let payload: { sub?: number; purpose?: string; pv?: string };
+    try {
+      payload = this.jwtService.verify(token);
+    } catch {
+      throw invalid;
+    }
+    if (payload.purpose !== RESET_PURPOSE || !payload.sub) throw invalid;
+    const user = await this.usersRepository.findOne({ where: { id: payload.sub } });
+    if (!user || isDeletedUser(user) || passwordVersion(user.passwordHash) !== payload.pv) throw invalid;
+    const weak = passwordProblem(password, { email: user.email, phone: user.phone, name: user.displayName });
+    if (weak) throw new BadRequestException(weak);
+    user.passwordHash = await bcrypt.hash(password, 10);
+    user.emailVerified = true;
+    user.emailVerificationTokenHash = null;
+    user.emailVerificationExpiresAt = null;
+    await this.usersRepository.save(user);
+    return { success: true, message: 'Password changed. You are signed in, and signed out on other devices.', ...this.signFor(user) };
+  }
+
+  // Accounts made by phone code have no real email. This lets them add one (then verify it),
+  // so they can also sign in with a password and recover the account by email.
+  async addEmail(userId: number, email: string): Promise<{ success: boolean; message: string }> {
+    const user = await this.usersRepository.findOne({ where: { id: userId } });
+    if (!user || isDeletedUser(user)) throw new UnauthorizedException();
+    if (!isPlaceholderEmail(user.email)) {
+      throw new BadRequestException('Your account already has an email. To change it, contact support from the Help page.');
+    }
+    const existing = await this.findByEmail(email);
+    if (existing && existing.id !== user.id) {
+      throw new ConflictException('That email is already used by another account.');
+    }
+    user.email = email;
+    user.emailVerified = false;
+    try {
+      await this.issueVerification(user);
+    } catch (error) {
+      if ((error as { code?: string })?.code === '23505') throw new ConflictException('That email is already used by another account.');
+      throw error;
+    }
+    return { success: true, message: `Email added. We sent a link to ${email} to confirm it.` };
   }
 
   async logout(token: string): Promise<{ success: boolean }> {
@@ -308,14 +369,13 @@ export class AuthService {
     password: string,
   ): Promise<{ token: string; user: Partial<User> }> {
     const login = username.trim();
-    const user = await this.usersRepository.findOne({
-      where: [{ email: login.toLowerCase() }, { username: login }],
-    });
+    const user = (await this.findByEmail(login)) ?? (await this.usersRepository.findOne({ where: { username: login } }));
     // Same message for every failure so the form does not reveal which accounts exist or are staff.
     const valid =
       !!user &&
       ['admin', 'moderator', 'staff'].includes(user.role) &&
-      user.passwordHash !== 'otp-auth' &&
+      !isDeletedUser(user) &&
+      hasRealPassword(user.passwordHash) &&
       (await bcrypt.compare(password, user.passwordHash).catch(() => false));
     if (!user || !valid) {
       throw new UnauthorizedException('Invalid admin email or password');

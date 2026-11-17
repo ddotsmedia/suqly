@@ -1,0 +1,20 @@
+import * as crypto from 'crypto';
+
+export const JWT_SECRET = () => process.env.JWT_SECRET || 'suqly-super-secret-key-dev-only';
+export const JWT_OPTIONS = () => ({ secret: JWT_SECRET(), signOptions: { expiresIn: '7d' as const } });
+
+// A short fingerprint of the stored password hash. Every token carries it, and the JWT strategy
+// compares it with the current hash, so changing or resetting a password signs out every other
+// device without a sessions table. It reveals nothing about the hash (keyed, truncated).
+export function passwordVersion(passwordHash: string | null | undefined): string {
+  return crypto.createHmac('sha256', JWT_SECRET()).update(passwordHash ?? '').digest('base64url').slice(0, 12);
+}
+
+export function sessionPayload(user: { id: number; email: string; phone: string | null; role: string; passwordHash?: string | null }) {
+  return { sub: user.id, email: user.email, phone: user.phone, role: user.role, pv: passwordVersion(user.passwordHash) };
+}
+
+// Password-reset links are JWTs with their own purpose and the same fingerprint, so a link
+// stops working the moment the password changes (single use) and cannot be used as a session.
+export const RESET_PURPOSE = 'pwreset';
+export const RESET_TTL = '1h';

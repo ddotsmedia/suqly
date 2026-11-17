@@ -29,6 +29,17 @@ export function setAdminToken(token: string, remember: boolean) {
   }
 }
 
+// Swap in a fresh token where the old one was kept (after a password change signs out old tokens).
+export function replaceAdminToken(token: string) {
+  let remember = false;
+  try {
+    remember = !sessionStorage.getItem(KEY) && !!localStorage.getItem(KEY);
+  } catch {
+    /* ignore */
+  }
+  setAdminToken(token, remember);
+}
+
 export function clearAdminToken() {
   try {
     sessionStorage.removeItem(KEY);
