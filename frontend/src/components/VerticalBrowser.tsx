@@ -6,7 +6,7 @@ import { Loader2, SlidersHorizontal, X } from 'lucide-react';
 import ListingCards from '@/components/ListingCards';
 import { apiCall } from '@/lib/api';
 import { EMIRATES, ListingSummary, readListingsBody } from '@/lib/site';
-import { BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CURRENT_YEAR, FUELS, PROPERTY_TYPES, TRANSMISSIONS } from '@/lib/verticals';
+import { BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CURRENT_YEAR, FUELS, PROPERTY_TYPES, TRANSMISSIONS } from '@/lib/verticals';
 
 type Vertical = 'motors' | 'property';
 
@@ -78,6 +78,7 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
     const next = new URLSearchParams(params.toString());
     if (value) next.set(key, value);
     else next.delete(key);
+    if (key === 'make') next.delete('model'); // models belong to a make
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
@@ -126,7 +127,15 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
           )}
           <label className="block text-sm font-medium text-gray-700">
             Model
-            <input defaultValue={values.model ?? ''} placeholder="e.g. Camry" onBlur={(e) => setValue('model', e.target.value.trim())} onKeyDown={(e) => e.key === 'Enter' && setValue('model', (e.target as HTMLInputElement).value.trim())} className={fieldClass} />
+            {(CAR_MODELS[fixed.make ?? values.make ?? ''] ?? []).length ? (
+              <select value={values.model ?? ''} onChange={(e) => setValue('model', e.target.value)} className={fieldClass}>
+                <option value="">Any model</option>
+                {values.model && !CAR_MODELS[fixed.make ?? values.make ?? ''].includes(values.model) && <option value={values.model}>{values.model}</option>}
+                {CAR_MODELS[fixed.make ?? values.make ?? ''].map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+            ) : (
+              <input key={values.make ?? ''} defaultValue={values.model ?? ''} placeholder="Choose a make, or type e.g. Camry" onBlur={(e) => setValue('model', e.target.value.trim())} onKeyDown={(e) => e.key === 'Enter' && setValue('model', (e.target as HTMLInputElement).value.trim())} className={fieldClass} />
+            )}
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="block text-sm font-medium text-gray-700">
