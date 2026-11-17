@@ -4,6 +4,13 @@ interface RequestOptions extends RequestInit {
   headers?: Record<string, string>;
 }
 
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 export async function apiCall(
   endpoint: string,
   options: RequestOptions = {}
@@ -29,7 +36,15 @@ export async function apiCall(
   });
 
   if (!response.ok) {
-    throw new Error(`API Error: ${response.status} ${response.statusText}`);
+    // Pass the server's own message for 4xx errors (validation, permissions) so callers can show it.
+    let message = `API Error: ${response.status} ${response.statusText}`;
+    if (response.status < 500) {
+      const body = await response.json().catch(() => null);
+      const m = body?.error ?? body?.message;
+      if (typeof m === 'string' && m) message = m;
+      else if (Array.isArray(m) && m.length) message = String(m[0]);
+    }
+    throw new ApiError(message, response.status);
   }
 
   return response.json();

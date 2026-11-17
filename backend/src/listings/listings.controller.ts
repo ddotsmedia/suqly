@@ -297,7 +297,8 @@ export class ListingsController {
   // Must stay above POST :id/images, or Express matches "upload" as an :id and ParseIntPipe rejects it.
   @Post('upload/images')
   @UseGuards(JwtGuard)
-  @UseInterceptors(FilesInterceptor('files', 10))
+  // Size cap here so oversized uploads are refused before they fill memory.
+  @UseInterceptors(FilesInterceptor('files', 10, { limits: { fileSize: 6 * 1024 * 1024, files: 10 } }))
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Upload multiple images (authenticated)' })
   async uploadImages(@UploadedFiles() files: Express.Multer.File[]) {

@@ -3,10 +3,11 @@
 
 export const PHOTO_LIMITS = {
   maxCount: 10,
-  maxBytes: 5 * 1024 * 1024,
+  maxBytes: 5 * 1024 * 1024, // after shrinking in the browser (see image-prep.ts)
+  maxOriginalBytes: 30 * 1024 * 1024, // what a seller can pick from their phone
   minWidth: 400,
   minHeight: 300,
-  types: ['image/jpeg', 'image/png', 'image/webp'],
+  types: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'],
 };
 
 export const TITLE_MIN = 5;
@@ -14,12 +15,13 @@ export const TITLE_MAX = 200;
 export const DESCRIPTION_MAX = 5000;
 
 export function photoProblem(file: { type: string; size: number; name: string }): string | null {
-  if (!PHOTO_LIMITS.types.includes(file.type)) return `${file.name}: use a JPEG, PNG or WebP photo.`;
-  if (file.size > PHOTO_LIMITS.maxBytes) return `${file.name}: photos must be 5 MB or smaller.`;
+  if (file.type && !PHOTO_LIMITS.types.includes(file.type)) return `${file.name}: use a JPEG, PNG, WebP or iPhone (HEIC) photo.`;
+  if (file.size > PHOTO_LIMITS.maxOriginalBytes) return `${file.name}: this file is too large (over 30 MB).`;
   return null;
 }
 
 export function dimensionProblem(name: string, width: number, height: number): string | null {
+  if (!width || !height) return `${name}: this photo could not be opened. Try a JPEG or PNG.`;
   if (width < PHOTO_LIMITS.minWidth || height < PHOTO_LIMITS.minHeight) {
     return `${name}: photos must be at least ${PHOTO_LIMITS.minWidth}×${PHOTO_LIMITS.minHeight} pixels.`;
   }

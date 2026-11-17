@@ -16,14 +16,18 @@ describe('photo checks (mirror the backend limits)', () => {
     }
   });
   it('rejects other types and large files', () => {
-    expect(photoProblem({ type: 'image/gif', size: 1000, name: 'a.gif' })).toMatch(/JPEG, PNG or WebP/);
-    expect(photoProblem({ type: 'image/heic', size: 1000, name: 'a.heic' })).toMatch(/JPEG, PNG or WebP/);
-    expect(photoProblem({ type: 'image/jpeg', size: 5 * 1024 * 1024 + 1, name: 'big.jpg' })).toMatch(/5 MB/);
+    expect(photoProblem({ type: 'image/gif', size: 1000, name: 'a.gif' })).toMatch(/JPEG, PNG, WebP/);
+    // iPhone photos are accepted and converted to JPEG in the browser before upload.
+    expect(photoProblem({ type: 'image/heic', size: 1000, name: 'a.heic' })).toBeNull();
+    // Large phone photos are shrunk before upload, so only very large files are refused.
+    expect(photoProblem({ type: 'image/jpeg', size: 12 * 1024 * 1024, name: 'big.jpg' })).toBeNull();
+    expect(photoProblem({ type: 'image/jpeg', size: 31 * 1024 * 1024, name: 'huge.jpg' })).toMatch(/30 MB/);
   });
   it('requires at least 400×300', () => {
     expect(dimensionProblem('a', 400, 300)).toBeNull();
     expect(dimensionProblem('a', 399, 300)).toMatch(/400×300/);
     expect(dimensionProblem('a', 1200, 299)).toMatch(/400×300/);
+    expect(dimensionProblem('a', 0, 0)).toMatch(/could not be opened/);
   });
 });
 

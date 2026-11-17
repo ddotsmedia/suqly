@@ -277,8 +277,9 @@ export class ModerationService {
 
   async autoFlagListing(listing: Listing): Promise<void> {
     const reason = await this.checkListingForAutoFlag(listing);
-    if (reason) {
-      await this.flagListing(listing.id, reason);
-    }
+    if (!reason) return;
+    // One open automatic flag per ad: publishing and editing should not pile up duplicates.
+    const open = await this.moderationRepository.count({ where: { listingId: listing.id, status: 'pending', reason } });
+    if (!open) await this.flagListing(listing.id, reason);
   }
 }
