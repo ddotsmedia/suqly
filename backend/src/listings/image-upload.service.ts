@@ -19,8 +19,11 @@ export class ImageUploadService {
   private readonly minWidth = 400;
   private readonly minHeight = 300;
   private readonly allowedFormats = ['image/jpeg', 'image/png', 'image/webp'];
-  private readonly thumbnailWidth = 300;
-  private readonly fullWidth = 1200;
+  private readonly thumbnailWidth = 600; // cards show ~300px; 600 keeps them sharp on phone screens
+  private readonly fullEdge = 1600; // longest side of the photo buyers open
+  private readonly targetBytes = 1024 * 1024; // aim for under 1 MB per photo
+  // Quality steps tried until the photo fits; 74 is the floor where artefacts stay invisible.
+  private readonly qualitySteps = [84, 80, 77, 74];
 
   async validateAndCompressImage(
     file: Express.Multer.File,
@@ -57,18 +60,18 @@ export class ImageUploadService {
     const imageId = uuidv4();
     const filename = `${imageId}-${Date.now()}`;
 
+    // rotate() applies the EXIF orientation, so portrait phone photos are not shown sideways;
+    // metadata (including GPS location) is dropped from the output.
     const thumbnailBuffer = await sharp(file.buffer)
+      .rotate()
       .resize(this.thumbnailWidth, this.thumbnailWidth, {
         fit: 'cover',
-        position: 'center',
+        position: 'attention',
       })
-      .webp({ quality: 80 })
+      .webp({ quality: 76, smartSubsample: true, effort: 4 })
       .toBuffer();
 
-    const fullBuffer = await sharp(file.buffer)
-      .resize(this.fullWidth, undefined, { withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toBuffer();
+    const fullBuffer = await this.optimiseFull(file.buffer);
 
     return {
       id: imageId,
@@ -77,6 +80,18 @@ export class ImageUploadService {
       filename,
       sizeBytes: fullBuffer.length,
     };
+  }
+
+  // Largest quality that keeps the photo under 1 MB; very detailed photos that still do not fit
+  // keep the floor quality rather than looking blocky.
+  async optimiseFull(input: Buffer): Promise<Buffer> {
+    const base = sharp(input).rotate().resize(this.fullEdge, this.fullEdge, { fit: 'inside', withoutEnlargement: true });
+    let out: Buffer | null = null;
+    for (const quality of this.qualitySteps) {
+      out = await base.clone().webp({ quality, smartSubsample: true, effort: 4 }).toBuffer();
+      if (out.length <= this.targetBytes) break;
+    }
+    return out!;
   }
 
   async validateMultipleImages(files: Express.Multer.File[]): Promise<void> {
