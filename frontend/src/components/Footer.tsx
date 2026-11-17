@@ -45,7 +45,6 @@ export default function Footer() {
               <li><Link href="/auth" className="inline-block py-2 text-gray-400 hover:text-white transition">Start Selling</Link></li>
               <li><Link href="/seller/dashboard" className="inline-block py-2 text-gray-400 hover:text-white transition">Seller Dashboard</Link></li>
               <li><Link href="/help" className="inline-block py-2 text-gray-400 hover:text-white transition">Seller Help</Link></li>
-              <li><Link href="/pricing" className="inline-block py-2 text-gray-400 hover:text-white transition">Pricing Plans</Link></li>
               <li><Link href="/price-guide" className="inline-block py-2 text-gray-400 hover:text-white transition">Price Guide</Link></li>
             </ul>
           </div>

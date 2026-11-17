@@ -29,14 +29,14 @@ export default function SellPage() {
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-4xl md:text-5xl font-bold mb-6">Sell on Suqly</h1>
           <p className="text-lg md:text-xl text-blue-100 mb-10 max-w-2xl mx-auto">
-            List your items, reach buyers across the UAE, and manage every listing from one place.
+            Completely free: post as many ads as you like, reach buyers across the UAE, and manage every listing from one place.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link href="/sell/new" className="px-8 py-3 bg-white text-blue-700 rounded-lg font-semibold hover:shadow-lg transition-all">
               Post a listing
             </Link>
-            <Link href="/pricing" className="px-8 py-3 border-2 border-white rounded-lg font-semibold hover:bg-white hover:text-blue-700 transition-all">
-              See seller plans
+            <Link href="/listings" className="px-8 py-3 border-2 border-white rounded-lg font-semibold hover:bg-white hover:text-blue-700 transition-all">
+              Browse listings
             </Link>
           </div>
         </div>

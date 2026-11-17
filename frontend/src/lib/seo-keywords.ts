@@ -151,7 +151,6 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/faq': ['how to post ad UAE', 'free ads FAQ', 'Suqly help', 'how to sell online UAE'],
   '/help': ['Suqly help center', 'post free ad help', 'account help', 'seller help UAE'],
   '/how-it-works': ['how to sell online UAE', 'post free classified ad', 'how to buy safely online UAE', 'sell items fast Dubai'],
-  '/pricing': ['featured ads UAE', 'promote ad Dubai', 'seller plans', 'boost listing', 'business account classifieds'],
   '/safety': ['avoid scams UAE', 'online scam Dubai', 'safe buying tips', 'classifieds safety', 'fake buyer scam UAE'],
   '/prohibited-items': ['prohibited items UAE', 'banned items for sale UAE', 'what can I sell online UAE'],
   '/community-guidelines': ['classifieds rules UAE', 'posting guidelines', 'community guidelines Suqly'],

@@ -19,11 +19,8 @@ const TOPICS = [
   },
   {
     title: 'Selling on Suqly',
-    text: 'Sign in, create a listing with clear photos and a fair price, then publish it.',
-    links: [
-      { label: 'How to sell', href: '/sell' },
-      { label: 'Seller plans', href: '/pricing' },
-    ],
+    text: 'Sign in, create a listing with clear photos and a fair price, then publish it. Posting ads on Suqly is free.',
+    links: [{ label: 'How to sell', href: '/sell' }],
   },
   {
     title: 'Your account',
