@@ -40,7 +40,7 @@ describe('ListingsService.create', () => {
   service.checkForDuplicates = jest.fn(async () => ({ isDuplicate: false }));
 
   it('rejects an unknown emirate with a 400 instead of a database error', async () => {
-    await expect(service.create(1, { title: 'Car', category: 'motors', emirate: 'abu-dhabi' })).rejects.toThrow('Invalid emirate');
+    await expect(service.create(1, { title: 'Toyota Camry 2020', category: 'motors', emirate: 'abu-dhabi' })).rejects.toThrow('Invalid emirate');
     expect(repo.save).not.toHaveBeenCalled();
   });
 

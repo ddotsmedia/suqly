@@ -45,6 +45,46 @@ export const LISTING_EMIRATES = ['dubai', 'abudhabi', 'sharjah', 'ajman', 'umm_a
 // coordinates, dates) is server-controlled.
 const LISTING_EDITABLE_FIELDS = ['title', 'description', 'category', 'subcategory', 'emirate', 'community', 'publicLocation', 'price', 'currency', 'condition'];
 
+export const LISTING_CATEGORIES = ['goods', 'property', 'motors', 'jobs', 'services', 'businesses'];
+export const LISTING_TITLE_MIN = 5;
+export const LISTING_TITLE_MAX = 200;
+export const LISTING_DESCRIPTION_MAX = 5000;
+export const LISTING_PRICE_MAX = 999_999_999; // the price column is decimal(12,2)
+export const LISTING_IMAGES_MAX = 10;
+// Owners can publish from these; held or in-review ads go through moderation and appeals instead.
+export const PUBLISHABLE_STATUSES = ['draft', 'paused', 'expired'];
+
+// Checks seller input with clear messages instead of database errors. On edit only the sent
+// fields are checked. Returns the cleaned values to store.
+export function validateListingInput(data: any, partial = false): Record<string, any> {
+  const out: Record<string, any> = {};
+  const has = (k: string) => data?.[k] !== undefined;
+  if (!partial || has('category')) {
+    if (!LISTING_CATEGORIES.includes(data?.category)) throw new BadRequestException('Choose a valid category.');
+  }
+  if (!partial || has('title')) {
+    const title = typeof data?.title === 'string' ? data.title.replace(/\s+/g, ' ').trim() : '';
+    if (title.length < LISTING_TITLE_MIN) throw new BadRequestException(`The title must be at least ${LISTING_TITLE_MIN} characters.`);
+    if (title.length > LISTING_TITLE_MAX) throw new BadRequestException(`The title must be at most ${LISTING_TITLE_MAX} characters.`);
+    out.title = title;
+  }
+  if (has('description') && data.description !== null) {
+    const d = String(data.description).trim();
+    if (d.length > LISTING_DESCRIPTION_MAX) throw new BadRequestException(`The description must be at most ${LISTING_DESCRIPTION_MAX} characters.`);
+    out.description = d || null;
+  }
+  if (has('price') && data.price !== null && data.price !== '') {
+    const price = typeof data.price === 'number' ? data.price : Number(String(data.price).replace(/,/g, ''));
+    if (!Number.isFinite(price) || price < 0) throw new BadRequestException('Enter a price of 0 or more.');
+    if (price > LISTING_PRICE_MAX) throw new BadRequestException('That price is too high. Check the number of zeros.');
+    out.price = Math.round(price * 100) / 100;
+  }
+  if (has('community') && data.community !== null && String(data.community).length > 100) {
+    throw new BadRequestException('The area name must be at most 100 characters.');
+  }
+  return out;
+}
+
 export const BUMP_INTERVAL_DAYS = 7;
 
 export function bumpAvailability(publishedAt: Date | string | null | undefined, now = new Date()): { canBump: boolean; nextAt: Date | null } {
@@ -73,6 +113,7 @@ export class ListingsService {
     createData: any,
   ): Promise<any> {
     const user = await this.usersService.findById(userId);
+    const clean = validateListingInput(createData);
 
     if (createData.subcategory && !isValidSubcategory(createData.category, createData.subcategory)) {
       throw new BadRequestException(`Invalid subcategory for category ${createData.category}`);
@@ -92,19 +133,19 @@ export class ListingsService {
     for (const key of LISTING_EDITABLE_FIELDS) {
       if (createData[key] !== undefined) fields[key] = createData[key];
     }
+    Object.assign(fields, clean);
     fields.attributes = sanitizeAttributes(createData.category, createData.attributes);
 
     const listingData = this.listingsRepository.create({
       ...fields,
       userId,
       status: 'draft',
-      slug: this.generateSlug(createData.title),
+      slug: this.generateSlug(clean.title),
     }) as unknown as Listing;
 
     const saved = await this.listingsRepository.save(listingData);
     const savedListing = saved as unknown as Listing;
-
-    await this.moderationService.autoFlagListing(savedListing);
+    // Drafts are private; automatic checks run when the ad is published.
 
     const listing = await this.findById(savedListing.id);
 
@@ -251,6 +292,7 @@ export class ListingsService {
     if (updateData.condition !== undefined && !LISTING_CONDITIONS.includes(updateData.condition)) {
       throw new BadRequestException(`Invalid condition: ${updateData.condition}`);
     }
+    const cleanUpdate = validateListingInput(updateData, true);
     if (updateData.emirate !== undefined && !LISTING_EMIRATES.includes(updateData.emirate)) {
       throw new BadRequestException('Invalid emirate');
     }
@@ -258,6 +300,7 @@ export class ListingsService {
     for (const key of editable) {
       if (updateData[key] !== undefined) changes[key] = updateData[key];
     }
+    Object.assign(changes, cleanUpdate);
     if (updateData.attributes !== undefined || (changes.category && changes.category !== listing.category)) {
       changes.attributes = sanitizeAttributes(changes.category ?? listing.category, updateData.attributes ?? listing.attributes);
     }
@@ -338,8 +381,16 @@ export class ListingsService {
       throw new ForbiddenException('Cannot publish other user\'s listing');
     }
 
+    if (listing.status === 'active' || listing.status === 'reserved') return listing; // already live
+    if (!PUBLISHABLE_STATUSES.includes(listing.status)) {
+      throw new BadRequestException(
+        listing.status === 'on_hold' || listing.status === 'pending_review'
+          ? 'This ad is on hold for review by Suqly. You can appeal from your dashboard.'
+          : 'This ad cannot be published.',
+      );
+    }
     if (!listing.title || !listing.category || !listing.emirate) {
-      throw new Error('Listing must have title, category, and emirate');
+      throw new BadRequestException('Add a title, category and emirate before publishing.');
     }
 
     listing.status = 'active';
@@ -439,6 +490,11 @@ export class ListingsService {
     return listing;
   }
 
+  static isOwnUpload(url: string): boolean {
+    const base = (process.env.IMAGE_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
+    return url.startsWith(`${base}/uploads/`) && !url.includes('..');
+  }
+
   private static assertImageUrl(value: unknown, field: string, required: boolean): void {
     if (value === undefined || value === null || value === '') {
       if (required) throw new BadRequestException(`${field} is required`);
@@ -464,6 +520,12 @@ export class ListingsService {
     ListingsService.assertImageUrl(imageUrl, 'imageUrl', true);
     ListingsService.assertImageUrl(thumbnailUrl, 'thumbnailUrl', false);
     await this.assertListingOwner(listingId, userId);
+    // Only photos uploaded to Suqly, so ads cannot hotlink or track through outside images.
+    for (const u of [imageUrl, thumbnailUrl]) {
+      if (u && !ListingsService.isOwnUpload(u)) throw new BadRequestException('Upload photos through Suqly.');
+    }
+    const count = await this.imagesRepository.count({ where: { listingId } });
+    if (count >= LISTING_IMAGES_MAX) throw new BadRequestException(`An ad can have at most ${LISTING_IMAGES_MAX} photos.`);
 
     const image = this.imagesRepository.create({
       listingId,
@@ -480,6 +542,9 @@ export class ListingsService {
     imageBase64: string,
   ): Promise<ListingImage> {
     await this.assertListingOwner(listingId, userId);
+    if ((await this.imagesRepository.count({ where: { listingId } })) >= LISTING_IMAGES_MAX) {
+      throw new BadRequestException(`An ad can have at most ${LISTING_IMAGES_MAX} photos.`);
+    }
 
     const buffer = Buffer.from(imageBase64, 'base64');
     const { thumbnail, full } = await this.imageCompressionService.compressImage(buffer);

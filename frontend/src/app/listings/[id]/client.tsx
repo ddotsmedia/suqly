@@ -30,6 +30,15 @@ export default function ListingDetailContent() {
   const [shareUrl, setShareUrl] = useState('');
   const [copied, setCopied] = useState(false);
   const [viewerId, setViewerId] = useState<number | null>(null);
+  const [posted, setPosted] = useState(false);
+
+  // Arriving from "Publish ad": confirm it worked and say what happens next.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('posted') === '1') {
+      setPosted(true); // eslint-disable-line react-hooks/set-state-in-effect -- read once from the URL
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []);
 
   useEffect(() => {
     setViewerId(currentUserId());
@@ -134,6 +143,18 @@ export default function ListingDetailContent() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 pt-8 pb-28 md:pb-8">
+      {posted && (
+        <div role="status" className="mb-6 flex flex-col gap-3 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-semibold text-emerald-900">Your ad is live</p>
+            <p className="text-sm text-emerald-800">Buyers can find it and message you now. Share it to reach more people.</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Link href="/seller/dashboard" className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-300 hover:bg-emerald-100">My ads</Link>
+            <Link href="/sell/new" className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Post another</Link>
+          </div>
+        </div>
+      )}
       <div className="grid md:grid-cols-5 gap-8">
         {/* Photos */}
         <div className="md:col-span-3">
@@ -161,10 +182,12 @@ export default function ListingDetailContent() {
           </p>
 
           <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-lg bg-gray-50 p-3">
-              <dt className="text-gray-500">Condition</dt>
-              <dd className="font-semibold text-gray-900">{CONDITION_LABELS[listing.condition] || 'Not specified'}</dd>
-            </div>
+            {CONDITION_LABELS[listing.condition] && (
+              <div className="rounded-lg bg-gray-50 p-3">
+                <dt className="text-gray-500">Condition</dt>
+                <dd className="font-semibold text-gray-900">{CONDITION_LABELS[listing.condition]}</dd>
+              </div>
+            )}
             <div className="rounded-lg bg-gray-50 p-3">
               <dt className="text-gray-500">Category</dt>
               <dd className="font-semibold text-gray-900">{findCategory(listing.category)?.name ?? listing.category}</dd>

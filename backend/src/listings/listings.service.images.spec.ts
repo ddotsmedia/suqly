@@ -15,7 +15,8 @@ describe('ListingsService image attachment ownership', () => {
   const OWNER = 7;
   const OTHER = 99;
   const listingRepo = { findOne: jest.fn() };
-  const imageRepo = { create: jest.fn((d) => d), save: jest.fn(async (d) => ({ id: 1, ...d })) };
+  const imageRepo = { create: jest.fn((d) => d), save: jest.fn(async (d) => ({ id: 1, ...d })), count: jest.fn(async () => 0) };
+  process.env.IMAGE_BASE_URL = 'https://suqly.com/api';
   const compression = {
     compressImage: jest.fn(async () => ({ thumbnail: Buffer.from('t'), full: Buffer.from('f') })),
   };
@@ -80,5 +81,11 @@ describe('ListingsService image attachment ownership', () => {
   it('lets the owner attach a base64 image', async () => {
     await service.addImageWithCompression(5, OWNER, Buffer.from('img').toString('base64'));
     expect(imageRepo.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses outside image URLs and an 11th photo', async () => {
+    await expect(service.addImage(5, OWNER, 'https://evil.test/uploads/a.webp', undefined as any)).rejects.toThrow('Upload photos through Suqly.');
+    imageRepo.count.mockResolvedValueOnce(10);
+    await expect(service.addImage(5, OWNER, 'https://suqly.com/api/uploads/b-full.webp', undefined as any)).rejects.toThrow('at most 10 photos');
   });
 });

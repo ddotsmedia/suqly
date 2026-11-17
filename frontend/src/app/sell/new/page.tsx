@@ -3,15 +3,16 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DragEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, MapPin, Star, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, MapPin, Pencil, RotateCcw, Star, X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { ListingCard } from '@/components/ListingCards';
 import AdStrength from '@/components/AdStrength';
 import VerticalDetailsFields from '@/components/VerticalDetailsFields';
-import { Attributes, compactAttributes } from '@/lib/verticals';
+import { Attributes, attributeSummary, compactAttributes, priceSuffix } from '@/lib/verticals';
+import { prepareImage } from '@/lib/image-prep';
 import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
-import { apiCall } from '@/lib/api';
+import { ApiError, apiCall } from '@/lib/api';
 import { CATEGORIES, CONDITION_LABELS, DUBAI_COMMUNITIES, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
 import {
@@ -34,6 +35,30 @@ const STEPS = [
 interface Photo {
   file: File;
   url: string;
+}
+
+const DRAFT_KEY = 'suqly_sell_draft_v1';
+// Condition only makes sense for things you own and resell.
+const HAS_CONDITION = ['goods', 'motors'];
+const PRICE_LABEL: Record<string, { label: string; hint?: string }> = {
+  jobs: { label: 'Monthly salary', hint: 'In AED per month.' },
+  property: { label: 'Price', hint: 'Sale price, or yearly rent if the property is for rent.' },
+  services: { label: 'Price from', hint: 'Your starting price in AED.' },
+  businesses: { label: 'Asking price' },
+};
+
+type SavedDraft = {
+  title: string; description: string; category: string; subcategory: string; emirate: string;
+  community: string; price: string; condition: string; attributes: Attributes;
+};
+
+function readDraft(): SavedDraft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as SavedDraft) : null;
+  } catch {
+    return null;
+  }
 }
 
 function readDimensions(url: string): Promise<{ width: number; height: number }> {
@@ -70,10 +95,79 @@ export default function NewListingPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  // Once saved, retries update the same ad and continue uploading instead of creating a copy.
+  const [savedId, setSavedId] = useState<number | null>(null);
+  const [uploadedCount, setUploadedCount] = useState(0);
+  const [restored, setRestored] = useState(false);
+  const [finished, setFinished] = useState(false);
 
   useEffect(() => {
     if (!localStorage.getItem('auth_token')) setSignedIn(false);
+    // Bring back an ad the seller was writing before a refresh or sign-in (photos cannot be kept).
+    const d = readDraft();
+    if (d && (d.title || d.description || d.category)) {
+      /* eslint-disable react-hooks/set-state-in-effect -- one-time restore from browser storage */
+      setTitle(d.title ?? '');
+      setDescription(d.description ?? '');
+      setCategory(d.category ?? '');
+      setSubcategory(d.subcategory ?? '');
+      setEmirate(d.emirate || 'dubai');
+      setCommunity(d.community ?? '');
+      setPrice(d.price ?? '');
+      setCondition(d.condition || 'used');
+      setAttributes(d.attributes ?? {});
+      setRestored(true);
+      /* eslint-enable react-hooks/set-state-in-effect */
+    }
   }, []);
+
+  const dirty = !finished && !!(title || description || category || price || photos.length);
+
+  // Keep the text of the ad in this browser until it is posted.
+  useEffect(() => {
+    if (finished) return;
+    const t = setTimeout(() => {
+      try {
+        if (title || description || category || price) {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify({ title, description, category, subcategory, emirate, community, price, condition, attributes }));
+        }
+      } catch {
+        // Storage full or blocked: the form still works, it just is not kept.
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [title, description, category, subcategory, emirate, community, price, condition, attributes, finished]);
+
+  // Warn before leaving with unsaved work.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  function startOver() {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // ignore
+    }
+    setTitle('');
+    setDescription('');
+    setCategory('');
+    setSubcategory('');
+    setEmirate('dubai');
+    setCommunity('');
+    setPrice('');
+    setCondition('used');
+    setAttributes({});
+    setRestored(false);
+    setStep(1);
+    setError('');
+  }
 
   // Release preview URLs when the page unmounts.
   const photosRef = useRef(photos);
@@ -81,6 +175,7 @@ export default function NewListingPage() {
   useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
   async function addFiles(list: FileList | File[]) {
+    setPhotoErrors(['Preparing photos…']);
     const problems: string[] = [];
     const accepted: Photo[] = [];
     let room = PHOTO_LIMITS.maxCount - photos.length;
@@ -102,10 +197,17 @@ export default function NewListingPage() {
         problems.push(dims);
         continue;
       }
-      accepted.push({ file, url });
+      const ready = await prepareImage(file, width, height);
+      if (ready.size > PHOTO_LIMITS.maxBytes) {
+        URL.revokeObjectURL(url);
+        problems.push(`${file.name}: this photo is still over 5 MB after shrinking. Try another one.`);
+        continue;
+      }
+      accepted.push({ file: ready, url });
       room--;
     }
-    setPhotos((prev) => [...prev, ...accepted]);
+    // Two quick drops can race; never go over the limit.
+    setPhotos((prev) => [...prev, ...accepted].slice(0, PHOTO_LIMITS.maxCount));
     setPhotoErrors(problems);
   }
 
@@ -145,22 +247,32 @@ export default function NewListingPage() {
     toFormTop();
   }
 
+  // One photo per request: smaller uploads survive weak mobile connections, and a retry
+  // continues from the first photo that did not make it.
   async function uploadPhotos(listingId: number) {
-    const form = new FormData();
-    photos.forEach((p) => form.append('files', p.file));
     const token = localStorage.getItem('auth_token');
-    const res = await fetch(`${API_URL}/listings/upload/images`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: form,
-    });
-    if (!res.ok) throw new Error('Photo upload failed');
-    const { data } = await res.json();
-    for (const img of data.images as { fullUrl: string; thumbnailUrl: string }[]) {
+    let done = uploadedCount;
+    for (let i = done; i < photos.length; i++) {
+      setStatus(`Uploading photo ${i + 1} of ${photos.length}…`);
+      const form = new FormData();
+      form.append('files', photos[i].file);
+      const res = await fetch(`${API_URL}/listings/upload/images`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        const m = body?.error ?? body?.message;
+        throw new ApiError(typeof m === 'string' && res.status < 500 ? `Photo ${i + 1}: ${m}` : `Photo ${i + 1} could not be uploaded.`, res.status);
+      }
+      const img = body.data.images[0] as { fullUrl: string; thumbnailUrl: string };
       await apiCall(`/listings/${listingId}/images`, {
         method: 'POST',
         body: JSON.stringify({ imageUrl: img.fullUrl, thumbnailUrl: img.thumbnailUrl }),
       });
+      done = i + 1;
+      setUploadedCount(done);
     }
   }
 
@@ -175,44 +287,51 @@ export default function NewListingPage() {
     }
     setError('');
     setBusy(true);
-    let listingId: number | null = null;
+    let listingId = savedId;
+    const body = {
+      title: title.trim(),
+      description,
+      category,
+      subcategory: subcategory || null,
+      emirate,
+      community: community || undefined,
+      price: Number(price),
+      ...(HAS_CONDITION.includes(category) ? { condition } : {}),
+      attributes: compactAttributes(attributes),
+    };
     try {
-      setStatus('Saving listing…');
-      const created = await apiCall('/listings', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          description,
-          category,
-          subcategory: subcategory || null,
-          emirate,
-          community: community || undefined,
-          price: Number(price),
-          condition,
-          attributes: compactAttributes(attributes),
-        }),
-      });
-      listingId = created.data.id;
-
-      if (photos.length > 0) {
-        setStatus(`Uploading ${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}…`);
-        await uploadPhotos(listingId!);
+      setStatus('Saving your ad…');
+      if (listingId) {
+        await apiCall(`/listings/${listingId}`, { method: 'PUT', body: JSON.stringify(body) });
+      } else {
+        const created = await apiCall('/listings', { method: 'POST', body: JSON.stringify(body) });
+        listingId = created.data.id as number;
+        setSavedId(listingId);
       }
+      if (photos.length > uploadedCount) await uploadPhotos(listingId);
       if (publish) {
         setStatus('Publishing…');
         await apiCall(`/listings/${listingId}/publish`, { method: 'POST' });
       }
-      // Show the live ad; drafts are managed from the dashboard.
-      router.push(publish ? `/listings/${listingId}` : '/seller/dashboard');
-    } catch {
-      setError(
-        listingId
-          ? 'The listing was saved as a draft, but something failed after that. Check it in your dashboard and try again.'
-          : 'Could not save the listing. Check the fields and try again.',
-      );
+      setFinished(true);
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // ignore
+      }
+      router.push(publish ? `/listings/${listingId}?posted=1` : '/seller/dashboard');
+    } catch (e) {
       setBusy(false);
       setStatus('');
-      if (listingId) router.push('/seller/dashboard');
+      if (e instanceof ApiError && e.status === 401) {
+        setError('Your sign-in has expired. Sign in again; your ad text is kept.');
+        router.push('/auth?next=/sell/new');
+        return;
+      }
+      // fetch() throws a TypeError when the connection drops; say so in plain words.
+      let msg = e instanceof TypeError ? 'The connection dropped.' : e instanceof Error && !e.message.startsWith('API Error') ? e.message : 'Something went wrong on our side.';
+      if (!/[.!?]$/.test(msg)) msg += '.';
+      setError(listingId ? `Your ad is saved as a draft. ${msg} Tap the button again to continue where it stopped.` : `${msg} Please try again.`);
     }
   }
 
@@ -228,7 +347,7 @@ export default function NewListingPage() {
       category,
       emirate,
       community: community || undefined,
-      condition,
+      condition: HAS_CONDITION.includes(category) ? condition : undefined,
       attributes: compactAttributes(attributes),
       createdAt: new Date().toISOString(),
       images: photos.map((p) => ({ thumbnailUrl: p.url })),
@@ -297,6 +416,14 @@ export default function NewListingPage() {
       <section className="relative z-10 max-w-5xl mx-auto px-4 -mt-14 pb-16 md:-mt-16">
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <div ref={formTop} className="scroll-mt-20 rounded-3xl bg-white p-5 md:p-8 shadow-xl ring-1 ring-gray-100">
+            {restored && (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                <span>We kept the ad you were writing{photos.length ? '' : '. Add the photos again'}.</span>
+                <button type="button" onClick={startOver} className="inline-flex items-center gap-1 font-semibold text-amber-800 hover:underline">
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Start over
+                </button>
+              </div>
+            )}
             <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Step {step} of 3</p>
             <h2 className="mt-1 text-2xl font-bold text-gray-900">{STEPS[step - 1].label}</h2>
 
@@ -373,7 +500,7 @@ export default function NewListingPage() {
                   </span>
                 </label>
 
-                <fieldset>
+                {HAS_CONDITION.includes(category) && <fieldset>
                   <legend className="text-sm font-semibold text-gray-700">Condition</legend>
                   <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {Object.entries(CONDITION_LABELS).map(([value, label]) => (
@@ -390,7 +517,7 @@ export default function NewListingPage() {
                       </button>
                     ))}
                   </div>
-                </fieldset>
+                </fieldset>}
 
                 <VerticalDetailsFields category={category} value={attributes} onChange={setAttributes} />
               </div>
@@ -447,26 +574,29 @@ export default function NewListingPage() {
                         <li key={p.url} className="group relative aspect-square overflow-hidden rounded-xl bg-gray-100 ring-1 ring-gray-200">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={p.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
-                          {i === 0 ? (
+                          {i < uploadedCount ? (
+                            <span className="absolute left-1.5 top-1.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{i === 0 ? 'Cover · uploaded' : 'Uploaded'}</span>
+                          ) : i === 0 ? (
                             <span className="absolute left-1.5 top-1.5 rounded-md bg-indigo-600 px-1.5 py-0.5 text-[11px] font-bold text-white">Cover</span>
                           ) : (
                             <button
                               type="button"
                               onClick={() => makeCover(i)}
+                              disabled={uploadedCount > 0}
                               aria-label={`Make photo ${i + 1} the cover`}
                               className="absolute left-1.5 top-1.5 rounded-md bg-black/60 p-1 text-white opacity-100 sm:opacity-0 group-hover:opacity-100 transition"
                             >
                               <Star className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                           )}
-                          <button
+                          {i >= uploadedCount && <button
                             type="button"
                             onClick={() => removePhoto(i)}
                             aria-label={`Remove photo ${i + 1}`}
                             className="absolute right-1.5 top-1.5 rounded-full bg-black/60 p-1 text-white hover:bg-red-600"
                           >
                             <X className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
+                          </button>}
                         </li>
                       ))}
                     </ul>
@@ -477,19 +607,27 @@ export default function NewListingPage() {
                 </div>
 
                 <label className="block">
-                  <span className="text-sm font-semibold text-gray-700">Price</span>
+                  <span className="text-sm font-semibold text-gray-700">{PRICE_LABEL[category]?.label ?? 'Price'}</span>
                   <div className="relative">
                     <span className="pointer-events-none absolute left-4 top-1/2 mt-[3px] -translate-y-1/2 text-sm font-semibold text-gray-500">AED</span>
                     <input
                       type="number"
                       inputMode="decimal"
                       min={0}
+                      step="any"
                       value={price}
+                      onKeyDown={(e) => ['e', 'E', '+', '-'].includes(e.key) && e.preventDefault()}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                       onChange={(e) => setPrice(e.target.value)}
                       placeholder="0"
                       className={`${inputClass} pl-14 text-lg font-semibold`}
                     />
                   </div>
+                  <span className="mt-1 block text-xs text-gray-500">
+                    {price.trim() !== '' && Number.isFinite(Number(price))
+                      ? `Buyers see: AED ${Number(price).toLocaleString('en-US')}${priceSuffix(category, attributes)}`
+                      : PRICE_LABEL[category]?.hint ?? 'Enter 0 if you are giving it away.'}
+                  </span>
                 </label>
 
                 <label className="block">
@@ -545,25 +683,42 @@ export default function NewListingPage() {
                 </label>
 
                 <div className="rounded-2xl bg-gray-50 p-5 ring-1 ring-gray-100">
-                  <h3 className="font-semibold text-gray-900">Review</h3>
-                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                    <dt className="text-gray-500">Category</dt>
-                    <dd className="font-medium text-gray-900">
-                      {CATEGORIES.find((c) => c.slug === category)?.name}
-                      {subcategory && ` · ${subcategories.find((s) => s.slug === subcategory)?.name}`}
-                    </dd>
-                    <dt className="text-gray-500">Condition</dt>
-                    <dd className="font-medium text-gray-900">{CONDITION_LABELS[condition]}</dd>
-                    <dt className="text-gray-500">Photos</dt>
-                    <dd className="font-medium text-gray-900">{photos.length}</dd>
-                    <dt className="text-gray-500">Description</dt>
-                    <dd className="font-medium text-gray-900">{description.trim() ? `${description.trim().length} characters` : 'None'}</dd>
+                  <h3 className="font-semibold text-gray-900">Check your ad</h3>
+                  <dl className="mt-3 divide-y divide-gray-200 text-sm">
+                    {([
+                      [1, 'Title', title.trim()],
+                      [1, 'Category', `${CATEGORIES.find((c) => c.slug === category)?.name ?? ''}${subcategory ? ` · ${subcategories.find((x) => x.slug === subcategory)?.name ?? ''}` : ''}`],
+                      ...(HAS_CONDITION.includes(category) ? [[1, 'Condition', CONDITION_LABELS[condition]] as [number, string, string]] : []),
+                      ...(attributeSummary(category, compactAttributes(attributes)) ? [[1, 'Details', attributeSummary(category, compactAttributes(attributes))!] as [number, string, string]] : []),
+                      [2, PRICE_LABEL[category]?.label ?? 'Price', price.trim() === '' ? '—' : `AED ${Number(price).toLocaleString('en-US')}${priceSuffix(category, attributes)}`],
+                      [2, 'Photos', photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'}` : 'None, ads with photos get far more replies'],
+                      [2, 'Description', description.trim() ? `${description.trim().slice(0, 90)}${description.trim().length > 90 ? '…' : ''}` : 'None'],
+                    ] as [number, string, string][]).map(([st, k, v]) => (
+                      <div key={k} className="flex items-start gap-3 py-2">
+                        <dt className="w-24 shrink-0 text-gray-500">{k}</dt>
+                        <dd className={`min-w-0 flex-1 break-words font-medium ${v.startsWith('None') ? 'text-amber-700' : 'text-gray-900'}`}>{v}</dd>
+                        <button type="button" onClick={() => { setStep(st as 1 | 2); setError(''); toFormTop(); }} className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline" aria-label={`Edit ${k}`}>
+                          <Pencil className="h-3 w-3" aria-hidden="true" /> Edit
+                        </button>
+                      </div>
+                    ))}
                   </dl>
+                  {photos.length > 0 && (
+                    <div className="mt-3 flex gap-2 overflow-x-auto">
+                      {photos.map((p, i) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={p.url} src={p.url} alt={`Photo ${i + 1}`} className="h-14 w-14 shrink-0 rounded-lg object-cover ring-1 ring-gray-200" />
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
 
 
+            {savedId && !busy && !error && (
+              <p className="mt-6 text-sm text-emerald-700">Your ad is saved as a draft. Publish it when you are ready.</p>
+            )}
             {status && (
               <p className="mt-6 flex items-center gap-2 text-sm text-gray-600" role="status">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {status}
@@ -590,7 +745,7 @@ export default function NewListingPage() {
                     Save as draft
                   </button>
                   <button type="button" disabled={busy} onClick={() => submit(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-linear-to-r from-emerald-500 to-teal-600 px-6 py-3 font-semibold text-white shadow-md hover:shadow-lg disabled:opacity-50">
-                    <Check className="h-4 w-4" aria-hidden="true" /> Publish ad
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />} {busy ? 'Working…' : 'Publish ad'}
                   </button>
                 </div>
               )}
