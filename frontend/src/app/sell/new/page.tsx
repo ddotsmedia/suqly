@@ -10,7 +10,7 @@ import { ListingCard } from '@/components/ListingCards';
 import AdStrength from '@/components/AdStrength';
 import VerticalDetailsFields from '@/components/VerticalDetailsFields';
 import { Attributes, attributeSummary, compactAttributes, priceSuffix } from '@/lib/verticals';
-import { prepareImage } from '@/lib/image-prep';
+import { formatBytes, prepareImage } from '@/lib/image-prep';
 import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
 import { ApiError, apiCall } from '@/lib/api';
 import { CATEGORIES, CONDITION_LABELS, DUBAI_COMMUNITIES, EMIRATES } from '@/lib/site';
@@ -35,6 +35,7 @@ const STEPS = [
 interface Photo {
   file: File;
   url: string;
+  before?: number; // original size, when the photo was optimised
 }
 
 const DRAFT_KEY = 'suqly_sell_draft_v1';
@@ -91,6 +92,8 @@ export default function NewListingPage() {
   const [attributes, setAttributes] = useState<Attributes>({});
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [photoErrors, setPhotoErrors] = useState<string[]>([]);
+  // On by default: big phone photos are resized and re-encoded in the browser (target under 1 MB).
+  const [optimise, setOptimise] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -197,13 +200,15 @@ export default function NewListingPage() {
         problems.push(dims);
         continue;
       }
-      const ready = await prepareImage(file, width, height);
-      if (ready.size > PHOTO_LIMITS.maxBytes) {
+      const prep = optimise || file.size > PHOTO_LIMITS.maxBytes || !/image\/(jpeg|png|webp)/.test(file.type)
+        ? await prepareImage(file, width, height)
+        : { file, changed: false, before: file.size };
+      if (prep.file.size > PHOTO_LIMITS.maxBytes) {
         URL.revokeObjectURL(url);
-        problems.push(`${file.name}: this photo is still over 5 MB after shrinking. Try another one.`);
+        problems.push(`${file.name}: this photo is still over 5 MB after optimising. Try another one.`);
         continue;
       }
-      accepted.push({ file: ready, url });
+      accepted.push({ file: prep.file, url, before: prep.changed ? prep.before : undefined });
       room--;
     }
     // Two quick drops can race; never go over the limit.
@@ -547,7 +552,7 @@ export default function NewListingPage() {
                     </span>
                     <p className="mt-3 font-semibold text-gray-900">Drag photos here or click to choose</p>
                     <p className="mt-1 text-sm text-gray-500">
-                      Up to {PHOTO_LIMITS.maxCount} · JPEG, PNG or WebP · 5 MB each · at least {PHOTO_LIMITS.minWidth}×{PHOTO_LIMITS.minHeight}
+                      Up to {PHOTO_LIMITS.maxCount} · JPEG, PNG, WebP or iPhone photos · at least {PHOTO_LIMITS.minWidth}×{PHOTO_LIMITS.minHeight}
                     </p>
                     <input
                       ref={fileInput}
@@ -562,6 +567,19 @@ export default function NewListingPage() {
                     />
                   </div>
 
+                  <label className="mt-3 flex items-start gap-2 text-sm text-gray-700">
+                    <input type="checkbox" checked={optimise} onChange={(e) => setOptimise(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600" />
+                    <span>
+                      <b className="font-semibold">Optimise photos automatically</b> (recommended)
+                      <span className="block text-xs text-gray-500">Resizes large photos and makes them smaller, usually under 1 MB, with no visible loss. Uploads are much faster on mobile data.</span>
+                    </span>
+                  </label>
+                  {photos.some((p) => p.before) && (
+                    <p className="mt-2 text-xs text-emerald-700">
+                      Optimised {photos.filter((p) => p.before).length} photo{photos.filter((p) => p.before).length === 1 ? '' : 's'}:{' '}
+                      {formatBytes(photos.reduce((t, p) => t + (p.before ?? 0), 0))} → {formatBytes(photos.filter((p) => p.before).reduce((t, p) => t + p.file.size, 0))}
+                    </p>
+                  )}
                   {photoErrors.length > 0 && (
                     <ul className="mt-3 space-y-1 rounded-xl bg-amber-50 p-3 text-sm text-amber-800" role="alert">
                       {photoErrors.map((p) => <li key={p}>{p}</li>)}
@@ -574,6 +592,9 @@ export default function NewListingPage() {
                         <li key={p.url} className="group relative aspect-square overflow-hidden rounded-xl bg-gray-100 ring-1 ring-gray-200">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={p.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                          <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white" title={p.before ? `Was ${formatBytes(p.before)}` : undefined}>
+                            {formatBytes(p.file.size)}
+                          </span>
                           {i < uploadedCount ? (
                             <span className="absolute left-1.5 top-1.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{i === 0 ? 'Cover · uploaded' : 'Uploaded'}</span>
                           ) : i === 0 ? (
