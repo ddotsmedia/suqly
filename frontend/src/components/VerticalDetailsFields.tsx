@@ -1,6 +1,7 @@
 'use client';
 
-import { Attributes, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CURRENT_YEAR, FUELS, PROPERTY_TYPES, PURPOSES, TRANSMISSIONS } from '@/lib/verticals';
+import { useState } from 'react';
+import { Attributes, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CAR_YEARS, FUELS, OTHER_MODEL, PROPERTY_TYPES, PURPOSES, TRANSMISSIONS } from '@/lib/verticals';
 
 const inputClass =
   'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-gray-900 shadow-xs focus:border-blue-500 focus:outline-hidden focus:ring-4 focus:ring-blue-100';
@@ -38,28 +39,68 @@ export default function VerticalDetailsFields({
   value: Attributes;
   onChange: (next: Attributes) => void;
 }) {
+  const [customModel, setCustomModel] = useState(false);
   const set = (key: string, v: string | number | boolean | undefined) => onChange({ ...value, [key]: v });
   const str = (k: string) => (value[k] === undefined ? '' : String(value[k]));
 
   if (category === 'motors') {
+    const models = CAR_MODELS[str('make')] ?? [];
+    // A saved model that is not in the list (typed earlier) shows in the text box.
+    const typingModel = customModel || (!!str('model') && !models.includes(str('model')));
     return (
       <div className="space-y-5 rounded-2xl bg-blue-50/60 p-5 ring-1 ring-blue-100">
         <p className="text-sm font-semibold text-blue-900">Car details <span className="font-normal text-blue-700">— buyers filter by these</span></p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="text-sm font-semibold text-gray-700">Make</span>
-            <select value={str('make')} onChange={(e) => set('make', e.target.value || undefined)} className={inputClass}>
+            <select
+              value={str('make')}
+              onChange={(e) => {
+                const make = e.target.value || undefined;
+                // A different make means a different model list, so the old model is cleared.
+                onChange({ ...value, make, model: make && CAR_MODELS[make]?.includes(String(value.model)) ? value.model : undefined });
+                setCustomModel(false);
+              }}
+              className={inputClass}
+            >
               <option value="">Select make</option>
               {CAR_MAKES.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
           <label className="block">
             <span className="text-sm font-semibold text-gray-700">Model</span>
-            <input value={str('model')} maxLength={60} placeholder="e.g. Land Cruiser" onChange={(e) => set('model', e.target.value || undefined)} className={inputClass} />
+            {models.length && !typingModel ? (
+              <select
+                value={str('model')}
+                onChange={(e) => {
+                  if (e.target.value === OTHER_MODEL) {
+                    setCustomModel(true);
+                    set('model', undefined);
+                  } else set('model', e.target.value || undefined);
+                }}
+                className={inputClass}
+              >
+                <option value="">Select model</option>
+                {models.map((m) => <option key={m} value={m}>{m}</option>)}
+                <option value={OTHER_MODEL}>Other (type it)</option>
+              </select>
+            ) : (
+              <div className="relative">
+                <input value={str('model')} maxLength={60} autoFocus={customModel} placeholder={str('make') && str('make') !== 'Other' ? 'Type the model' : 'Choose a make first, or type the model'} onChange={(e) => set('model', e.target.value || undefined)} className={inputClass} />
+                {models.length > 0 && (
+                  <button type="button" onClick={() => { setCustomModel(false); set('model', undefined); }} className="absolute right-3 top-1/2 mt-0.5 -translate-y-1/2 text-xs font-semibold text-blue-600 hover:underline">
+                    Pick from list
+                  </button>
+                )}
+              </div>
+            )}
           </label>
           <label className="block">
             <span className="text-sm font-semibold text-gray-700">Year</span>
-            <input type="number" inputMode="numeric" min={1950} max={CURRENT_YEAR + 1} value={str('year')} placeholder={String(CURRENT_YEAR - 3)} onChange={(e) => set('year', e.target.value ? Number(e.target.value) : undefined)} className={inputClass} />
+            <select value={str('year')} onChange={(e) => set('year', e.target.value ? Number(e.target.value) : undefined)} className={inputClass}>
+              <option value="">Select year</option>
+              {CAR_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
           </label>
           <label className="block">
             <span className="text-sm font-semibold text-gray-700">Mileage (km)</span>

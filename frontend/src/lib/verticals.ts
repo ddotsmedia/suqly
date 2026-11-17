@@ -9,6 +9,44 @@ export const CAR_MAKES = [
   'Dodge', 'Range Rover', 'Suzuki', 'Peugeot', 'Renault', 'MG', 'Geely', 'Chery', 'Jetour', 'Other',
 ];
 
+// Popular models in the UAE per make, for the model picker. "Other" lets sellers type any model.
+export const CAR_MODELS: Record<string, string[]> = {
+  Toyota: ['Land Cruiser', 'Land Cruiser Prado', 'Camry', 'Corolla', 'Yaris', 'RAV4', 'Hilux', 'Fortuner', 'Rush', 'Avalon', 'Highlander', 'Sequoia', 'Tundra', '4Runner', 'FJ Cruiser', 'Hiace', 'Innova', 'Raize', 'Veloz', 'C-HR', 'Crown', 'GR86', 'Supra', 'Granvia', 'Coaster'],
+  Nissan: ['Patrol', 'Patrol Safari', 'Sunny', 'Altima', 'Maxima', 'X-Trail', 'Kicks', 'Pathfinder', 'Armada', 'Navara', 'Juke', 'Sentra', 'Murano', 'Urvan', 'GT-R', 'Z', 'Magnite'],
+  Lexus: ['LX', 'GX', 'RX', 'NX', 'UX', 'ES', 'IS', 'LS', 'LC', 'RC', 'TX', 'LM'],
+  'Mercedes-Benz': ['A-Class', 'C-Class', 'E-Class', 'S-Class', 'CLA', 'CLS', 'GLA', 'GLB', 'GLC', 'GLE', 'GLS', 'G-Class', 'AMG GT', 'SL', 'V-Class', 'Sprinter', 'Maybach', 'EQS', 'EQE'],
+  BMW: ['1 Series', '2 Series', '3 Series', '4 Series', '5 Series', '7 Series', '8 Series', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'XM', 'M2', 'M3', 'M4', 'M5', 'M8', 'Z4', 'i4', 'i7', 'iX'],
+  Honda: ['Accord', 'Civic', 'City', 'CR-V', 'HR-V', 'Pilot', 'Odyssey', 'ZR-V', 'Jazz'],
+  Hyundai: ['Elantra', 'Accent', 'Sonata', 'Tucson', 'Santa Fe', 'Creta', 'Kona', 'Palisade', 'Venue', 'Azera', 'Staria', 'H-1', 'i10', 'Ioniq 5', 'Ioniq 6'],
+  Kia: ['Sportage', 'Sorento', 'Seltos', 'Telluride', 'Carnival', 'Cerato', 'K5', 'Pegas', 'Picanto', 'Rio', 'Sonet', 'Soluto', 'EV6', 'EV9', 'Stinger'],
+  Mitsubishi: ['Pajero', 'Pajero Sport', 'Montero Sport', 'Outlander', 'ASX', 'Eclipse Cross', 'Attrage', 'Mirage', 'Lancer', 'L200', 'Xpander', 'Canter'],
+  Ford: ['Explorer', 'Expedition', 'Edge', 'Territory', 'Escape', 'Bronco', 'Ranger', 'F-150', 'Mustang', 'Taurus', 'Everest', 'Transit'],
+  Chevrolet: ['Tahoe', 'Suburban', 'Silverado', 'Traverse', 'Captiva', 'Groove', 'Blazer', 'Equinox', 'Malibu', 'Spark', 'Camaro', 'Corvette', 'Trailblazer'],
+  'Land Rover': ['Defender', 'Discovery', 'Discovery Sport', 'Range Rover', 'Range Rover Sport', 'Range Rover Velar', 'Range Rover Evoque'],
+  Audi: ['A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'Q2', 'Q3', 'Q5', 'Q7', 'Q8', 'RS3', 'RS6', 'RS7', 'RS Q8', 'R8', 'e-tron', 'Q8 e-tron', 'e-tron GT'],
+  Volkswagen: ['Golf', 'Jetta', 'Passat', 'Tiguan', 'Touareg', 'Teramont', 'T-Roc', 'Polo', 'ID.4', 'Arteon'],
+  Porsche: ['911', 'Cayenne', 'Cayenne Coupe', 'Macan', 'Panamera', 'Taycan', '718 Cayman', '718 Boxster'],
+  Mazda: ['CX-3', 'CX-30', 'CX-5', 'CX-60', 'CX-9', 'CX-90', 'Mazda3', 'Mazda6', 'MX-5', 'BT-50'],
+  Jeep: ['Wrangler', 'Grand Cherokee', 'Grand Cherokee L', 'Cherokee', 'Compass', 'Renegade', 'Gladiator', 'Grand Wagoneer'],
+  GMC: ['Yukon', 'Yukon XL', 'Sierra', 'Acadia', 'Terrain', 'Hummer EV', 'Savana'],
+  Infiniti: ['QX50', 'QX55', 'QX60', 'QX80', 'Q50', 'Q60', 'Q70'],
+  Tesla: ['Model 3', 'Model Y', 'Model S', 'Model X', 'Cybertruck'],
+  Dodge: ['Charger', 'Challenger', 'Durango', 'Ram 1500', 'Ram 2500', 'Hornet'],
+  'Range Rover': ['Range Rover', 'Range Rover Sport', 'Range Rover Velar', 'Range Rover Evoque'],
+  Suzuki: ['Swift', 'Dzire', 'Ciaz', 'Baleno', 'Vitara', 'Grand Vitara', 'Jimny', 'Ertiga', 'XL7', 'Fronx', 'Celerio', 'APV'],
+  Peugeot: ['208', '2008', '3008', '408', '508', '5008', 'Partner', 'Expert', 'Landtrek'],
+  Renault: ['Duster', 'Koleos', 'Megane', 'Symbol', 'Captur', 'Arkana', 'Dokker'],
+  MG: ['MG5', 'MG6', 'MG GT', 'ZS', 'HS', 'RX5', 'RX8', 'One', 'MG4', 'Cyberster'],
+  Geely: ['Coolray', 'Okavango', 'Tugella', 'Monjaro', 'Emgrand', 'Azkarra', 'Geometry C'],
+  Chery: ['Tiggo 2', 'Tiggo 4', 'Tiggo 7', 'Tiggo 8', 'Arrizo 5', 'Arrizo 6', 'Arrizo 8'],
+  Jetour: ['X70', 'X70 Plus', 'X90 Plus', 'Dashing', 'T2'],
+};
+
+export const OTHER_MODEL = '__other__';
+
+// Model years newest first, back to 1970.
+export const CAR_YEARS = Array.from({ length: CURRENT_YEAR + 2 - 1970 }, (_, i) => CURRENT_YEAR + 1 - i);
+
 export const TRANSMISSIONS = { automatic: 'Automatic', manual: 'Manual' } as const;
 export const FUELS = { petrol: 'Petrol', diesel: 'Diesel', hybrid: 'Hybrid', electric: 'Electric' } as const;
 export const BODY_TYPES = {
