@@ -1,3 +1,4 @@
+import { StorageModule } from './storage/storage.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
@@ -40,6 +41,7 @@ import { SubscriptionTier, SellerSubscription, SavedSearch, AuditLog } from './s
       envFilePath: '.env',
     }),
     TypeOrmModule.forRoot(databaseConfig),
+    StorageModule,
     TypeOrmModule.forFeature([
       User,
       Listing,

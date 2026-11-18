@@ -187,9 +187,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Blocks on high and critical production advisories (0 of each after the Nov 2026 upgrades).
+      # Blocks on high and critical production advisories. Reviewed exceptions, each with a
+      # reason and an expiry date, live in scripts/audit-gate.js.
       - name: Security check (blocks on high and critical)
-        run: npm audit --omit=dev --audit-level=high
+        run: node scripts/audit-gate.js
 
       # Report only: full list including dev dependencies and lower severities.
       - name: Security report (all severities)

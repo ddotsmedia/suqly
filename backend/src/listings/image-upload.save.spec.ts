@@ -3,13 +3,15 @@ import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { ImageUploadService } from './image-upload.service';
+import { StorageService } from '../storage/storage.service';
 
 describe('ImageUploadService save', () => {
   it('compresses a photo to webp, writes both sizes and returns their URLs', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'suqly-img-'));
-    const service = new ImageUploadService();
-    (service as any).uploadDir = dir;
     process.env.IMAGE_BASE_URL = 'https://example.test';
+    const storage = new StorageService();
+    (storage as any).uploadDir = dir;
+    const service = new ImageUploadService(storage);
 
     const buffer = await sharp({
       create: { width: 4000, height: 3000, channels: 3, background: '#3366cc' },
@@ -33,7 +35,7 @@ describe('ImageUploadService save', () => {
   });
 
   it('turns portrait phone photos upright and keeps detailed photos under 1 MB', async () => {
-    const service = new ImageUploadService();
+    const service = new ImageUploadService(new StorageService());
     // A 4000x3000 photo stored sideways with EXIF orientation 6 (rotate 90° clockwise), full of noise.
     const noise = Buffer.alloc(4000 * 3000 * 3);
     for (let i = 0; i < noise.length; i++) noise[i] = (i * 2654435761) >>> 24;

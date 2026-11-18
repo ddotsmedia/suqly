@@ -16,6 +16,9 @@ const nextConfig = {
         protocol: 'https',
         hostname: '**.wasabisys.com',
       },
+      // Cloudflare R2: the custom domain or the r2.dev public address.
+      { protocol: 'https', hostname: 'images.suqly.com' },
+      { protocol: 'https', hostname: '**.r2.dev' },
       {
         protocol: 'http',
         hostname: 'localhost',

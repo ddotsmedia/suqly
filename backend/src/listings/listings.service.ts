@@ -1,3 +1,4 @@
+import { isOwnStoredUrl } from '../storage/storage.service';
 import { attributeFilterClauses, sanitizeAttributes } from './listing-attributes';
 import {
   Injectable,
@@ -354,13 +355,15 @@ export class ListingsService {
     });
   }
 
-  async delete(id: number, userId: number): Promise<void> {
+  // Returns the ad's photo URLs so the caller can remove the files once the rows are gone.
+  async delete(id: number, userId: number): Promise<string[]> {
     const listing = await this.findById(id);
 
     if (listing.userId !== userId) {
       throw new ForbiddenException('Cannot delete other user\'s listing');
     }
 
+    const photos = await this.imagesRepository.find({ where: { listingId: id } });
     await this.listingsRepository.manager.transaction(async (m) => {
       // Reviews and payments are the seller's record; keep them rather than deleting the ad.
       if ((await m.exists(Review, { where: { listingId: id } })) || (await m.exists(Transaction, { where: { listingId: id } }))) {
@@ -372,6 +375,7 @@ export class ListingsService {
       await m.delete(FeaturedListing, { listingId: id });
       await m.delete(Listing, { id });
     });
+    return photos.flatMap((p) => [p.fullUrl, p.thumbnailUrl]).filter(Boolean);
   }
 
   async publish(id: number, userId: number): Promise<Listing> {
@@ -491,8 +495,7 @@ export class ListingsService {
   }
 
   static isOwnUpload(url: string): boolean {
-    const base = (process.env.IMAGE_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
-    return url.startsWith(`${base}/uploads/`) && !url.includes('..');
+    return isOwnStoredUrl(url);
   }
 
   private static assertImageUrl(value: unknown, field: string, required: boolean): void {

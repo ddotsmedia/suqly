@@ -1,7 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import sharp from 'sharp';
-import * as path from 'path';
-import * as fs from 'fs/promises';
+import { StorageService } from '../storage/storage.service';
 import { randomUUID as uuidv4 } from 'crypto';
 
 interface CompressedImage {
@@ -14,7 +13,8 @@ interface CompressedImage {
 
 @Injectable()
 export class ImageUploadService {
-  private readonly uploadDir = path.join(process.cwd(), 'uploads');
+  constructor(private readonly storage: StorageService) {}
+
   private readonly maxFileSize = 5 * 1024 * 1024; // 5MB
   private readonly minWidth = 400;
   private readonly minHeight = 300;
@@ -118,34 +118,14 @@ export class ImageUploadService {
     }
   }
 
-  async ensureUploadDir(): Promise<void> {
-    try {
-      await fs.mkdir(this.uploadDir, { recursive: true });
-    } catch (error) {
-      throw new BadRequestException('Failed to create upload directory');
-    }
-  }
-
-  // Writes both sizes to the uploads folder and returns their public URLs.
+  // Stores both sizes (Cloudflare R2 when configured, else the uploads folder) and returns their URLs.
   async saveImages(
     image: CompressedImage,
   ): Promise<{ fullUrl: string; thumbnailUrl: string }> {
-    await fs.writeFile(
-      path.join(this.uploadDir, `${image.filename}-thumbnail.webp`),
-      image.thumbnailBuffer,
-    );
-    await fs.writeFile(
-      path.join(this.uploadDir, `${image.filename}-full.webp`),
-      image.fullBuffer,
-    );
-    return {
-      fullUrl: this.getImageUrl(image.filename, 'full'),
-      thumbnailUrl: this.getImageUrl(image.filename, 'thumbnail'),
-    };
-  }
-
-  getImageUrl(filename: string, type: 'thumbnail' | 'full'): string {
-    const baseUrl = process.env.IMAGE_BASE_URL || 'http://localhost:3001';
-    return `${baseUrl}/uploads/${filename}-${type}.webp`;
+    const [thumbnailUrl, fullUrl] = await Promise.all([
+      this.storage.put(`listings/${image.filename}-thumbnail.webp`, image.thumbnailBuffer),
+      this.storage.put(`listings/${image.filename}-full.webp`, image.fullBuffer),
+    ]);
+    return { fullUrl, thumbnailUrl };
   }
 }
