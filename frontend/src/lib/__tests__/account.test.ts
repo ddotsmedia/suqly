@@ -40,3 +40,16 @@ describe('password policy (mirrors the API)', () => {
     expect(isPlaceholderEmail('a@b.co')).toBe(false);
   });
 });
+
+import { messagePreview, parseChatPhoto } from '@/lib/chatPhotos';
+
+describe('chat photos', () => {
+  const url = 'https://images.suqly.com/chat/chat-0f8fad5b-d9cb-469f-a165-70867728950e.webp';
+  it('recognises only chat photo messages', () => {
+    expect(parseChatPhoto(`Photo: ${url}`)).toBe(url);
+    expect(parseChatPhoto('Photo: https://evil.com/x.png')).toBeNull();
+    expect(parseChatPhoto('Hello')).toBeNull();
+    expect(messagePreview(`Photo: ${url}`)).toBe('📷 Photo');
+    expect(messagePreview('Hi')).toBe('Hi');
+  });
+});

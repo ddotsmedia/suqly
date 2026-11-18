@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { messagePreview } from '@/lib/chatPhotos';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
@@ -66,7 +67,7 @@ export default function MessagesPage() {
                   {c.lastMessage.listing?.title && (
                     <p className="text-sm text-blue-600 truncate">{c.lastMessage.listing.title}</p>
                   )}
-                  <p className="text-sm text-gray-600 truncate">{c.lastMessage.content}</p>
+                  <p className="text-sm text-gray-600 truncate">{messagePreview(c.lastMessage.content)}</p>
                 </Link>
               </li>
             );

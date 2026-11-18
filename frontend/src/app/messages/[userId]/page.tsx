@@ -10,6 +10,11 @@ import { apiCall } from '@/lib/api';
 import { connectMessagesSocket, currentUserId } from '@/lib/messagesSocket';
 import { findRiskyPhrases } from '@/lib/scamWarnings';
 import { formatAed, offerMessage, parseOffer } from '@/lib/offers';
+import { ImagePlus } from 'lucide-react';
+import { parseChatPhoto } from '@/lib/chatPhotos';
+import { prepareImage } from '@/lib/image-prep';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 const QUICK_REPLIES = [
   'Is this still available?',
@@ -38,6 +43,8 @@ export default function ConversationPage() {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const socketRef = useRef<Socket | null>(null);
+  const photoInput = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
   // Set when the chat was opened from a listing ("Chat with seller"), so a first message can be sent.
   const [linkListingId, setLinkListingId] = useState<number | undefined>();
   const [about, setAbout] = useState<{ id: number; title: string; price: number | null } | null>(null);
@@ -80,7 +87,8 @@ export default function ConversationPage() {
     }
     setMe(currentUserId());
     apiCall(`/messages/${userId}`)
-      .then((res) => setMessages([...(res.data ?? [])].reverse()))
+      // The API already returns the thread oldest first.
+      .then((res) => setMessages(res.data ?? []))
       .catch(() => setError('Could not load this conversation.'))
       .finally(() => setLoading(false));
 
@@ -107,18 +115,60 @@ export default function ConversationPage() {
     };
   }, [userId, partnerId]);
 
-  function send(e: FormEvent) {
-    e.preventDefault();
-    const content = draft.trim();
-    if (!content || !listingId || !socketRef.current) return;
-    setSending(true);
-    setError(null);
+  function emit(content: string) {
+    if (!listingId || !socketRef.current) return;
     // id -1 is a placeholder until the server acknowledges the message.
     setMessages((prev) => [
       ...prev,
       { id: -1, content, createdAt: new Date().toISOString(), senderId: me ?? 0, listingId },
     ]);
     socketRef.current.emit('message', { listingId, recipientId: partnerId, content });
+  }
+
+  // Shrinks the photo in the browser, uploads it, then sends it as a chat message.
+  async function sendPhoto(file: File | undefined) {
+    if (!file || !listingId) return;
+    setUploading(true);
+    setError(null);
+    try {
+      let upload: File = file;
+      try {
+        const bmp = await createImageBitmap(file);
+        const { width, height } = bmp;
+        bmp.close?.();
+        upload = (await prepareImage(file, width, height)).file;
+      } catch {
+        /* the server still resizes it */
+      }
+      const form = new FormData();
+      form.append('file', upload);
+      const token = localStorage.getItem('auth_token');
+      const res = await fetch(`${API_URL}/messages/photo`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.data?.content) {
+        const m = body?.error ?? body?.message;
+        throw new Error(typeof m === 'string' && res.status < 500 ? m : 'The photo could not be sent. Try again.');
+      }
+      emit(body.data.content);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setUploading(false);
+      if (photoInput.current) photoInput.current.value = '';
+    }
+  }
+
+  function send(e: FormEvent) {
+    e.preventDefault();
+    const content = draft.trim();
+    if (!content || !listingId || !socketRef.current) return;
+    setSending(true);
+    setError(null);
+    emit(content);
     setDraft('');
     setSending(false);
   }
@@ -178,7 +228,17 @@ export default function ConversationPage() {
                     {mine ? 'Your offer' : 'Offer'} · AED {formatAed(offer)}
                   </p>
                 )}
-                <p className="text-gray-800 whitespace-pre-wrap">{m.content}</p>
+                {(() => {
+                  const photo = parseChatPhoto(m.content);
+                  return photo ? (
+                    <a href={photo} target="_blank" rel="noopener noreferrer" className="block w-fit">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- user photo from our own storage */}
+                      <img src={photo} alt={mine ? 'Photo you sent' : 'Photo sent to you'} loading="lazy" className="max-h-72 w-auto max-w-full rounded-lg border border-gray-200 object-contain" />
+                    </a>
+                  ) : (
+                    <p className="text-gray-800 whitespace-pre-wrap break-words">{m.content}</p>
+                  );
+                })()}
                 {!mine && findRiskyPhrases(m.content).length > 0 && (
                   <p className="mt-2 text-xs text-amber-800">
                     This message asks for payment or contact outside Suqly. Take care before paying anything.
@@ -220,14 +280,31 @@ export default function ConversationPage() {
               Be careful: paying or moving this conversation outside Suqly is risky. Only pay after you have seen the item in person or through a trusted process.
             </p>
           )}
-          <form onSubmit={send} className="flex gap-3">
+          <form onSubmit={send} className="flex gap-2 sm:gap-3">
+            <input
+              ref={photoInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+              className="hidden"
+              onChange={(e) => void sendPhoto(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              onClick={() => photoInput.current?.click()}
+              disabled={uploading}
+              aria-label={uploading ? 'Sending photo' : 'Send a photo'}
+              title="Send a photo"
+              className="flex w-12 shrink-0 items-center justify-center rounded-xl border border-gray-300 text-gray-700 hover:border-blue-600 disabled:opacity-50"
+            >
+              {uploading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600" /> : <ImagePlus className="h-5 w-5" />}
+            </button>
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               maxLength={2000}
               rows={2}
               placeholder="Write a reply…"
-              className="flex-1 rounded-xl border border-gray-300 p-3 focus:outline-hidden focus:border-blue-600"
+              className="min-w-0 flex-1 rounded-xl border border-gray-300 p-3 focus:outline-hidden focus:border-blue-600"
             />
             <button
               type="submit"

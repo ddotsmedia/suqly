@@ -17,6 +17,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../users/user.entity';
 import { passwordVersion } from '../auth/session';
+import { isForgedPhoto } from './photos';
 import { isDeletedUser } from '../users/account.service';
 
 interface AuthenticatedSocket extends Socket {
@@ -110,6 +111,13 @@ export class MessagesGateway
     }
     if (this.overMessageLimit(client.userId)) {
       return client.emit('error', { message: 'You are sending messages too fast. Please wait a moment.' });
+    }
+
+    if (typeof data?.content !== 'string' || !data.content.trim() || data.content.length > 2000) {
+      return client.emit('error', { message: 'Messages must be 1 to 2000 characters.' });
+    }
+    if (isForgedPhoto(data.content)) {
+      return client.emit('error', { message: 'Photos must be sent with the photo button.' });
     }
 
     const isBlocked = await this.blocksService.isBlocked(client.userId, data.recipientId);
