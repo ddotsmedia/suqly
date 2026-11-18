@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  BarChart3,
   Eye,
   LayoutGrid,
   Loader2,
@@ -305,6 +306,7 @@ export default function SellerDashboard() {
             <h2 className="font-bold text-gray-900">Shortcuts</h2>
             <ul className="mt-3 space-y-1">
               {[
+                { href: '/seller/performance', icon: BarChart3, label: 'Ad performance' },
                 { href: '/messages', icon: MessageCircle, label: 'Messages' },
                 { href: '/offers', icon: Tag, label: 'Offers' },
                 { href: '/seller/verification', icon: ShieldCheck, label: 'Get verified' },
