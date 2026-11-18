@@ -1,7 +1,8 @@
+import { SellerPerformanceService } from './seller-performance.service';
 import { JwtService } from '@nestjs/jwt';
 import { sessionPayload } from '../auth/session';
 import { AccountService } from './account.service';
-import { Controller, Get, Put, Post, Delete, Param, Body, Request, UseGuards, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Put, Post, Delete, Param, Body, Request, UseGuards, ForbiddenException, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { SellerStatsService } from './seller-stats.service';
@@ -20,6 +21,7 @@ export class UsersController {
     private blocksService: BlocksService,
     private accountService: AccountService,
     private jwtService: JwtService,
+    private performance: SellerPerformanceService,
   ) {}
 
   @Get('me')
@@ -46,6 +48,14 @@ export class UsersController {
       },
       timestamp: new Date(),
     };
+  }
+
+  @Get('me/performance')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Signed-in seller's views, enquiries, saves and offers per ad, with tips" })
+  async getPerformance(@Request() req: any, @Query('days') days?: string) {
+    return { success: true, data: await this.performance.forSeller(req.user.id, days) };
   }
 
   @Get('me/account')
