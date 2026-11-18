@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ImageUploadService } from './image-upload.service';
+import { StorageService } from '../storage/storage.service';
 import { BadRequestException } from '@nestjs/common';
 import sharp from 'sharp';
 
@@ -8,7 +9,7 @@ describe('ImageUploadService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [ImageUploadService],
+      providers: [ImageUploadService, StorageService],
     }).compile();
 
     service = module.get<ImageUploadService>(ImageUploadService);
@@ -166,20 +167,6 @@ describe('ImageUploadService', () => {
       await expect(service.validateMultipleImages(files)).rejects.toThrow(
         BadRequestException,
       );
-    });
-  });
-
-  describe('getImageUrl', () => {
-    it('should generate thumbnail URL', () => {
-      const url = service.getImageUrl('test-123', 'thumbnail');
-      expect(url).toContain('test-123-thumbnail');
-      expect(url).toContain('.webp');
-    });
-
-    it('should generate full image URL', () => {
-      const url = service.getImageUrl('test-456', 'full');
-      expect(url).toContain('test-456-full');
-      expect(url).toContain('.webp');
     });
   });
 });

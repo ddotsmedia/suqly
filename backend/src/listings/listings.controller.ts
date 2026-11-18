@@ -1,3 +1,4 @@
+import { StorageService } from '../storage/storage.service';
 import { ATTRIBUTE_FILTER_KEYS } from './listing-attributes';
 import {
   Controller,
@@ -35,6 +36,7 @@ export class ListingsController {
     private listingsService: ListingsService,
     private geocodingService: GeocodingService,
     private imageUploadService: ImageUploadService,
+    private storage: StorageService,
     private csvImportService: CsvImportService,
     private batchOperationsService: BatchOperationsService,
   ) {}
@@ -196,7 +198,9 @@ export class ListingsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete listing (authenticated)' })
   async deleteListing(@Param('id') id: string, @Request() req: any) {
-    await this.listingsService.delete(parseInt(id), req.user.id);
+    const photos = await this.listingsService.delete(parseInt(id), req.user.id);
+    // Free the storage in the background; a failure here must not undo the deletion.
+    void Promise.all(photos.map((url) => this.storage.remove(url)));
     return {
       success: true,
       data: { id: parseInt(id) },
@@ -307,7 +311,6 @@ export class ListingsController {
     }
 
     await this.imageUploadService.validateMultipleImages(files);
-    await this.imageUploadService.ensureUploadDir();
 
     const images = [];
     for (const file of files) {
