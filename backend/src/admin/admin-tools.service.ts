@@ -37,6 +37,11 @@ export function audienceSql(audience: Audience): string {
 }
 
 // Admin tools: appeals, featured ads, announcements, payments and bulk changes. Every write is audited.
+const USER_REPORTED = 'user.reported';
+const USER_REPORTS_REVIEWED = 'user.reports.reviewed';
+const OPEN_USER_REPORT = `WHERE r.action = '${USER_REPORTED}' AND r.timestamp > coalesce((
+  SELECT max(v.timestamp) FROM audit_logs v WHERE v.action = '${USER_REPORTS_REVIEWED}' AND v."recordId" = r."recordId"), 'epoch')`;
+
 @Injectable()
 export class AdminToolsService {
   constructor(
@@ -54,11 +59,52 @@ export class AdminToolsService {
   }
 
   async counts() {
-    const [pendingReports, pendingAppeals] = await Promise.all([
+    const [pendingReports, pendingAppeals, userReports] = await Promise.all([
       this.reports.count({ where: { status: 'pending' } }),
       this.reports.count({ where: { appealStatus: 'pending' } }),
+      this.audit.query(`SELECT count(DISTINCT r."recordId") AS n FROM audit_logs r ${OPEN_USER_REPORT}`),
     ]);
-    return { pendingReports, pendingAppeals };
+    return { pendingReports, pendingAppeals, userReports: Number(userReports[0]?.n ?? 0) };
+  }
+
+  // User reports (from chat) ----------------------------------------------
+  // Open = filed after the last time staff marked that person's reports reviewed.
+
+  async listUserReports(q: { status?: string }) {
+    const open = q.status !== 'all';
+    const rows: Record<string, unknown>[] = await this.audit.query(
+      `SELECT r.id, r."recordId" AS "userId", r."userId" AS "reporterId", r."newValues" AS info, r.timestamp,
+              u.display_name AS name, u.username, u.role,
+              rep.display_name AS "reporterName"
+         FROM audit_logs r
+         LEFT JOIN users u ON u.id = r."recordId"
+         LEFT JOIN users rep ON rep.id = r."userId"
+         ${open ? OPEN_USER_REPORT : `WHERE r.action = '${USER_REPORTED}'`}
+        ORDER BY r.timestamp DESC
+        LIMIT 500`,
+    );
+    const people = new Map<number, { userId: number; name: string; username: string; role: string; count: number; reporters: Set<number>; lastAt: string; reasons: Record<string, number>; reports: unknown[] }>();
+    for (const r of rows) {
+      const id = Number(r.userId);
+      const info = (r.info ?? {}) as { reason?: string; details?: string | null; listingId?: number | null };
+      const p = people.get(id) ?? { userId: id, name: String(r.name || r.username || `User #${id}`), username: String(r.username ?? ''), role: String(r.role ?? ''), count: 0, reporters: new Set<number>(), lastAt: String(r.timestamp), reasons: {}, reports: [] };
+      p.count++;
+      p.reporters.add(Number(r.reporterId));
+      p.reasons[info.reason ?? 'other'] = (p.reasons[info.reason ?? 'other'] ?? 0) + 1;
+      if (p.reports.length < 10) {
+        p.reports.push({ id: Number(r.id), reporterId: Number(r.reporterId), reporterName: String(r.reporterName || `User #${r.reporterId}`), reason: info.reason ?? 'other', details: info.details ?? null, listingId: info.listingId ?? null, at: r.timestamp });
+      }
+      people.set(id, p);
+    }
+    const data = [...people.values()]
+      .map(({ reporters, ...p }) => ({ ...p, reporters: reporters.size }))
+      .sort((a, b) => b.reporters - a.reporters || +new Date(b.lastAt) - +new Date(a.lastAt));
+    return { data, total: data.length };
+  }
+
+  async reviewUserReports(actor: Actor, userId: number, note?: unknown) {
+    await this.log(actor, USER_REPORTS_REVIEWED, 'users', userId, null, { note: typeof note === 'string' ? note.slice(0, 500) : null });
+    return { reviewed: true };
   }
 
   // Appeals ---------------------------------------------------------------

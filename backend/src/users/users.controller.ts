@@ -1,3 +1,4 @@
+import { UserReportsService } from './user-reports.service';
 import { SellerPerformanceService } from './seller-performance.service';
 import { JwtService } from '@nestjs/jwt';
 import { sessionPayload } from '../auth/session';
@@ -22,6 +23,7 @@ export class UsersController {
     private accountService: AccountService,
     private jwtService: JwtService,
     private performance: SellerPerformanceService,
+    private reports: UserReportsService,
   ) {}
 
   @Get('me')
@@ -152,6 +154,14 @@ export class UsersController {
       data: review,
       timestamp: new Date(),
     };
+  }
+
+  @Post(':id/report')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Report a user to the Suqly team (from chat)' })
+  async reportUser(@Param('id') id: string, @Body() body: { reason: string; details?: string; listingId?: number }, @Request() req: any) {
+    return this.reports.report(req.user.id, Number(id), body);
   }
 
   @Post(':id/block')
