@@ -32,6 +32,7 @@ type Filters = {
   emirate: string;
   condition: string;
   postedWithin: string;
+  hasPhotos: boolean;
   priceMin: string;
   priceMax: string;
   sort: string;
@@ -50,6 +51,7 @@ function filtersFromUrl(params: URLSearchParams): Filters {
     emirate: pick('emirate', EMIRATES.map((e) => e.slug)),
     condition: pick('condition', Object.keys(CONDITION_LABELS)),
     postedWithin: pick('postedWithin', ['24h', '7d', '30d']),
+    hasPhotos: params.get('hasPhotos') === '1',
     priceMin: digits('priceMin'),
     priceMax: digits('priceMax'),
     sort: pick('sort', SORTS.map((s) => s.value)) || 'newest',
@@ -64,6 +66,7 @@ function filtersToQuery(f: Filters): string {
   if (f.emirate) params.set('emirate', f.emirate);
   if (f.condition) params.set('condition', f.condition);
   if (f.postedWithin) params.set('postedWithin', f.postedWithin);
+  if (f.hasPhotos) params.set('hasPhotos', '1');
   if (f.priceMin) params.set('priceMin', f.priceMin);
   if (f.priceMax) params.set('priceMax', f.priceMax);
   if (f.sort !== 'newest') params.set('sort', f.sort);
@@ -149,6 +152,7 @@ function ListingsContent() {
       emirate: filters.emirate || undefined,
       condition: filters.condition || undefined,
       postedWithin: filters.postedWithin || undefined,
+      hasPhotos: filters.hasPhotos ? '1' : undefined,
       priceMin: filters.priceMin || undefined,
       priceMax: filters.priceMax || undefined,
       sort: filters.sort,
@@ -172,7 +176,7 @@ function ListingsContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryKey, attempt]);
 
-  const activeCount = [filters.category, filters.emirate, filters.condition, filters.postedWithin, filters.priceMin, filters.priceMax].filter(Boolean).length;
+  const activeCount = [filters.category, filters.emirate, filters.condition, filters.postedWithin, filters.hasPhotos, filters.priceMin, filters.priceMax].filter(Boolean).length;
 
   function clearAll() {
     setQInput('');
@@ -258,6 +262,10 @@ function ListingsContent() {
         <label className="text-xs font-medium text-gray-600">
           Max price (AED)
           <input type="text" inputMode="numeric" value={maxInput} onChange={(e) => setMaxInput(e.target.value)} className={`mt-1 ${selectClass}`} />
+        </label>
+        <label className="col-span-2 md:col-span-1 flex min-h-11 cursor-pointer items-center gap-2 self-end rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 has-checked:border-blue-500 has-checked:bg-blue-50">
+          <input type="checkbox" checked={filters.hasPhotos} onChange={(e) => apply({ hasPhotos: e.target.checked })} className="h-4 w-4 rounded" />
+          With photos only
         </label>
       </div>
 
