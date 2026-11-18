@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { Activity, Bell, Command, Flag, KeyRound, Loader2, LogOut, Menu, Scale, ShieldCheck, X } from 'lucide-react';
+import { Activity, Bell, Command, Flag, KeyRound, Loader2, LogOut, Menu, Scale, ShieldCheck, UserX, X } from 'lucide-react';
 import { AdminApiError, adminFetch, clearAdminToken, getAdminToken } from '@/lib/admin/api';
 import { adminPath } from '@/lib/admin/host';
 import { AdminBase, AdminLink } from './ui';
@@ -59,11 +59,11 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
   // Work waiting for staff, shown as sidebar badges and in the tab title.
   const counts = useQuery({
     queryKey: ['admin', 'counts'],
-    queryFn: () => adminFetch<{ data: { pendingReports: number; pendingAppeals: number } }>('/admin/counts').then((r) => r.data),
+    queryFn: () => adminFetch<{ data: { pendingReports: number; pendingAppeals: number; userReports?: number } }>('/admin/counts').then((r) => r.data),
     enabled: !!me.data,
     refetchInterval: 60_000,
   });
-  const waiting = (counts.data?.pendingReports ?? 0) + (counts.data?.pendingAppeals ?? 0);
+  const waiting = (counts.data?.pendingReports ?? 0) + (counts.data?.pendingAppeals ?? 0) + (counts.data?.userReports ?? 0);
   useEffect(() => {
     if (isLogin) return;
     const base = document.title.replace(/^\(\d+\) /, '');
@@ -194,6 +194,7 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
                   {[
                     { href: '/reports', icon: Flag, text: 'Open reports', n: counts.data?.pendingReports ?? 0, tone: 'bg-rose-50 text-rose-600' },
                     { href: '/appeals', icon: Scale, text: 'Appeals to decide', n: counts.data?.pendingAppeals ?? 0, tone: 'bg-indigo-50 text-indigo-600' },
+                    { href: '/user-reports', icon: UserX, text: 'People reported from chat', n: counts.data?.userReports ?? 0, tone: 'bg-amber-50 text-amber-600' },
                   ].map((i) => (
                     <AdminLink key={i.href} href={i.href} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
                       <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${i.tone}`}><i.icon className="h-4 w-4" /></span>

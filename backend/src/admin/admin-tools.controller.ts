@@ -22,6 +22,17 @@ export class AdminToolsController {
     return { success: true, data: await this.tools.counts() };
   }
 
+  @Get('user-reports')
+  @ApiOperation({ summary: 'People reported from chat, grouped by person' })
+  async userReports(@Query() q: any) {
+    return { success: true, ...(await this.tools.listUserReports(q ?? {})) };
+  }
+
+  @Post('user-reports/:userId/reviewed')
+  async reviewUserReports(@Param('userId', ParseIntPipe) userId: number, @Body() body: any, @Request() req: any) {
+    return { success: true, data: await this.tools.reviewUserReports(this.actor(req), userId, body?.note) };
+  }
+
   @Get('appeals')
   async appeals(@Query() q: any) {
     return { success: true, ...(await this.tools.listAppeals(q)) };

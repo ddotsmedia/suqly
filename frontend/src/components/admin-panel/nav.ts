@@ -1,10 +1,10 @@
-import { BadgeDollarSign, ClipboardList, CreditCard, Flag, LayoutDashboard, Lightbulb, ListChecks, Megaphone, Radio, Repeat, Scale, Server, ShieldAlert, Sparkles, Star, TrendingUp, Users } from 'lucide-react';
+import { BadgeDollarSign, ClipboardList, CreditCard, Flag, LayoutDashboard, Lightbulb, ListChecks, Megaphone, Radio, Repeat, Scale, Server, ShieldAlert, Sparkles, Star, TrendingUp, Users, UserX } from 'lucide-react';
 
 export type NavItem = {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  badge?: 'pendingReports' | 'pendingAppeals';
+  badge?: 'pendingReports' | 'pendingAppeals' | 'userReports';
   adminOnly?: boolean;
   section: 'Monitor' | 'Moderate' | 'Manage' | 'System';
 };
@@ -18,6 +18,7 @@ export const NAV: NavItem[] = [
   { href: '/pricing', label: 'Pricing', icon: BadgeDollarSign, section: 'Monitor' },
   { href: '/reports', label: 'Reports', icon: Flag, badge: 'pendingReports', section: 'Moderate' },
   { href: '/appeals', label: 'Appeals', icon: Scale, badge: 'pendingAppeals', section: 'Moderate' },
+  { href: '/user-reports', label: 'Reported people', icon: UserX, badge: 'userReports', section: 'Moderate' },
   { href: '/quality', label: 'Ad quality', icon: ShieldAlert, section: 'Moderate' },
   { href: '/reviews', label: 'Reviews', icon: Star, section: 'Moderate' },
   { href: '/listings', label: 'Listings', icon: ListChecks, section: 'Manage' },

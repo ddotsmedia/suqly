@@ -12,6 +12,7 @@ import { findRiskyPhrases } from '@/lib/scamWarnings';
 import { formatAed, offerMessage, parseOffer } from '@/lib/offers';
 import { ImagePlus } from 'lucide-react';
 import { parseChatPhoto } from '@/lib/chatPhotos';
+import ChatSafety from '@/components/ChatSafety';
 import { prepareImage } from '@/lib/image-prep';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -207,6 +208,13 @@ export default function ConversationPage() {
           </p>
         )}
         {selfChat && <p className="text-gray-700">This is your own listing, so there is no one to message here.</p>}
+        {signedIn && !selfChat && partnerId > 0 && (
+          <ChatSafety
+            partnerId={partnerId}
+            partnerName={messages.find((m) => m.senderId === partnerId)?.sender?.displayName || 'this person'}
+            listingId={listingId ?? null}
+          />
+        )}
         {signedIn && loading && <p className="text-gray-600">Loading…</p>}
         {error && <p className="text-red-600 mb-4">{error}</p>}
 
@@ -241,7 +249,8 @@ export default function ConversationPage() {
                 })()}
                 {!mine && findRiskyPhrases(m.content).length > 0 && (
                   <p className="mt-2 text-xs text-amber-800">
-                    This message asks for payment or contact outside Suqly. Take care before paying anything.
+                    This message asks for payment or contact outside Suqly. Take care before paying anything.{' '}
+                    <Link href="/safety#scams" className="font-semibold underline">Common scams</Link>
                   </p>
                 )}
               </li>
