@@ -62,6 +62,7 @@ export async function getListings(
     sort?: string;
     condition?: string;
     postedWithin?: string;
+    hasPhotos?: string;
   } = {},
 ) {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });

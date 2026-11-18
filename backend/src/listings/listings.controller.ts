@@ -56,6 +56,7 @@ export class ListingsController {
     @Query('sort') sort?: string,
     @Query('condition') condition?: string,
     @Query('postedWithin') postedWithin?: string,
+    @Query('hasPhotos') hasPhotos?: string,
     @Query() all: Record<string, string> = {},
   ) {
     const filters = {
@@ -69,6 +70,7 @@ export class ListingsController {
       sort,
       condition,
       postedWithin,
+      hasPhotos: hasPhotos === '1' || hasPhotos === 'true',
       // Motors and property filters; validated in listing-attributes.ts.
       ...Object.fromEntries(ATTRIBUTE_FILTER_KEYS.filter((k) => all[k] !== undefined).map((k) => [k, all[k]])),
     };

@@ -108,4 +108,12 @@ describe('ListingsService.findAll browse filters', () => {
     await service.findAll({ postedWithin: '1y' }, 1, 20);
     expect(where().some((c) => String(c.args[0]).includes('publishedAt'))).toBe(false);
   });
+
+  it('keeps only ads with at least one photo when asked', async () => {
+    await service.findAll({ hasPhotos: true }, 1, 20);
+    expect(where().some((c) => String(c.args[0]).includes('listing_images'))).toBe(true);
+    rec.calls.length = 0;
+    await service.findAll({ hasPhotos: 'true' }, 1, 20); // only the boolean the controller makes
+    expect(where().some((c) => String(c.args[0]).includes('listing_images'))).toBe(false);
+  });
 });

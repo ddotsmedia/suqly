@@ -225,6 +225,10 @@ export class ListingsService {
       query = query.andWhere(clause.sql, clause.params);
     }
 
+    if (filters.hasPhotos === true) {
+      query = query.andWhere('EXISTS (SELECT 1 FROM listing_images li WHERE li."listingId" = listing.id)');
+    }
+
     const windowMs = POSTED_WITHIN_MS[filters.postedWithin as string];
     if (windowMs) {
       query = query.andWhere('listing.publishedAt >= :since', { since: new Date(Date.now() - windowMs) });
