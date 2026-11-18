@@ -3,15 +3,17 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Message } from './message.entity';
 import { OFFER_PREFIX, OfferMessage, summariseOffers } from './offers';
+import { PHOTO_PREFIX } from './photos';
 import { WebPushService } from '../notifications/web-push.service';
 
 // Lock-screen text for a new message: offers get their own wording; long text is cut short.
 export function pushPreview(content: string, senderId: number): { title: string; body: string; url: string } {
   const text = String(content ?? '').replace(/\s+/g, ' ').trim();
   const isOffer = text.startsWith(OFFER_PREFIX);
+  const isPhoto = text.startsWith(PHOTO_PREFIX);
   return {
-    title: isOffer ? 'New offer on Suqly' : 'New message on Suqly',
-    body: text.length > 90 ? `${text.slice(0, 87)}…` : text,
+    title: isOffer ? 'New offer on Suqly' : isPhoto ? 'New photo on Suqly' : 'New message on Suqly',
+    body: isPhoto ? 'Sent you a photo' : text.length > 90 ? `${text.slice(0, 87)}…` : text,
     url: `/messages/${senderId}`,
   };
 }
