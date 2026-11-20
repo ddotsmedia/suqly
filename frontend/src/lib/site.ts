@@ -78,6 +78,7 @@ export interface ListingSummary {
   condition?: string;
   status?: string;
   attributes?: Record<string, string | number | boolean | undefined>;
+  previousPrice?: number; // set on price-drop results
   user?: { displayName?: string; phoneVerified?: boolean };
   images?: { thumbnailUrl?: string; fullUrl?: string; imageUrl?: string }[];
 }
