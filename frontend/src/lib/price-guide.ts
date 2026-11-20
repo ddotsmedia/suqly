@@ -22,7 +22,7 @@ export interface PriceGuide {
   filters: Record<string, string | number>;
   sample: number;
   summary: PriceStats | null;
-  groupBy: 'make' | 'model' | 'year' | 'emirate' | 'community';
+  groupBy: 'make' | 'model' | 'year' | 'emirate' | 'community' | 'propertyType';
   groups: PriceGroup[];
   byBedrooms?: PriceGroup[];
   windowDays: number;

@@ -129,6 +129,7 @@ export default function Header() {
                 ['/jobs', 'Jobs'],
                 ['/deals', 'Price drops'],
                 ['/free', 'Free stuff'],
+                ['/tools', 'Free tools'],
                 ['/stores', 'Stores'],
                 ['/price-guide', 'Price guide'],
                 ['/categories', 'Categories'],

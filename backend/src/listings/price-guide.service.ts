@@ -74,6 +74,9 @@ export function normaliseFilters(vertical: PriceGuideVertical, raw: Record<strin
     if (type && (PROPERTY_TYPES as readonly string[]).includes(type)) out.propertyType = type;
     const bedrooms = Number(raw.bedrooms);
     if (raw.bedrooms !== undefined && raw.bedrooms !== '' && Number.isInteger(bedrooms) && bedrooms >= 0 && bedrooms <= 5) out.bedrooms = bedrooms;
+    // One area (used by the area guides); only together with its emirate.
+    const community = out.emirate ? text(raw.community, 60) : undefined;
+    if (community) out.community = community;
   }
   return out;
 }
@@ -91,6 +94,7 @@ export function groupingFor(vertical: PriceGuideVertical, f: Record<string, stri
     if (f.make) return { name: 'model', ...text("listing.attributes->>'model'") };
     return { name: 'make', ...text("listing.attributes->>'make'") };
   }
+  if (f.community) return { name: 'propertyType', expr: "listing.attributes->>'propertyType'", label: "listing.attributes->>'propertyType'" };
   if (f.emirate) return { name: 'community', ...text('listing.community') };
   return { name: 'emirate', expr: 'listing.emirate::text', label: 'listing.emirate::text' };
 }
@@ -118,8 +122,9 @@ export class PriceGuideService {
       .andWhere(`listing.createdAt >= NOW() - INTERVAL '${PRICE_GUIDE_WINDOW_DAYS} days'`);
     if (f.emirate) qb.andWhere('listing.emirate = :emirate', { emirate: f.emirate });
     // Exact model match here (the browse filter is a substring match).
-    const { model, ...rest } = f;
+    const { model, community, ...rest } = f;
     for (const c of attributeFilterClauses(rest)) qb.andWhere(c.sql, c.params);
+    if (community) qb.andWhere('LOWER(TRIM(listing.community)) = LOWER(:pgCommunity)', { pgCommunity: community });
     if (model) qb.andWhere("LOWER(TRIM(listing.attributes->>'model')) = LOWER(:pgModel)", { pgModel: model });
     return qb;
   }
