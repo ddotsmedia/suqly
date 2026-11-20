@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { absoluteUrl, CATEGORIES, DUBAI_COMMUNITIES, EMIRATES, fetchAllListings } from '@/lib/site';
-import { CAR_MAKES, makeSlug } from '@/lib/verticals';
+import { CAR_MAKES, JOB_SECTORS, makeSlug } from '@/lib/verticals';
 import { ARTICLES } from '@/lib/blog';
 import { BODY_SLUGS, PROPERTY_AREA_PARAMS } from '@/lib/seo-keywords';
 
@@ -26,6 +26,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/property',
     '/property/rent',
     '/property/sale',
+    '/jobs',
+    ...EMIRATES.map((e) => `/jobs/${e.slug}`),
+    ...Object.keys(JOB_SECTORS).filter((k) => k !== 'other').map((k) => `/jobs/${k}`),
     '/stores',
     '/price-guide',
     '/price-guide/motors',

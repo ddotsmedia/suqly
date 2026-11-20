@@ -57,6 +57,32 @@ export const PURPOSES = { rent: 'For rent', sale: 'For sale' } as const;
 export const PROPERTY_TYPES = {
   apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', penthouse: 'Penthouse', office: 'Office', shop: 'Shop', land: 'Land', other: 'Other',
 } as const;
+export const JOB_TYPES = {
+  full_time: 'Full time', part_time: 'Part time', contract: 'Contract', temporary: 'Temporary', internship: 'Internship', freelance: 'Freelance',
+} as const;
+export const WORK_MODES = { onsite: 'On site', remote: 'Remote', hybrid: 'Hybrid' } as const;
+export const EXPERIENCE_LEVELS = {
+  entry: 'No experience', junior: '1–2 years', mid: '3–5 years', senior: '6–10 years', lead: '10+ years',
+} as const;
+export const JOB_SECTORS = {
+  sales: 'Sales', admin: 'Admin & office', accounting: 'Accounting & finance', it: 'IT & software', engineering: 'Engineering',
+  construction: 'Construction', hospitality: 'Hotels & restaurants', retail: 'Retail', driving: 'Driving & delivery',
+  healthcare: 'Healthcare', education: 'Teaching', marketing: 'Marketing & media', security: 'Security', cleaning: 'Cleaning & housekeeping',
+  beauty: 'Beauty & salon', logistics: 'Logistics & warehouse', other: 'Other',
+} as const;
+export const SALARY_FLOORS = [2000, 3000, 5000, 8000, 12000, 20000];
+export const aed = (n: unknown) => `AED ${Number(n).toLocaleString('en-US')}`;
+
+// "AED 4,000 – 6,000 / month" from the ad's price and the optional top of the range.
+export function salaryLabel(price: unknown, a: Attributes | undefined): string | undefined {
+  const from = Number(price);
+  const to = Number(a?.salaryMax);
+  if (from > 0 && to > from) return `AED ${from.toLocaleString('en-US')} – ${to.toLocaleString('en-US')} / month`;
+  if (from > 0) return `${aed(from)} / month`;
+  if (to > 0) return `Up to ${aed(to)} / month`;
+  return undefined;
+}
+
 export const BEDROOM_OPTIONS = [
   { value: '0', label: 'Studio' },
   { value: '1', label: '1' },
@@ -98,6 +124,10 @@ export function attributeSummary(category: string | undefined, a: Attributes | u
     if (beds) parts.push(beds);
     if (a.sizeSqft) parts.push(`${num(a.sizeSqft).toLocaleString('en-US')} sqft`);
     if (a.furnished === true) parts.push('Furnished');
+  } else if (category === 'jobs') {
+    if (a.jobType) parts.push(JOB_TYPES[a.jobType as keyof typeof JOB_TYPES] ?? String(a.jobType));
+    if (a.workMode && a.workMode !== 'onsite') parts.push(WORK_MODES[a.workMode as keyof typeof WORK_MODES]);
+    if (a.visa === true) parts.push('Visa provided');
   }
   return parts.length ? parts.join(' · ') : undefined;
 }
@@ -122,6 +152,14 @@ export function attributeRows(category: string | undefined, a: Attributes | unde
     add('Bathrooms', a.bathrooms !== undefined && a.bathrooms !== '' ? String(a.bathrooms) : undefined);
     add('Size', a.sizeSqft ? `${num(a.sizeSqft).toLocaleString('en-US')} sqft` : undefined);
     add('Furnished', a.furnished === true ? 'Yes' : a.furnished === false ? 'No' : undefined);
+  } else if (category === 'jobs') {
+    add('Company', a.company ? String(a.company) : undefined);
+    add('Sector', a.sector ? JOB_SECTORS[a.sector as keyof typeof JOB_SECTORS] : undefined);
+    add('Job type', a.jobType ? JOB_TYPES[a.jobType as keyof typeof JOB_TYPES] : undefined);
+    add('Work', a.workMode ? WORK_MODES[a.workMode as keyof typeof WORK_MODES] : undefined);
+    add('Experience', a.experience ? EXPERIENCE_LEVELS[a.experience as keyof typeof EXPERIENCE_LEVELS] : undefined);
+    add('Salary up to', a.salaryMax ? `${aed(a.salaryMax)} / month` : undefined);
+    add('Visa', a.visa === true ? 'Provided by employer' : a.visa === false ? 'Not provided' : undefined);
   }
   return rows;
 }
@@ -133,5 +171,6 @@ export function compactAttributes(a: Attributes): Attributes {
 
 // "/month" style suffix for rental prices.
 export function priceSuffix(category: string | undefined, a: Attributes | undefined): string {
+  if (category === 'jobs') return ' / month';
   return category === 'property' && a?.purpose === 'rent' ? ' / year' : '';
 }

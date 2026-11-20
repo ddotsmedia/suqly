@@ -70,3 +70,17 @@ describe('attributeFilterClauses', () => {
     expect(sql({})).toEqual([]);
   });
 });
+
+describe('jobs attributes', () => {
+  it('keeps job fields and drops junk', () => {
+    expect(
+      sanitizeAttributes('jobs', { company: '  Acme  LLC ', sector: 'IT', jobType: 'full_time', workMode: 'hybrid', experience: 'mid', salaryMax: '9,000', visa: 'yes', make: 'Toyota' }),
+    ).toEqual({ company: 'Acme LLC', sector: 'it', jobType: 'full_time', workMode: 'hybrid', experience: 'mid', salaryMax: 9000, visa: true });
+  });
+  it('filters by job type, salary floor and visa with bound values', () => {
+    const c = attributeFilterClauses({ jobType: 'part_time', salaryFrom: '5000', visa: 'true', experience: 'boss' });
+    expect(c.map((x) => x.sql).join(' ')).toMatch(/jobType.*salaryMax.*visa/s);
+    expect(c.find((x) => x.params.attrSalaryFrom)?.params).toEqual({ attrSalaryFrom: 5000 });
+    expect(c).toHaveLength(3); // unknown experience level ignored
+  });
+});

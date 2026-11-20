@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Attributes, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CAR_YEARS, FUELS, OTHER_MODEL, PROPERTY_TYPES, PURPOSES, TRANSMISSIONS } from '@/lib/verticals';
+import { Attributes, EXPERIENCE_LEVELS, JOB_SECTORS, JOB_TYPES, WORK_MODES, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CAR_YEARS, FUELS, OTHER_MODEL, PROPERTY_TYPES, PURPOSES, TRANSMISSIONS } from '@/lib/verticals';
 
 const inputClass =
   'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-gray-900 shadow-xs focus:border-blue-500 focus:outline-hidden focus:ring-4 focus:ring-blue-100';
@@ -158,6 +158,41 @@ export default function VerticalDetailsFields({
           onChange={(v) => set('furnished', v === undefined ? undefined : v === 'yes')}
         />
         {value.purpose === 'rent' && <p className="text-xs text-emerald-800">For rentals, enter the yearly rent as the price.</p>}
+      </div>
+    );
+  }
+
+  if (category === 'jobs') {
+    return (
+      <div className="space-y-4 rounded-2xl bg-sky-50/60 p-4 ring-1 ring-sky-100">
+        <p className="text-sm font-semibold text-sky-900">Job details</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="text-sm font-semibold text-gray-700">Company (optional)</span>
+            <input value={str('company')} maxLength={80} placeholder="e.g. Al Noor Trading LLC" onChange={(e) => set('company', e.target.value || undefined)} className={inputClass} />
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold text-gray-700">Sector</span>
+            <select value={str('sector')} onChange={(e) => set('sector', e.target.value || undefined)} className={inputClass}>
+              <option value="">Choose a sector</option>
+              {Object.entries(JOB_SECTORS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
+        </div>
+        <Chips label="Job type" value={value.jobType} options={JOB_TYPES} onChange={(v) => set('jobType', v)} />
+        <Chips label="Where" value={value.workMode} options={WORK_MODES} onChange={(v) => set('workMode', v)} />
+        <Chips label="Experience needed" value={value.experience} options={EXPERIENCE_LEVELS} onChange={(v) => set('experience', v)} />
+        <label className="block">
+          <span className="text-sm font-semibold text-gray-700">Salary up to (optional, AED / month)</span>
+          <input type="number" inputMode="numeric" min={0} value={str('salaryMax')} placeholder="Leave empty for a fixed salary" onChange={(e) => set('salaryMax', e.target.value ? Number(e.target.value) : undefined)} className={inputClass} />
+        </label>
+        <Chips
+          label="Visa"
+          value={value.visa === true ? 'yes' : value.visa === false ? 'no' : undefined}
+          options={{ yes: 'Visa provided', no: 'No visa' }}
+          onChange={(v) => set('visa', v === undefined ? undefined : v === 'yes')}
+        />
+        <p className="text-xs text-sky-900">Enter the starting monthly salary as the price. Never ask candidates to pay for a job or a visa.</p>
       </div>
     );
   }

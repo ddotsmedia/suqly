@@ -9,6 +9,13 @@ export const MOTORS_FUELS = ['petrol', 'diesel', 'hybrid', 'electric'] as const;
 export const MOTORS_BODY_TYPES = ['sedan', 'suv', 'hatchback', 'coupe', 'pickup', 'van', 'convertible', 'other'] as const;
 export const PROPERTY_PURPOSES = ['rent', 'sale'] as const;
 export const PROPERTY_TYPES = ['apartment', 'villa', 'townhouse', 'penthouse', 'office', 'shop', 'land', 'other'] as const;
+export const JOB_TYPES = ['full_time', 'part_time', 'contract', 'temporary', 'internship', 'freelance'] as const;
+export const WORK_MODES = ['onsite', 'remote', 'hybrid'] as const;
+export const EXPERIENCE_LEVELS = ['entry', 'junior', 'mid', 'senior', 'lead'] as const;
+export const JOB_SECTORS = [
+  'sales', 'admin', 'accounting', 'it', 'engineering', 'construction', 'hospitality', 'retail', 'driving',
+  'healthcare', 'education', 'marketing', 'security', 'cleaning', 'beauty', 'logistics', 'other',
+] as const;
 
 type Rule =
   | { kind: 'text'; max: number }
@@ -33,6 +40,16 @@ const RULES: Record<string, Record<string, Rule>> = {
     bathrooms: { kind: 'int', min: 0, max: 20 },
     sizeSqft: { kind: 'int', min: 50, max: 1_000_000 },
     furnished: { kind: 'bool' },
+  },
+  // The ad's price is the monthly salary (AED); salaryMax is the optional top of the range.
+  jobs: {
+    company: { kind: 'text', max: 80 },
+    sector: { kind: 'enum', values: JOB_SECTORS },
+    jobType: { kind: 'enum', values: JOB_TYPES },
+    workMode: { kind: 'enum', values: WORK_MODES },
+    experience: { kind: 'enum', values: EXPERIENCE_LEVELS },
+    salaryMax: { kind: 'int', min: 0, max: 500_000 },
+    visa: { kind: 'bool' },
   },
 };
 
@@ -114,6 +131,20 @@ export function attributeFilterClauses(filters: Record<string, unknown>): Attrib
   enumFilter('bodyType', MOTORS_BODY_TYPES, 'attrBodyType');
   enumFilter('purpose', PROPERTY_PURPOSES, 'attrPurpose');
   enumFilter('propertyType', PROPERTY_TYPES, 'attrPropertyType');
+  enumFilter('jobType', JOB_TYPES, 'attrJobType');
+  enumFilter('workMode', WORK_MODES, 'attrWorkMode');
+  enumFilter('experience', EXPERIENCE_LEVELS, 'attrExperience');
+  enumFilter('sector', JOB_SECTORS, 'attrSector');
+
+  // "Pays at least X a month": the top of the advertised range reaches X.
+  const salaryFrom = intParam(filters.salaryFrom, 0, 500_000);
+  if (salaryFrom !== undefined) {
+    out.push({
+      sql: `COALESCE(${intExpr('salaryMax')}, listing.price) >= :attrSalaryFrom`,
+      params: { attrSalaryFrom: salaryFrom },
+    });
+  }
+  if (filters.visa === 'true') out.push({ sql: "listing.attributes->>'visa' = 'true'", params: {} });
 
   // bedrooms=0 is a studio; bedrooms=5 means 5 or more, as on most UAE property sites.
   const bedrooms = intParam(filters.bedrooms, 0, 20);
@@ -134,4 +165,5 @@ export function attributeFilterClauses(filters: Record<string, unknown>): Attrib
 export const ATTRIBUTE_FILTER_KEYS = [
   'make', 'model', 'yearMin', 'yearMax', 'mileageMax', 'transmission', 'fuel', 'bodyType',
   'purpose', 'propertyType', 'bedrooms', 'furnished',
+  'jobType', 'workMode', 'experience', 'sector', 'salaryFrom', 'visa',
 ] as const;

@@ -1,3 +1,4 @@
+import { AdminDigestService } from './admin-digest.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdminService } from './admin.service';
@@ -27,6 +28,6 @@ import { Notification } from '../notifications/notification.entity';
 @Module({
   imports: [TypeOrmModule.forFeature([User, Listing, Transaction, ModerationQueue, Notification, Review, Message, AuditLog, FeaturedListing]), UsersModule],
   controllers: [AdminController, AdminPanelController, AdminToolsController, AdminUsersController, AdminInsightsController, LiveController],
-  providers: [AdminService, ModerationService, AdminPanelService, AdminAnalyticsService, AdminToolsService, AdminUsersService, AdminInsightsService],
+  providers: [AdminService, ModerationService, AdminPanelService, AdminAnalyticsService, AdminToolsService, AdminUsersService, AdminInsightsService, AdminDigestService],
 })
 export class AdminModule {}
