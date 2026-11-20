@@ -115,6 +115,10 @@ export class Listing {
   @Column({ type: 'jsonb', default: '{}', nullable: true })
   attributes: Record<string, any>;
 
+  // Optional short video (Cloudflare R2 URL). Added 20 Nov 2026 (owner-approved).
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  videoUrl: string | null;
+
   @Column({ type: 'varchar', length: 50, default: 'not_specified', nullable: true })
   condition: string;
 

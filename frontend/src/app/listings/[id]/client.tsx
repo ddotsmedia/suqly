@@ -161,6 +161,16 @@ export default function ListingDetailContent() {
         {/* Photos */}
         <div className="md:col-span-3">
           <ListingGallery images={listing.images ?? []} title={listing.title} />
+          {listing.videoUrl && (
+            <video
+              src={listing.videoUrl}
+              controls
+              preload="metadata"
+              playsInline
+              className="mt-4 aspect-video w-full rounded-xl bg-black"
+              aria-label={`Video of ${listing.title}`}
+            />
+          )}
         </div>
 
         {/* Details */}

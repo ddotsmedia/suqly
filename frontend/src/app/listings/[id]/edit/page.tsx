@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import VerticalDetailsFields from '@/components/VerticalDetailsFields';
+import AdVideoUpload from '@/components/AdVideoUpload';
 import { Attributes, compactAttributes } from '@/lib/verticals';
 import { CATEGORIES, DUBAI_COMMUNITIES, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
@@ -29,6 +30,7 @@ export default function EditListingPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!localStorage.getItem('auth_token')) {
@@ -49,6 +51,7 @@ export default function EditListingPage() {
         setCondition(l.condition && l.condition !== 'not_specified' ? l.condition : 'used');
         setStatus(l.status ?? '');
         setAttributes(l.attributes && typeof l.attributes === 'object' ? l.attributes : {});
+        setVideoUrl(l.videoUrl ?? null);
       })
       .catch(() => setError('Could not load this listing.'))
       .finally(() => setLoading(false));
@@ -215,6 +218,7 @@ export default function EditListingPage() {
                 </button>
               </div>
             </form>
+            <AdVideoUpload listingId={Number(id)} initialUrl={videoUrl} />
           </>
         )}
       </section>

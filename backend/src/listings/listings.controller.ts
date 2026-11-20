@@ -28,6 +28,7 @@ import { ImageUploadService } from './image-upload.service';
 import { CsvImportService } from './csv-import.service';
 import { ListingExpiryService } from './listing-expiry.service';
 import { BatchOperationsService } from './batch-operations.service';
+import { ListingVideoService } from './listing-video.service';
 import { JwtGuard } from '../auth/jwt.guard';
 
 @ApiTags('Listings')
@@ -41,6 +42,7 @@ export class ListingsController {
     private csvImportService: CsvImportService,
     private expiry: ListingExpiryService,
     private batchOperationsService: BatchOperationsService,
+    private video: ListingVideoService,
   ) {}
 
   @Get()
@@ -420,6 +422,30 @@ export class ListingsController {
     const n = Number(id);
     if (!Number.isInteger(n) || n <= 0) throw new BadRequestException('Invalid listing id');
     return { success: true, data: await this.expiry.renew(n, req.user.id), timestamp: new Date() };
+  }
+
+  @Post(':id/video/start')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get a signed URL to upload the ad video straight to storage (seller only)' })
+  async startVideo(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Request() req: any) {
+    return { success: true, data: await this.video.start(id, req.user.id, body ?? {}) };
+  }
+
+  @Post(':id/video/finish')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Attach an uploaded video to the ad after checking it (seller only)' })
+  async finishVideo(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Request() req: any) {
+    return { success: true, data: await this.video.finish(id, req.user.id, body?.key) };
+  }
+
+  @Delete(':id/video')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Remove the ad video (seller only)' })
+  async removeVideo(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+    return { success: true, data: await this.video.remove(id, req.user.id) };
   }
 
   @Get('import/csv/template')

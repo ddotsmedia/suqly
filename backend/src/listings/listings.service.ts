@@ -411,7 +411,7 @@ export class ListingsService {
       await m.delete(FeaturedListing, { listingId: id });
       await m.delete(Listing, { id });
     });
-    return photos.flatMap((p) => [p.fullUrl, p.thumbnailUrl]).filter(Boolean);
+    return [...photos.flatMap((p) => [p.fullUrl, p.thumbnailUrl]), listing.videoUrl].filter((u): u is string => !!u);
   }
 
   async publish(id: number, userId: number): Promise<Listing> {

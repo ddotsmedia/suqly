@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ListingVideoService } from './listing-video.service';
 import { ListingExpiryService } from './listing-expiry.service';
 import { ListingsService } from './listings.service';
 import { ListingsController } from './listings.controller';
@@ -71,6 +72,7 @@ import { PriceGuideService } from './price-guide.service';
   ],
   providers: [
     ListingExpiryService,
+    ListingVideoService,
     ListingsService,
     PriceGuideService,
     PriceDropService,
