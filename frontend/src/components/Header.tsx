@@ -129,6 +129,7 @@ export default function Header() {
                 ['/jobs', 'Jobs'],
                 ['/deals', 'Price drops'],
                 ['/free', 'Free stuff'],
+                ['/wanted', 'Wanted'],
                 ['/tools', 'Free tools'],
                 ['/stores', 'Stores'],
                 ['/price-guide', 'Price guide'],
@@ -139,6 +140,7 @@ export default function Header() {
                 ['/wishlist', 'Saved items'],
                 ['/offers', 'My offers'],
                 ['/recently-viewed', 'Recently viewed'],
+                ['/invite', 'Invite friends'],
                 ['/account', 'Account settings'],
                 ['/help', 'Help'],
               ].map(([href, label]) => (

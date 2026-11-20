@@ -32,6 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/tools/car-value',
     '/tools/rent-vs-buy',
     '/free',
+    '/wanted',
     ...EMIRATES.map((e) => `/jobs/${e.slug}`),
     ...Object.keys(JOB_SECTORS).filter((k) => k !== 'other').map((k) => `/jobs/${k}`),
     '/stores',

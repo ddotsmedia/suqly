@@ -19,6 +19,7 @@ import SimilarListings from '@/components/SimilarListings';
 import ListingGallery from '@/components/ListingGallery';
 import { CONDITION_LABELS, findCategory, findEmirate, timeAgo } from '@/lib/site';
 import RenewAd from '@/components/RenewAd';
+import ListingQuestions from '@/components/ListingQuestions';
 import { attributeRows, priceSuffix, noPriceLabel } from '@/lib/verticals';
 import { currentUserId } from '@/lib/messagesSocket';
 
@@ -292,6 +293,7 @@ export default function ListingDetailContent() {
           <h2 className="text-xl font-semibold mb-3">Description</h2>
           <p className="text-gray-700 whitespace-pre-line">{listing.description || 'No description provided.'}</p>
         </div>
+        <ListingQuestions listingId={listing.id} live={listing.status === 'active' || listing.status === 'reserved'} />
       </div>
 
       {/* Sticky contact bar on phones */}

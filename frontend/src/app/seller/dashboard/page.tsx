@@ -14,6 +14,7 @@ import {
   PlusCircle,
   ShieldCheck,
   Star,
+  Gift,
   Tag,
   TrendingUp,
   type LucideIcon,
@@ -81,6 +82,7 @@ export default function SellerDashboard() {
   const [tab, setTab] = useState<StatusTab>('all');
   const [pending, setPending] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [credits, setCredits] = useState(0);
 
   useEffect(() => {
     if (!localStorage.getItem('auth_token')) {
@@ -101,6 +103,7 @@ export default function SellerDashboard() {
         setListings([]);
         setError('Could not load your listings. Refresh to try again.');
       });
+    apiCall('/referrals/me').then((r) => setCredits(Number(r.data?.credits) || 0)).catch(() => {});
     apiCall('/messages/conversations')
       .then((res) => setChats(Array.isArray(res.data) ? res.data.length : 0))
       .catch(() => setChats(null));
@@ -111,6 +114,21 @@ export default function SellerDashboard() {
     () => (listings ?? []).filter((l) => tab === 'all' || tabOf(l.status) === tab),
     [listings, tab],
   );
+
+  // An extra bump paid with an invite credit, when the free weekly one is used up.
+  async function creditBump(listing: MyListing) {
+    setError('');
+    setPending(listing.id);
+    try {
+      const res = await apiCall(`/referrals/bump/${listing.id}`, { method: 'POST' });
+      setCredits((c) => Math.max(0, c - 1));
+      setListings((prev) => (prev ?? []).map((l) => (l.id === listing.id ? { ...l, publishedAt: res?.data?.publishedAt ?? l.publishedAt } : l)));
+    } catch {
+      setError(`Could not bump "${listing.title}". Try again.`);
+    } finally {
+      setPending(null);
+    }
+  }
 
   async function run(listing: MyListing, action: ListingAction) {
     if (action === 'mark-sold' && !window.confirm(`Mark "${listing.title}" as sold? Buyers will no longer see it.`)) return;
@@ -275,6 +293,13 @@ export default function SellerDashboard() {
                       </Link>
                       {actionsFor(l.status, l.expiresAt).map((a) => {
                         const wait = a === 'bump' ? bumpWait(l.publishedAt) : 0;
+                        if (wait > 0 && credits > 0) {
+                          return (
+                            <button key={a} type="button" disabled={busy} onClick={() => creditBump(l)} title="Use an invite credit to move this ad back to the top now" className="rounded-lg bg-fuchsia-50 px-3 py-1.5 text-sm font-semibold text-fuchsia-800 hover:bg-fuchsia-100 disabled:opacity-50">
+                              {busy ? '…' : `Bump now (${credits} invite credit${credits === 1 ? '' : 's'})`}
+                            </button>
+                          );
+                        }
                         return (
                         <button
                           key={a}
@@ -317,6 +342,7 @@ export default function SellerDashboard() {
               {[
                 { href: '/seller/performance', icon: BarChart3, label: 'Ad performance' },
                 { href: '/seller/bulk-upload', icon: FileSpreadsheet, label: 'Bulk upload (CSV)' },
+                { href: '/invite', icon: Gift, label: 'Invite friends' },
                 { href: '/messages', icon: MessageCircle, label: 'Messages' },
                 { href: '/offers', icon: Tag, label: 'Offers' },
                 { href: '/seller/verification', icon: ShieldCheck, label: 'Get verified' },

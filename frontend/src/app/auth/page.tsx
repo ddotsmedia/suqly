@@ -27,7 +27,25 @@ const RESEND_SECONDS = 60;
 // Local (050 123 4567) or international (+971 50 123 4567); the API does the real check.
 const looksLikePhone = (v: string) => /^[+\d\s().\-٠-٩۰-۹]+$/.test(v.trim()) && v.replace(/[^\d٠-٩۰-۹]/g, '').length >= 8;
 const NETWORK_ERROR = 'Could not reach Suqly. Check your connection and try again.';
-const goNext = () => {
+// A visitor who came through an invite link (/r/<code>) is credited to the inviter once signed in.
+// The API only accepts it for accounts made in the last 48 hours, so old accounts are unaffected.
+async function claimInvite() {
+  let code: string | null = null;
+  try { code = localStorage.getItem('suqly_ref'); } catch { return; }
+  const token = localStorage.getItem('auth_token');
+  if (!code || !token) return;
+  try {
+    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/referrals/claim`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ code }),
+    });
+  } catch { /* not worth blocking sign-in for */ }
+  try { localStorage.removeItem('suqly_ref'); } catch { /* ignore */ }
+}
+
+const goNext = async () => {
+  await claimInvite();
   window.location.href = safeNextPath(new URLSearchParams(window.location.search).get('next'));
 };
 

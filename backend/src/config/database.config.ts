@@ -17,6 +17,7 @@ import { FeaturedListing } from '../listings/featured-listing.entity';
 import { ListingPriceHistory } from '../listings/listing-price-history.entity';
 import { Block } from '../blocks/block.entity';
 import { SiteSetting } from '../settings/site-setting.entity';
+import { ListingQuestion, Referral, WantedPost } from '../community/community.entities';
 
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'postgres',
@@ -52,6 +53,10 @@ export const databaseConfig: TypeOrmModuleOptions = {
     Block,
     // Added 20 Nov 2026 (owner-approved): homepage manager settings.
     SiteSetting,
+    // Added 20 Nov 2026 (owner-approved): Wanted posts, public questions on ads, invites.
+    WantedPost,
+    ListingQuestion,
+    Referral,
   ],
   migrations: ['src/database/migrations/*.ts'],
   migrationsRun: process.env.DB_RUN_MIGRATIONS === 'true',
