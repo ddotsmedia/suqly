@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { StaffGuard } from '../common/guards/staff.guard';
 import { AdminToolsService } from './admin-tools.service';
+import { AdminDigestService } from './admin-digest.service';
 
 // Admin panel tools (admin.suqly.com). Staff only; announcements and payments are admin only.
 @ApiTags('Admin panel')
@@ -10,7 +11,16 @@ import { AdminToolsService } from './admin-tools.service';
 @Controller('admin')
 @UseGuards(JwtGuard, StaffGuard)
 export class AdminToolsController {
-  constructor(private tools: AdminToolsService) {}
+  constructor(
+    private tools: AdminToolsService,
+    private digest: AdminDigestService,
+  ) {}
+
+  @Get('digest')
+  @ApiOperation({ summary: 'WhatsApp message listing new ads (category, emirate, period 24h/3d/7d, limit 3-20)' })
+  async getDigest(@Query() q: any) {
+    return { success: true, data: await this.digest.build(q ?? {}) };
+  }
 
   private actor(req: any) {
     return { id: Number(req.user.id), role: String(req.user.role) };
