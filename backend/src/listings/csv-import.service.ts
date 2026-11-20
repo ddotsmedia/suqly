@@ -78,7 +78,7 @@ export class CsvImportService {
     if (buffer.length > CSV_MAX_BYTES) throw new BadRequestException('The file is too large (1 MB at most).');
     return new Promise((resolve, reject) => {
       const rows: Record<string, string>[] = [];
-      Readable.from([buffer.toString('utf8').replace(/^﻿/, '')])
+      Readable.from([buffer.toString('utf8').replace(/^\uFEFF/, '')])
         .pipe(csvParser())
         .on('data', (row: Record<string, string>) => {
           if (rows.length <= CSV_MAX_ROWS) rows.push(row);

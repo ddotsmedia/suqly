@@ -22,7 +22,10 @@ describe('seller dashboard helpers', () => {
     expect(tabOf('reserved')).toBe('active');
     expect(actionsFor('paused')).toEqual(['resume', 'mark-sold']);
     expect(actionsFor('sold')).toEqual([]);
-    expect(actionsFor('expired')).toEqual([]);
+    expect(actionsFor('expired')).toEqual(['renew']); // ended ads can be renewed for free
+    const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    expect(actionsFor('active', soon)[0]).toBe('renew');
+    expect(actionsFor('active', new Date(Date.now() + 60 * 86_400_000).toISOString())).not.toContain('renew');
   });
 });
 
