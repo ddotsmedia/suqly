@@ -18,6 +18,7 @@ import SimilarListings from '@/components/SimilarListings';
 
 import ListingGallery from '@/components/ListingGallery';
 import { CONDITION_LABELS, findCategory, findEmirate, timeAgo } from '@/lib/site';
+import RenewAd from '@/components/RenewAd';
 import { attributeRows, priceSuffix, noPriceLabel } from '@/lib/verticals';
 import { currentUserId } from '@/lib/messagesSocket';
 
@@ -126,6 +127,7 @@ export default function ListingDetailContent() {
       <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
         Edit your listing
       </Link>
+      <RenewAd id={listing.id} status={listing.status} expiresAt={listing.expiresAt} />
       {listing.status === 'active' && (
         <Link href={`/listings/${listing.id}/flyer`} className="block w-full rounded-xl border border-gray-300 px-5 py-3 text-center font-semibold text-gray-800 hover:bg-gray-50">
           Print a flyer with QR code

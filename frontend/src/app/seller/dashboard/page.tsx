@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
+  FileSpreadsheet,
   Eye,
   LayoutGrid,
   Loader2,
@@ -32,6 +33,8 @@ import {
   summarize,
   tabOf,
   bumpWait,
+  daysLeft,
+  RENEW_WINDOW_DAYS,
 } from '@/lib/seller-dashboard';
 
 interface Stats {
@@ -254,6 +257,12 @@ export default function SellerDashboard() {
                           <span className="font-semibold text-gray-800">{price(l)}</span>
                           <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" aria-hidden="true" />{Number(l.viewCount) || 0}</span>
                           <span>{timeAgo(l.publishedAt ?? l.createdAt)}</span>
+                          {(() => {
+                            const left = (l.status === 'active' || l.status === 'reserved') ? daysLeft(l.expiresAt) : null;
+                            return left !== null && left <= RENEW_WINDOW_DAYS ? (
+                              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">{left <= 0 ? 'Ends today' : `Ends in ${left} day${left === 1 ? '' : 's'}`}</span>
+                            ) : null;
+                          })()}
                         </span>
                       </span>
                     </Link>
@@ -264,7 +273,7 @@ export default function SellerDashboard() {
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                       </Link>
-                      {actionsFor(l.status).map((a) => {
+                      {actionsFor(l.status, l.expiresAt).map((a) => {
                         const wait = a === 'bump' ? bumpWait(l.publishedAt) : 0;
                         return (
                         <button
@@ -274,7 +283,7 @@ export default function SellerDashboard() {
                           title={a === 'bump' ? (wait > 0 ? `You can bump this ad again in ${wait} day${wait === 1 ? '' : 's'}` : 'Move this ad back to the top of the newest listings, free once a week') : undefined}
                           onClick={() => run(l, a)}
                           className={`rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50 ${
-                            a === 'publish' || a === 'resume'
+                            a === 'publish' || a === 'resume' || a === 'renew'
                               ? 'bg-indigo-600 text-white hover:bg-indigo-700'
                               : a === 'bump'
                                 ? 'bg-amber-50 text-amber-800 hover:bg-amber-100'
@@ -307,6 +316,7 @@ export default function SellerDashboard() {
             <ul className="mt-3 space-y-1">
               {[
                 { href: '/seller/performance', icon: BarChart3, label: 'Ad performance' },
+                { href: '/seller/bulk-upload', icon: FileSpreadsheet, label: 'Bulk upload (CSV)' },
                 { href: '/messages', icon: MessageCircle, label: 'Messages' },
                 { href: '/offers', icon: Tag, label: 'Offers' },
                 { href: '/seller/verification', icon: ShieldCheck, label: 'Get verified' },

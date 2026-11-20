@@ -16,6 +16,7 @@ import { SavedSearch as ListingSavedSearch } from '../listings/saved-search.enti
 import { FeaturedListing } from '../listings/featured-listing.entity';
 import { ListingPriceHistory } from '../listings/listing-price-history.entity';
 import { Block } from '../blocks/block.entity';
+import { SiteSetting } from '../settings/site-setting.entity';
 
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'postgres',
@@ -49,6 +50,8 @@ export const databaseConfig: TypeOrmModuleOptions = {
     FeaturedListing,
     ListingPriceHistory,
     Block,
+    // Added 20 Nov 2026 (owner-approved): homepage manager settings.
+    SiteSetting,
   ],
   migrations: ['src/database/migrations/*.ts'],
   migrationsRun: process.env.DB_RUN_MIGRATIONS === 'true',

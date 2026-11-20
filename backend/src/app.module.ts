@@ -1,3 +1,4 @@
+import { SettingsModule } from './settings/settings.module';
 import { StorageModule } from './storage/storage.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -42,6 +43,7 @@ import { SubscriptionTier, SellerSubscription, SavedSearch, AuditLog } from './s
     }),
     TypeOrmModule.forRoot(databaseConfig),
     StorageModule,
+    SettingsModule,
     TypeOrmModule.forFeature([
       User,
       Listing,
