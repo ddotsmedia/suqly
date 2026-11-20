@@ -18,7 +18,7 @@ import SimilarListings from '@/components/SimilarListings';
 
 import ListingGallery from '@/components/ListingGallery';
 import { CONDITION_LABELS, findCategory, findEmirate, timeAgo } from '@/lib/site';
-import { attributeRows, priceSuffix } from '@/lib/verticals';
+import { attributeRows, priceSuffix, noPriceLabel } from '@/lib/verticals';
 import { currentUserId } from '@/lib/messagesSocket';
 
 export default function ListingDetailContent() {
@@ -112,9 +112,8 @@ export default function ListingDetailContent() {
   const chatHref = `/messages/${listing.userId}?listing=${listing.id}`;
   const canOffer = !isOwner && !sold && !reserved && Number(listing.price) > 0;
   const priceText =
-    listing.price === null || listing.price === undefined
-      ? 'Price on request'
-      : `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
+    noPriceLabel(listing.category, listing.price)
+      ?? `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
   const details = attributeRows(listing.category, listing.attributes);
   const financeKind = financeKindFor(listing.category, listing.attributes);
   const emirateName = findEmirate(listing.emirate)?.name ?? listing.emirate;

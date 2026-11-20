@@ -57,6 +57,8 @@ export class ListingsController {
     @Query('condition') condition?: string,
     @Query('postedWithin') postedWithin?: string,
     @Query('hasPhotos') hasPhotos?: string,
+    @Query('free') free?: string,
+    @Query('priceDropped') priceDropped?: string,
     @Query() all: Record<string, string> = {},
   ) {
     const filters = {
@@ -71,6 +73,8 @@ export class ListingsController {
       condition,
       postedWithin,
       hasPhotos: hasPhotos === '1' || hasPhotos === 'true',
+      free: free === '1' || free === 'true',
+      priceDropped: priceDropped === '1' || priceDropped === 'true',
       // Motors and property filters; validated in listing-attributes.ts.
       ...Object.fromEntries(ATTRIBUTE_FILTER_KEYS.filter((k) => all[k] !== undefined).map((k) => [k, all[k]])),
     };

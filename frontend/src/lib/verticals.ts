@@ -169,6 +169,14 @@ export function compactAttributes(a: Attributes): Attributes {
   return Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined && v !== ''));
 }
 
+// Text for an ad with no price: 0 means free for goods and services, "on request" otherwise.
+export function noPriceLabel(category: string | undefined, price: unknown): string | undefined {
+  if (price === null || price === undefined || price === '') return category === 'jobs' ? 'Salary on request' : 'Price on request';
+  if (Number(price) > 0) return undefined;
+  if (category === 'goods' || category === 'services') return 'Free';
+  return category === 'jobs' ? 'Salary on request' : 'Price on request';
+}
+
 // "/month" style suffix for rental prices.
 export function priceSuffix(category: string | undefined, a: Attributes | undefined): string {
   if (category === 'jobs') return ' / month';

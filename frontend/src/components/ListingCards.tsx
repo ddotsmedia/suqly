@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { CONDITION_LABELS, ListingSummary, findEmirate, primaryImage, timeAgo } from '@/lib/site';
-import { attributeSummary, priceSuffix } from '@/lib/verticals';
+import { attributeSummary, noPriceLabel, priceSuffix } from '@/lib/verticals';
 
 function formatPrice(listing: ListingSummary) {
-  if (listing.price === null || listing.price === undefined) return 'Price on request';
+  const none = noPriceLabel(listing.category, listing.price);
+  if (none) return none;
   return `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
 }
 
@@ -60,7 +61,13 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <p className="text-lg font-bold text-gray-900">{formatPrice(listing)}</p>
+        <p className={`text-lg font-bold ${formatPrice(listing) === 'Free' ? 'text-emerald-600' : 'text-gray-900'}`}>{formatPrice(listing)}</p>
+        {listing.previousPrice && Number(listing.price) > 0 && listing.previousPrice > Number(listing.price) && (
+          <p className="text-sm">
+            <span className="text-gray-500 line-through">AED {listing.previousPrice.toLocaleString('en-US')}</span>{' '}
+            <span className="rounded-full bg-rose-50 px-1.5 py-0.5 text-xs font-bold text-rose-600">-{Math.round((1 - Number(listing.price) / listing.previousPrice) * 100)}%</span>
+          </p>
+        )}
         <h3 className="mt-1 font-medium text-gray-800 line-clamp-2 group-hover:text-blue-700">{listing.title}</h3>
         {summary && <p className="mt-1 text-sm text-gray-600">{summary}</p>}
         <div className="mt-auto pt-3 flex items-center justify-between gap-2 text-xs text-gray-500">

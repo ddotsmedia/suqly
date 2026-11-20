@@ -36,7 +36,7 @@ describe('ListingsService.findAll browse filters', () => {
         ListingsService,
         { provide: getRepositoryToken(Listing), useValue: { createQueryBuilder: () => rec.qb } },
         { provide: getRepositoryToken(ListingImage), useValue: {} },
-        { provide: getRepositoryToken(ListingPriceHistory), useValue: {} },
+        { provide: getRepositoryToken(ListingPriceHistory), useValue: { query: async () => [] } },
         { provide: UsersService, useValue: {} },
         { provide: ImageCompressionService, useValue: {} },
         { provide: ModerationService, useValue: {} },
@@ -115,5 +115,13 @@ describe('ListingsService.findAll browse filters', () => {
     rec.calls.length = 0;
     await service.findAll({ hasPhotos: 'true' }, 1, 20); // only the boolean the controller makes
     expect(where().some((c) => String(c.args[0]).includes('listing_images'))).toBe(false);
+  });
+
+  it('free keeps zero-price goods and services; price drops look at recent history', async () => {
+    await service.findAll({ free: true }, 1, 20);
+    expect(where().some((c) => String(c.args[0]).includes("category IN ('goods', 'services')"))).toBe(true);
+    rec.calls.length = 0;
+    await service.findAll({ priceDropped: true }, 1, 20);
+    expect(where().some((c) => String(c.args[0]).includes('listing_price_history'))).toBe(true);
   });
 });

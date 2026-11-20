@@ -225,6 +225,19 @@ export class ListingsService {
       query = query.andWhere(clause.sql, clause.params);
     }
 
+    // Free: goods and services offered at no cost (sellers enter 0).
+    if (filters.free === true) {
+      query = query.andWhere('listing.price = 0').andWhere("listing.category IN ('goods', 'services')");
+    }
+
+    // Price drops: a lower price than at any point in the last 60 days, cut within the last 30.
+    if (filters.priceDropped === true) {
+      query = query.andWhere(
+        `listing.price > 0 AND EXISTS (SELECT 1 FROM listing_price_history h WHERE h."listingId" = listing.id AND h."changedAt" > now() - interval '60 days' AND h.price > listing.price)
+         AND EXISTS (SELECT 1 FROM listing_price_history h2 WHERE h2."listingId" = listing.id AND h2."changedAt" > now() - interval '30 days')`,
+      );
+    }
+
     if (filters.hasPhotos === true) {
       query = query.andWhere('EXISTS (SELECT 1 FROM listing_images li WHERE li."listingId" = listing.id)');
     }
@@ -242,6 +255,19 @@ export class ListingsService {
       .skip((page - 1) * limit)
       .take(limit)
       .getMany();
+
+    // For price drops, add the earlier (higher) price so cards can show "was AED X".
+    if (filters.priceDropped === true && listings.length) {
+      const was: { listingId: number; was: string }[] = await this.priceHistoryRepository.query(
+        `SELECT "listingId", max(price) AS was FROM listing_price_history WHERE "listingId" = ANY($1) AND "changedAt" > now() - interval '60 days' GROUP BY "listingId"`,
+        [listings.map((l) => l.id)],
+      );
+      const byId = new Map(was.map((w) => [Number(w.listingId), Number(w.was)]));
+      for (const l of listings as (Listing & { previousPrice?: number })[]) {
+        const prev = byId.get(l.id);
+        if (prev && prev > Number(l.price)) l.previousPrice = prev;
+      }
+    }
 
     return {
       total,
@@ -336,14 +362,20 @@ export class ListingsService {
     await this.moderationService.autoFlagListing(updated);
 
     if (changes.price) {
-      await this.recordPriceChange(id, changes.price, changes.currency || 'AED');
+      await this.recordPriceChange(id, changes.price, changes.currency || 'AED', { price: listing.price, at: listing.publishedAt ?? listing.createdAt });
       await this.priceDropService?.notify(updated, listing.price, changes.price);
     }
 
     return updated;
   }
 
-  private async recordPriceChange(listingId: number, price: number, currency: string): Promise<void> {
+  private async recordPriceChange(listingId: number, price: number, currency: string, previous?: { price: number; at: Date }): Promise<void> {
+    // The first change also records the starting price, so drops can be shown against it.
+    if (previous && Number(previous.price) > 0 && !(await this.priceHistoryRepository.exist({ where: { listingId } }))) {
+      await this.priceHistoryRepository.save(
+        this.priceHistoryRepository.create({ listingId, price: previous.price, currency, changedAt: previous.at }),
+      );
+    }
     const history = this.priceHistoryRepository.create({
       listingId,
       price,
