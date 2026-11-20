@@ -77,6 +77,7 @@ export default function Header() {
             </div>
             <Link href="/motors" className={navLink}>Motors</Link>
             <Link href="/property" className={navLink}>Property</Link>
+            <Link href="/jobs" className={navLink}>Jobs</Link>
             <Link href="/listings" className={navLink}>Browse</Link>
             <Link href="/messages" className={navLink}>Messages</Link>
           </nav>
@@ -125,6 +126,7 @@ export default function Header() {
                 ['/listings', 'Browse'],
                 ['/motors', 'Motors'],
                 ['/property', 'Property'],
+                ['/jobs', 'Jobs'],
                 ['/stores', 'Stores'],
                 ['/price-guide', 'Price guide'],
                 ['/categories', 'Categories'],

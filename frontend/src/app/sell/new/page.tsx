@@ -121,6 +121,10 @@ export default function NewListingPage() {
       setAttributes(d.attributes ?? {});
       setRestored(true);
       /* eslint-enable react-hooks/set-state-in-effect */
+    } else {
+      // Links such as "Post a job" open the form with the category already chosen.
+      const c = new URLSearchParams(window.location.search).get('category');
+      if (c && CATEGORIES.some((x) => x.slug === c)) setCategory(c); // eslint-disable-line react-hooks/set-state-in-effect -- one-time read of the link
     }
   }, []);
 

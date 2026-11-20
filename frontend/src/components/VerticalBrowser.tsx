@@ -6,17 +6,19 @@ import { Loader2, SlidersHorizontal, X } from 'lucide-react';
 import ListingCards from '@/components/ListingCards';
 import { apiCall } from '@/lib/api';
 import { EMIRATES, ListingSummary, readListingsBody } from '@/lib/site';
-import { BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CURRENT_YEAR, FUELS, PROPERTY_TYPES, TRANSMISSIONS } from '@/lib/verticals';
+import { EXPERIENCE_LEVELS, JOB_SECTORS, JOB_TYPES, SALARY_FLOORS, WORK_MODES, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CURRENT_YEAR, FUELS, PROPERTY_TYPES, TRANSMISSIONS } from '@/lib/verticals';
 
-type Vertical = 'motors' | 'property';
+type Vertical = 'motors' | 'property' | 'jobs';
 
 // Filters each vertical reads from and writes to the URL, so results can be shared and bookmarked.
 const KEYS: Record<Vertical, string[]> = {
   motors: ['emirate', 'make', 'model', 'yearMin', 'yearMax', 'mileageMax', 'transmission', 'fuel', 'bodyType', 'priceMin', 'priceMax', 'sort'],
   property: ['emirate', 'propertyType', 'bedrooms', 'furnished', 'priceMin', 'priceMax', 'sort'],
+  jobs: ['emirate', 'sector', 'jobType', 'workMode', 'experience', 'salaryFrom', 'visa', 'sort'],
 };
 
 const SORTS = { newest: 'Newest', 'price-asc': 'Price: low to high', 'price-desc': 'Price: high to low' };
+const JOB_SORTS = { newest: 'Newest', 'price-desc': 'Highest salary', 'price-asc': 'Lowest salary' };
 const PAGE_SIZE = 24;
 
 const fieldClass =
@@ -208,7 +210,32 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
         </>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
+      {vertical === 'jobs' && (
+        <>
+          {([['sector', 'Sector', JOB_SECTORS], ['jobType', 'Job type', JOB_TYPES], ['workMode', 'Where', WORK_MODES], ['experience', 'Experience', EXPERIENCE_LEVELS]] as const).filter(([key]) => !(key in fixed)).map(([key, label, opts]) => (
+            <label key={key} className="block text-sm font-medium text-gray-700">
+              {label}
+              <select value={values[key] ?? ''} onChange={(e) => setValue(key, e.target.value)} className={fieldClass}>
+                <option value="">Any</option>
+                {Object.entries(opts).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+          ))}
+          <label className="block text-sm font-medium text-gray-700">
+            Salary at least
+            <select value={values.salaryFrom ?? ''} onChange={(e) => setValue('salaryFrom', e.target.value)} className={fieldClass}>
+              <option value="">Any</option>
+              {SALARY_FLOORS.map((n) => <option key={n} value={n}>AED {n.toLocaleString('en-US')} / month</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+            <input type="checkbox" checked={values.visa === 'true'} onChange={(e) => setValue('visa', e.target.checked ? 'true' : '')} className="h-4 w-4 rounded" />
+            Visa provided
+          </label>
+        </>
+      )}
+
+      {vertical !== 'jobs' && <div className="grid grid-cols-2 gap-2">
         <label className="block text-sm font-medium text-gray-700">
           Min price
           <input type="number" inputMode="numeric" min={0} defaultValue={values.priceMin ?? ''} onBlur={(e) => setValue('priceMin', e.target.value)} className={fieldClass} placeholder="AED" />
@@ -217,7 +244,7 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
           Max price
           <input type="number" inputMode="numeric" min={0} defaultValue={values.priceMax ?? ''} onBlur={(e) => setValue('priceMax', e.target.value)} className={fieldClass} placeholder="AED" />
         </label>
-      </div>
+      </div>}
       {activeCount > 0 && (
         <button type="button" onClick={clearAll} className="inline-flex items-center gap-1 text-sm font-semibold text-red-600 hover:underline">
           <X className="h-4 w-4" aria-hidden="true" /> Clear filters
@@ -238,7 +265,7 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
       <div className="min-w-0">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-gray-600" aria-live="polite">
-            {items === null ? 'Loading…' : `${total.toLocaleString('en-US')} ${total === 1 ? 'listing' : 'listings'}`}
+            {items === null ? 'Loading…' : `${total.toLocaleString('en-US')} ${vertical === 'jobs' ? (total === 1 ? 'job' : 'jobs') : total === 1 ? 'listing' : 'listings'}`}
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -252,7 +279,7 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
             <label className="text-sm text-gray-600">
               <span className="sr-only">Sort</span>
               <select value={values.sort ?? 'newest'} onChange={(e) => setValue('sort', e.target.value === 'newest' ? '' : e.target.value)} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
-                {Object.entries(SORTS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                {Object.entries(vertical === 'jobs' ? JOB_SORTS : SORTS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
           </div>
