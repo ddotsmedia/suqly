@@ -7,8 +7,16 @@ import { Search, CirclePlus, MessageCircle, ShieldCheck, MapPin } from 'lucide-r
 import { CATEGORIES } from '@/lib/site';
 
 const POPULAR = ['iPhone', 'Sofa', 'Bicycle', 'PlayStation', 'Dining table', 'Laptop'];
+const DEFAULT_TEXT = {
+  title: 'Buy and sell anything',
+  highlight: 'near you in the UAE',
+  subtitle: 'Phones, furniture, cars, property and more from people in your area. Chat with the seller, meet, and close the deal.',
+};
 
-export default function Hero() {
+// Text can be changed from the admin panel (Homepage); the defaults match the original design.
+export default function Hero({ content }: { content?: { title?: string; highlight?: string; subtitle?: string; popular?: string[] } }) {
+  const text = { ...DEFAULT_TEXT, ...Object.fromEntries(Object.entries(content ?? {}).filter(([, v]) => typeof v === 'string' && v)) };
+  const popular = content?.popular?.length ? content.popular : POPULAR;
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
@@ -39,13 +47,15 @@ export default function Hero() {
           <MapPin className="h-4 w-4" aria-hidden="true" /> Across all seven emirates
         </p>
         <h1 className="mt-5 max-w-3xl text-4xl md:text-6xl font-extrabold leading-tight md:leading-none tracking-tight">
-          Buy and sell anything
-          <span className="block bg-linear-to-r from-amber-200 via-pink-200 to-cyan-200 bg-clip-text text-transparent">
-            near you in the UAE
-          </span>
+          {text.title}
+          {text.highlight && (
+            <span className="block bg-linear-to-r from-amber-200 via-pink-200 to-cyan-200 bg-clip-text text-transparent">
+              {text.highlight}
+            </span>
+          )}
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-blue-100">
-          Phones, furniture, cars, property and more from people in your area. Chat with the seller, meet, and close the deal.
+          {text.subtitle}
         </p>
 
         <form
@@ -88,7 +98,7 @@ export default function Hero() {
 
         <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
           <span className="text-blue-100">Popular:</span>
-          {POPULAR.map((term) => (
+          {popular.map((term) => (
             <Link
               key={term}
               href={`/listings?q=${encodeURIComponent(term)}`}

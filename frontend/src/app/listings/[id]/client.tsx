@@ -18,6 +18,8 @@ import SimilarListings from '@/components/SimilarListings';
 
 import ListingGallery from '@/components/ListingGallery';
 import { CONDITION_LABELS, findCategory, findEmirate, timeAgo } from '@/lib/site';
+import RenewAd from '@/components/RenewAd';
+import ListingQuestions from '@/components/ListingQuestions';
 import { attributeRows, priceSuffix, noPriceLabel } from '@/lib/verticals';
 import { currentUserId } from '@/lib/messagesSocket';
 
@@ -126,6 +128,7 @@ export default function ListingDetailContent() {
       <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
         Edit your listing
       </Link>
+      <RenewAd id={listing.id} status={listing.status} expiresAt={listing.expiresAt} />
       {listing.status === 'active' && (
         <Link href={`/listings/${listing.id}/flyer`} className="block w-full rounded-xl border border-gray-300 px-5 py-3 text-center font-semibold text-gray-800 hover:bg-gray-50">
           Print a flyer with QR code
@@ -158,6 +161,16 @@ export default function ListingDetailContent() {
         {/* Photos */}
         <div className="md:col-span-3">
           <ListingGallery images={listing.images ?? []} title={listing.title} />
+          {listing.videoUrl && (
+            <video
+              src={listing.videoUrl}
+              controls
+              preload="metadata"
+              playsInline
+              className="mt-4 aspect-video w-full rounded-xl bg-black"
+              aria-label={`Video of ${listing.title}`}
+            />
+          )}
         </div>
 
         {/* Details */}
@@ -290,6 +303,7 @@ export default function ListingDetailContent() {
           <h2 className="text-xl font-semibold mb-3">Description</h2>
           <p className="text-gray-700 whitespace-pre-line">{listing.description || 'No description provided.'}</p>
         </div>
+        <ListingQuestions listingId={listing.id} live={listing.status === 'active' || listing.status === 'reserved'} />
       </div>
 
       {/* Sticky contact bar on phones */}

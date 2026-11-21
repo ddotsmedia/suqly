@@ -26,7 +26,9 @@ import { ListingsService } from './listings.service';
 import { GeocodingService } from './geocoding.service';
 import { ImageUploadService } from './image-upload.service';
 import { CsvImportService } from './csv-import.service';
+import { ListingExpiryService } from './listing-expiry.service';
 import { BatchOperationsService } from './batch-operations.service';
+import { ListingVideoService } from './listing-video.service';
 import { JwtGuard } from '../auth/jwt.guard';
 
 @ApiTags('Listings')
@@ -38,7 +40,9 @@ export class ListingsController {
     private imageUploadService: ImageUploadService,
     private storage: StorageService,
     private csvImportService: CsvImportService,
+    private expiry: ListingExpiryService,
     private batchOperationsService: BatchOperationsService,
+    private video: ListingVideoService,
   ) {}
 
   @Get()
@@ -410,62 +414,65 @@ export class ListingsController {
     };
   }
 
-  @Get('import/csv/template')
-  @ApiOperation({ summary: 'Download CSV import template' })
-  async getCsvTemplate(@Response() res: any) {
-    const template = this.csvImportService.generateTemplate();
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename=listings-template.csv');
-    res.send(template);
+  @Post(':id/renew')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Renew an ad for another 90 days (free; live ads in their last 14 days, ended ads any time)' })
+  async renew(@Param('id') id: string, @Request() req: any) {
+    const n = Number(id);
+    if (!Number.isInteger(n) || n <= 0) throw new BadRequestException('Invalid listing id');
+    return { success: true, data: await this.expiry.renew(n, req.user.id), timestamp: new Date() };
   }
 
+  @Post(':id/video/start')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get a signed URL to upload the ad video straight to storage (seller only)' })
+  async startVideo(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Request() req: any) {
+    return { success: true, data: await this.video.start(id, req.user.id, body ?? {}) };
+  }
+
+  @Post(':id/video/finish')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Attach an uploaded video to the ad after checking it (seller only)' })
+  async finishVideo(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Request() req: any) {
+    return { success: true, data: await this.video.finish(id, req.user.id, body?.key) };
+  }
+
+  @Delete(':id/video')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Remove the ad video (seller only)' })
+  async removeVideo(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+    return { success: true, data: await this.video.remove(id, req.user.id) };
+  }
+
+  @Get('import/csv/template')
+  @ApiOperation({ summary: 'Download the bulk upload CSV template' })
+  async getCsvTemplate(@Response() res: any) {
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename=suqly-bulk-upload-template.csv');
+    res.send(this.csvImportService.generateTemplate());
+  }
+
+  // Bulk upload: ?check=1 validates only; ?publish=1 puts valid ads live, otherwise drafts.
   @Post('import/csv')
   @UseGuards(JwtGuard)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 1024 * 1024, files: 1 } }))
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Import listings from CSV (authenticated)' })
-  async importCsv(
-    @UploadedFile() file: Express.Multer.File,
-    @Body() body: { fieldMapping?: string; imageIds?: string },
-    @Request() req: any,
-  ) {
-    if (!file) {
-      throw new BadRequestException('No CSV file provided');
+  @ApiOperation({ summary: 'Bulk upload ads from a CSV file (check, drafts or publish)' })
+  async importCsv(@UploadedFile() file: Express.Multer.File, @Query('check') check: string, @Query('publish') publish: string, @Request() req: any) {
+    if (!file?.buffer) throw new BadRequestException('Choose a CSV file.');
+    if (!/\.csv$/i.test(file.originalname ?? '') && !/csv|text\/plain|excel/.test(file.mimetype ?? '')) {
+      throw new BadRequestException('Save the spreadsheet as CSV (comma separated) and upload that file.');
     }
-
-    if (file.mimetype !== 'text/csv' && !file.originalname.endsWith('.csv')) {
-      throw new BadRequestException('File must be CSV format');
+    if (check === '1') {
+      const r = await this.csvImportService.check(file.buffer);
+      return { success: true, data: { total: r.total, valid: r.valid.length, problems: r.problems, preview: r.valid.slice(0, 5).map((v) => ({ row: v.row, title: v.data.title, category: v.data.category, price: v.data.price, emirate: v.data.emirate })) }, timestamp: new Date() };
     }
-
-    const fieldMapping = body.fieldMapping
-      ? JSON.parse(body.fieldMapping)
-      : {
-          title: 'title',
-          category: 'category',
-          price: 'price',
-          description: 'description',
-          condition: 'condition',
-          location: 'location',
-          phone: 'phone',
-          whatsapp_enabled: 'whatsapp_enabled',
-        };
-
-    const imageIds = body.imageIds
-      ? body.imageIds.split(',').map((id) => parseInt(id))
-      : [];
-
-    const result = await this.csvImportService.importListings(
-      file.buffer,
-      req.user.id,
-      fieldMapping,
-      imageIds,
-    );
-
-    return {
-      success: true,
-      data: result,
-      timestamp: new Date(),
-    };
+    const result = await this.csvImportService.importListings(file.buffer, req.user.id, publish === '1');
+    return { success: true, data: result, timestamp: new Date() };
   }
 
   @Post('batch/edit')

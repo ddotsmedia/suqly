@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
@@ -20,8 +21,10 @@ export function r2ConfigFromEnv(env: NodeJS.ProcessEnv = process.env): R2Config 
 }
 
 const localBase = () => (process.env.IMAGE_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
-// Object keys we create: folder/uuid-timestamp-size.webp. Nothing else may be written or deleted.
-const KEY_RE = /^(listings|chat)\/[A-Za-z0-9-]+\.(webp|jpg|png)$/;
+// Object keys we create: folder/uuid-timestamp-size.webp, or videos/<listingId>-<uuid>.mp4.
+// Nothing else may be written or deleted.
+const KEY_RE = /^((listings|chat)\/[A-Za-z0-9-]+\.(webp|jpg|png)|videos\/[0-9]+-[A-Za-z0-9-]+\.(mp4|webm|mov))$/;
+export const isStorageKey = (key: unknown): key is string => typeof key === 'string' && KEY_RE.test(key);
 
 // True for a URL this server created, in either store; used to refuse photos from elsewhere.
 // Local-disk URLs stay valid after a switch to R2, so older ads can still be edited.
@@ -75,6 +78,47 @@ export class StorageService implements OnModuleInit {
     await fs.mkdir(this.uploadDir, { recursive: true });
     await fs.writeFile(path.join(this.uploadDir, name), body);
     return `${localBase()}/uploads/${name}`;
+  }
+
+  // A short-lived URL the browser uploads one file to directly (R2 only), so large files such as
+  // videos never pass through the API or its proxy. The length is signed: a bigger file is refused.
+  async presignPut(key: string, contentType: string, contentLength: number, expiresIn = 900): Promise<string> {
+    if (!KEY_RE.test(key)) throw new Error(`Refusing to sign unexpected key ${key}`);
+    if (!this.client || !this.r2) throw new Error('Direct uploads need Cloudflare R2');
+    return getSignedUrl(
+      this.client,
+      new PutObjectCommand({
+        Bucket: this.r2.bucket,
+        Key: key,
+        ContentType: contentType,
+        ContentLength: contentLength,
+        CacheControl: 'public, max-age=31536000, immutable',
+      }),
+      { expiresIn },
+    );
+  }
+
+  // Size, type and first bytes of an uploaded R2 object, or null if it is not there.
+  async inspect(key: string, bytes = 16): Promise<{ size: number; contentType: string; head: Buffer } | null> {
+    if (!KEY_RE.test(key) || !this.client || !this.r2) return null;
+    try {
+      const meta = await this.client.send(new HeadObjectCommand({ Bucket: this.r2.bucket, Key: key }));
+      const part = await this.client.send(new GetObjectCommand({ Bucket: this.r2.bucket, Key: key, Range: `bytes=0-${bytes - 1}` }));
+      const head = Buffer.from((await part.Body?.transformToByteArray()) ?? []);
+      return { size: Number(meta.ContentLength ?? 0), contentType: String(meta.ContentType ?? ''), head };
+    } catch {
+      return null;
+    }
+  }
+
+  publicUrlFor(key: string): string | null {
+    return this.r2 && KEY_RE.test(key) ? `${this.r2.publicUrl}/${key}` : null;
+  }
+
+  keyOf(url: string): string | null {
+    if (!this.r2 || !url.startsWith(`${this.r2.publicUrl}/`)) return null;
+    const key = url.slice(this.r2.publicUrl.length + 1);
+    return KEY_RE.test(key) ? key : null;
   }
 
   isOwnUrl(url: unknown): boolean {

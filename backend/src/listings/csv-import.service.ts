@@ -1,384 +1,140 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import csvParser from 'csv-parser';
 import { Readable } from 'stream';
-import { Listing } from './listing.entity';
-import { ListingImage } from './listing-image.entity';
+import { ListingsService, LISTING_CATEGORIES, LISTING_CONDITIONS, LISTING_EMIRATES, validateListingInput } from './listings.service';
+import { sanitizeAttributes } from './listing-attributes';
 
-interface CsvRow {
-  title?: string;
-  category?: string;
-  price?: string;
-  description?: string;
-  condition?: string;
-  location?: string;
-  phone?: string;
-  whatsapp_enabled?: string;
-  [key: string]: string | undefined;
-}
+// Bulk upload for dealers and agents: one ad per CSV row, created through the same checks as
+// the sell form. Ads are saved as drafts (or published straight away if asked); photos are
+// added afterwards from the dashboard. Up to 100 rows per file.
+export const CSV_MAX_ROWS = 100;
+export const CSV_MAX_BYTES = 1024 * 1024;
 
-export interface ValidationError {
-  row: number;
-  field: string;
-  value: string;
-  error: string;
-}
+const BASE_COLUMNS = ['title', 'category', 'subcategory', 'price', 'description', 'condition', 'emirate', 'community'];
+const ATTRIBUTE_COLUMNS = [
+  'make', 'model', 'year', 'mileage', 'transmission', 'fuel', 'bodyType',
+  'purpose', 'propertyType', 'bedrooms', 'bathrooms', 'sizeSqft', 'furnished',
+  'company', 'sector', 'jobType', 'workMode', 'experience', 'salaryMax', 'visa',
+];
+export const CSV_COLUMNS = [...BASE_COLUMNS, ...ATTRIBUTE_COLUMNS];
 
-export interface ImportResult {
-  created: number;
-  failed: number;
-  errors: ValidationError[];
-  listings: number[];
-  duplicates?: string[];
-}
+export type RowProblem = { row: number; error: string };
+export type ParsedRow = { row: number; data: Record<string, any> };
 
-export interface DryRunResult {
-  preview: CsvRow[];
-  validationSummary: {
-    totalRows: number;
-    validRows: number;
-    invalidRows: number;
-    duplicates: number;
-    errors: ValidationError[];
+// Spreadsheet-friendly values: "Abu Dhabi" → abudhabi, "Like new" → like-new, header case ignored.
+const slug = (v: string) => v.trim().toLowerCase().replace(/[\s-]+/g, '_');
+const EMIRATE_ALIASES: Record<string, string> = { abu_dhabi: 'abudhabi', uaq: 'umm_al_quwain', rak: 'ras_al_khaimah', alain: 'al_ain' };
+
+export function normaliseRow(raw: Record<string, string>): Record<string, any> {
+  const r: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const key = CSV_COLUMNS.find((c) => c.toLowerCase() === k.trim().toLowerCase().replace(/[\s_]/g, ''))
+      ?? CSV_COLUMNS.find((c) => c.toLowerCase() === k.trim().toLowerCase());
+    if (key && typeof v === 'string' && v.trim() !== '') r[key] = v.trim();
+  }
+  const emirate = r.emirate ? EMIRATE_ALIASES[slug(r.emirate)] ?? slug(r.emirate) : '';
+  const condition = r.condition ? r.condition.trim().toLowerCase().replace(/\s+/g, '-') : undefined;
+  const attributes: Record<string, string> = {};
+  for (const c of ATTRIBUTE_COLUMNS) if (r[c] !== undefined) attributes[c] = /^(yes|no|true|false)$/i.test(r[c]) ? r[c].toLowerCase() : r[c];
+  for (const c of ['transmission', 'fuel', 'bodyType', 'purpose', 'propertyType', 'sector', 'jobType', 'workMode', 'experience']) {
+    if (attributes[c]) attributes[c] = slug(attributes[c]);
+  }
+  return {
+    title: r.title ?? '',
+    category: r.category ? r.category.toLowerCase() : '',
+    subcategory: r.subcategory ? r.subcategory.toLowerCase() : undefined,
+    price: r.price,
+    description: r.description,
+    condition,
+    emirate,
+    community: r.community,
+    currency: 'AED',
+    attributes,
   };
 }
 
-interface FieldMapping {
-  title: string;
-  category: string;
-  price: string;
-  description?: string;
-  condition?: string;
-  location?: string;
-  phone?: string;
-  whatsapp_enabled?: string;
+// Checks one row the same way the sell form is checked, without saving. Returns an error or null.
+export function rowProblem(d: Record<string, any>): string | null {
+  try {
+    validateListingInput(d);
+  } catch (e) {
+    return (e as Error).message;
+  }
+  if (!LISTING_EMIRATES.includes(d.emirate)) return `Emirate must be one of: ${LISTING_EMIRATES.join(', ')}`;
+  if (d.condition && !LISTING_CONDITIONS.includes(d.condition)) return `Condition must be one of: ${LISTING_CONDITIONS.join(', ')}`;
+  if (!LISTING_CATEGORIES.includes(d.category)) return `Category must be one of: ${LISTING_CATEGORIES.join(', ')}`;
+  const given = Object.keys(d.attributes ?? {}).filter((k) => d.attributes[k] !== '');
+  const kept = sanitizeAttributes(d.category, d.attributes);
+  const dropped = given.filter((k) => kept[k] === undefined && ['motors', 'property', 'jobs'].includes(d.category));
+  if (dropped.length) return `Check these values: ${dropped.join(', ')}`;
+  return null;
 }
-
-const VALID_CATEGORIES = [
-  'goods',
-  'property',
-  'motors',
-  'jobs',
-  'services',
-  'businesses',
-];
-const VALID_CONDITIONS = ['new', 'used', 'refurbished'];
-const VALID_EMIRATES = [
-  'dubai',
-  'abudhabi',
-  'sharjah',
-  'ajman',
-  'umm_al_quwain',
-  'ras_al_khaimah',
-  'fujairah',
-  'al_ain',
-];
 
 @Injectable()
 export class CsvImportService {
-  constructor(
-    @InjectRepository(Listing)
-    private listingsRepository: Repository<Listing>,
-    @InjectRepository(ListingImage)
-    private imagesRepository: Repository<ListingImage>,
-  ) {}
+  constructor(private readonly listings: ListingsService) {}
 
-  async parseCSV(buffer: Buffer): Promise<CsvRow[]> {
+  async parseCSV(buffer: Buffer): Promise<Record<string, string>[]> {
+    if (buffer.length > CSV_MAX_BYTES) throw new BadRequestException('The file is too large (1 MB at most).');
     return new Promise((resolve, reject) => {
-      const rows: CsvRow[] = [];
-      const stream = Readable.from([buffer]);
-
-      stream
+      const rows: Record<string, string>[] = [];
+      Readable.from([buffer.toString('utf8').replace(/^\uFEFF/, '')])
         .pipe(csvParser())
-        .on('data', (row: CsvRow) => {
-          rows.push(row);
+        .on('data', (row: Record<string, string>) => {
+          if (rows.length <= CSV_MAX_ROWS) rows.push(row);
         })
-        .on('end', () => {
-          resolve(rows);
-        })
-        .on('error', (error) => {
-          reject(new BadRequestException(`CSV parsing error: ${error.message}`));
-        });
+        .on('end', () => resolve(rows))
+        .on('error', (error) => reject(new BadRequestException(`Could not read the CSV: ${error.message}`)));
     });
   }
 
-  validateRow(
-    row: CsvRow,
-    rowIndex: number,
-    fieldMapping: FieldMapping,
-  ): ValidationError[] {
-    const errors: ValidationError[] = [];
-
-    const title = row[fieldMapping.title]?.trim();
-    if (!title) {
-      errors.push({
-        row: rowIndex,
-        field: 'title',
-        value: title || '',
-        error: 'Required field',
-      });
-    } else if (title.length > 200) {
-      errors.push({
-        row: rowIndex,
-        field: 'title',
-        value: title,
-        error: 'Max 200 characters',
-      });
-    }
-
-    const category = row[fieldMapping.category]?.trim().toLowerCase();
-    if (!category) {
-      errors.push({
-        row: rowIndex,
-        field: 'category',
-        value: category || '',
-        error: 'Required field',
-      });
-    } else if (!VALID_CATEGORIES.includes(category)) {
-      errors.push({
-        row: rowIndex,
-        field: 'category',
-        value: category,
-        error: `Must be one of: ${VALID_CATEGORIES.join(', ')}`,
-      });
-    }
-
-    const priceStr = row[fieldMapping.price]?.trim();
-    const price = priceStr ? parseFloat(priceStr) : null;
-    if (!price || isNaN(price) || price < 1) {
-      errors.push({
-        row: rowIndex,
-        field: 'price',
-        value: priceStr || '',
-        error: 'Required and must be a number >= 1',
-      });
-    }
-
-    const description = row[fieldMapping.description]?.trim();
-    if (description && description.length > 5000) {
-      errors.push({
-        row: rowIndex,
-        field: 'description',
-        value: description.substring(0, 50),
-        error: 'Max 5000 characters',
-      });
-    }
-
-    const condition = row[fieldMapping.condition]?.trim().toLowerCase();
-    if (condition && !VALID_CONDITIONS.includes(condition)) {
-      errors.push({
-        row: rowIndex,
-        field: 'condition',
-        value: condition,
-        error: `Must be one of: ${VALID_CONDITIONS.join(', ')}`,
-      });
-    }
-
-    if (fieldMapping.phone) {
-      const phone = row[fieldMapping.phone]?.trim();
-      if (phone && !/^\+?[1-9]\d{1,14}$/.test(phone)) {
-        errors.push({
-          row: rowIndex,
-          field: 'phone',
-          value: phone,
-          error: 'Invalid phone number format (E.164)',
-        });
-      }
-    }
-
-    return errors;
+  async check(buffer: Buffer): Promise<{ total: number; valid: ParsedRow[]; problems: RowProblem[] }> {
+    const raw = await this.parseCSV(buffer);
+    if (!raw.length) throw new BadRequestException('The file has no rows. Use the template and keep the header line.');
+    if (raw.length > CSV_MAX_ROWS) throw new BadRequestException(`Up to ${CSV_MAX_ROWS} ads per file. Split it into smaller files.`);
+    const valid: ParsedRow[] = [];
+    const problems: RowProblem[] = [];
+    raw.forEach((r, i) => {
+      const data = normaliseRow(r);
+      const problem = rowProblem(data);
+      if (problem) problems.push({ row: i + 2, error: problem });
+      else valid.push({ row: i + 2, data });
+    });
+    return { total: raw.length, valid, problems };
   }
 
-  async importListings(
-    buffer: Buffer,
-    userId: number,
-    fieldMapping: FieldMapping,
-    imageIds?: number[],
-  ): Promise<ImportResult> {
-    const rows = await this.parseCSV(buffer);
-
-    if (!rows.length) {
-      throw new BadRequestException('CSV file is empty');
-    }
-
-    if (rows.length > 100) {
-      throw new BadRequestException('Maximum 100 listings per import');
-    }
-
-    const result: ImportResult = {
-      created: 0,
-      failed: 0,
-      errors: [],
-      listings: [],
-    };
-
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      const validationErrors = this.validateRow(row, i + 2, fieldMapping);
-
-      if (validationErrors.length > 0) {
-        result.errors.push(...validationErrors);
-        result.failed++;
-        continue;
-      }
-
+  // Creates the valid rows; with publish, puts each one live as well.
+  async importListings(buffer: Buffer, userId: number, publish = false) {
+    const { total, valid, problems } = await this.check(buffer);
+    const created: { row: number; id: number; status: string }[] = [];
+    for (const r of valid) {
       try {
-        const listing = await this.createListingFromRow(
-          row,
-          userId,
-          fieldMapping,
-        );
-
-        if (imageIds && imageIds.length > 0) {
-          await this.attachImagesToListing(listing.id, imageIds);
+        const listing = await this.listings.create(userId, r.data);
+        let status = 'draft';
+        if (publish) {
+          try {
+            status = (await this.listings.publish(listing.id, userId)).status;
+          } catch (e) {
+            problems.push({ row: r.row, error: `Saved as a draft but not published: ${(e as Error).message}` });
+          }
         }
-
-        result.listings.push(listing.id);
-        result.created++;
-      } catch (error) {
-        result.failed++;
-        result.errors.push({
-          row: i + 2,
-          field: 'general',
-          value: '',
-          error: error instanceof Error ? error.message : 'Failed to create listing',
-        });
+        created.push({ row: r.row, id: listing.id, status });
+      } catch (e) {
+        problems.push({ row: r.row, error: (e as Error).message });
       }
     }
-
-    return result;
-  }
-
-  private async createListingFromRow(
-    row: CsvRow,
-    userId: number,
-    fieldMapping: FieldMapping,
-  ): Promise<Listing> {
-    const title = row[fieldMapping.title]?.trim() || '';
-    const category = row[fieldMapping.category]?.trim().toLowerCase() || '';
-    const priceStr = row[fieldMapping.price]?.trim() || '0';
-    const price = parseFloat(priceStr);
-    const description = row[fieldMapping.description]?.trim() || '';
-    const location = row[fieldMapping.location]?.trim() || 'dubai';
-
-    const listing = this.listingsRepository.create({
-      userId,
-      title,
-      category,
-      price,
-      description,
-      emirate: location.toLowerCase(),
-      status: 'pending_review',
-      currency: 'AED',
-      slug: `${title.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
-    });
-
-    return this.listingsRepository.save(listing);
-  }
-
-  private async attachImagesToListing(
-    listingId: number,
-    imageIds: number[],
-  ): Promise<void> {
-    for (const imageId of imageIds) {
-      const image = await this.imagesRepository.findOne({
-        where: { id: imageId },
-      });
-
-      if (image) {
-        image.listingId = listingId;
-        await this.imagesRepository.save(image);
-      }
-    }
-  }
-
-  async dryRunImport(
-    buffer: Buffer,
-    fieldMapping: FieldMapping,
-  ): Promise<DryRunResult> {
-    const rows = await this.parseCSV(buffer);
-    const preview = rows.slice(0, 5);
-    const validRows = [];
-    const invalidRows = [];
-    const allErrors: ValidationError[] = [];
-    const duplicateTitles = new Set<string>();
-    let duplicateCount = 0;
-
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      const errors = this.validateRow(row, i + 2, fieldMapping);
-
-      if (errors.length === 0) {
-        const title = row[fieldMapping.title]?.trim();
-        if (duplicateTitles.has(title)) {
-          duplicateCount++;
-        } else {
-          duplicateTitles.add(title);
-          validRows.push(row);
-        }
-      } else {
-        invalidRows.push(row);
-        allErrors.push(...errors);
-      }
-    }
-
-    return {
-      preview,
-      validationSummary: {
-        totalRows: rows.length,
-        validRows: validRows.length,
-        invalidRows: invalidRows.length,
-        duplicates: duplicateCount,
-        errors: allErrors.slice(0, 10),
-      },
-    };
-  }
-
-  private detectDuplicateListings(rows: CsvRow[], fieldMapping: FieldMapping): Set<string> {
-    const duplicates = new Set<string>();
-    const seen = new Map<string, number>();
-
-    for (const row of rows) {
-      const title = row[fieldMapping.title]?.trim() || '';
-      const price = row[fieldMapping.price]?.trim() || '';
-      const location = row[fieldMapping.location]?.trim() || '';
-
-      const key = `${title}:${price}:${location}`;
-
-      if (seen.has(key)) {
-        duplicates.add(key);
-      } else {
-        seen.set(key, 1);
-      }
-    }
-
-    return duplicates;
+    problems.sort((a, b) => a.row - b.row);
+    return { total, created, problems };
   }
 
   generateTemplate(): string {
-    const headers = [
-      'title',
-      'category',
-      'price',
-      'description',
-      'condition',
-      'location',
-      'phone',
-      'whatsapp_enabled',
+    const rows = [
+      CSV_COLUMNS,
+      ['Toyota Camry 2021 GLE, full service history', 'motors', '', '68000', 'One owner, GCC specs, no accidents.', 'used', 'dubai', 'Al Quoz', 'Toyota', 'Camry', '2021', '54000', 'automatic', 'petrol', 'sedan', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+      ['2 bedroom apartment in JVC, chiller free', 'property', '', '85000', 'Balcony, parking, near Circle Mall.', '', 'dubai', 'Jumeirah Village Circle', '', '', '', '', '', '', '', 'rent', 'apartment', '2', '2', '1150', 'no', '', '', '', '', '', '', ''],
+      ['Sales executive, car showroom', 'jobs', '', '5000', 'Arabic and English, UAE driving licence.', '', 'sharjah', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'Al Noor Motors', 'sales', 'full_time', 'onsite', 'junior', '8000', 'yes'],
     ];
-    const example = [
-      'iPhone 15 Pro Max',
-      'goods',
-      '4500',
-      'Excellent condition, original box included',
-      'used',
-      'dubai',
-      '+971501234567',
-      'yes',
-      '@username',
-    ];
-
-    return [headers.join(','), example.join(',')].join('\n');
+    const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+    return rows.map((r) => r.map(esc).join(',')).join('\n') + '\n';
   }
 }

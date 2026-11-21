@@ -10,6 +10,8 @@ import HomeTools from '@/components/HomeTools';
 import HomeBrowseByType from '@/components/HomeBrowseByType';
 import HomeRecentlyViewed from '@/components/HomeRecentlyViewed';
 import Footer from '@/components/Footer';
+import HomeBanner from '@/components/HomeBanner';
+import { fetchHomepageSettings, type SectionKey } from '@/lib/homepage';
 import type { Metadata } from 'next';
 import { keywordsFor } from '@/lib/seo';
 
@@ -33,20 +35,23 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-export default function Home() {
+export default async function Home() {
+  const settings = await fetchHomepageSettings();
+  const on = (k: SectionKey) => settings?.sections?.[k] !== false;
   return (
     <main className="min-h-screen bg-white">
       <Header />
-      <Hero />
-      <CategoriesGrid />
-      <HomeFreshListings />
-      <FeaturedListings />
-      <HomeHowItWorks />
-      <EmiratesGrid />
-      <HomeBrowseByType />
-      <HomeRecentlyViewed />
-      <HomeTools />
-      <HomeSellCta />
+      <HomeBanner banner={settings?.banner} />
+      <Hero content={settings?.hero} />
+      {on('categories') && <CategoriesGrid />}
+      {on('fresh') && <HomeFreshListings />}
+      {on('featured') && <FeaturedListings />}
+      {on('howItWorks') && <HomeHowItWorks />}
+      {on('emirates') && <EmiratesGrid />}
+      {on('browseByType') && <HomeBrowseByType />}
+      {on('recentlyViewed') && <HomeRecentlyViewed />}
+      {on('tools') && <HomeTools />}
+      {on('sellCta') && <HomeSellCta />}
       <Footer />
     </main>
   );

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
+  FileSpreadsheet,
   Eye,
   LayoutGrid,
   Loader2,
@@ -13,6 +14,7 @@ import {
   PlusCircle,
   ShieldCheck,
   Star,
+  Gift,
   Tag,
   TrendingUp,
   type LucideIcon,
@@ -32,6 +34,8 @@ import {
   summarize,
   tabOf,
   bumpWait,
+  daysLeft,
+  RENEW_WINDOW_DAYS,
 } from '@/lib/seller-dashboard';
 
 interface Stats {
@@ -78,6 +82,7 @@ export default function SellerDashboard() {
   const [tab, setTab] = useState<StatusTab>('all');
   const [pending, setPending] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [credits, setCredits] = useState(0);
 
   useEffect(() => {
     if (!localStorage.getItem('auth_token')) {
@@ -98,6 +103,7 @@ export default function SellerDashboard() {
         setListings([]);
         setError('Could not load your listings. Refresh to try again.');
       });
+    apiCall('/referrals/me').then((r) => setCredits(Number(r.data?.credits) || 0)).catch(() => {});
     apiCall('/messages/conversations')
       .then((res) => setChats(Array.isArray(res.data) ? res.data.length : 0))
       .catch(() => setChats(null));
@@ -108,6 +114,21 @@ export default function SellerDashboard() {
     () => (listings ?? []).filter((l) => tab === 'all' || tabOf(l.status) === tab),
     [listings, tab],
   );
+
+  // An extra bump paid with an invite credit, when the free weekly one is used up.
+  async function creditBump(listing: MyListing) {
+    setError('');
+    setPending(listing.id);
+    try {
+      const res = await apiCall(`/referrals/bump/${listing.id}`, { method: 'POST' });
+      setCredits((c) => Math.max(0, c - 1));
+      setListings((prev) => (prev ?? []).map((l) => (l.id === listing.id ? { ...l, publishedAt: res?.data?.publishedAt ?? l.publishedAt } : l)));
+    } catch {
+      setError(`Could not bump "${listing.title}". Try again.`);
+    } finally {
+      setPending(null);
+    }
+  }
 
   async function run(listing: MyListing, action: ListingAction) {
     if (action === 'mark-sold' && !window.confirm(`Mark "${listing.title}" as sold? Buyers will no longer see it.`)) return;
@@ -254,6 +275,12 @@ export default function SellerDashboard() {
                           <span className="font-semibold text-gray-800">{price(l)}</span>
                           <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" aria-hidden="true" />{Number(l.viewCount) || 0}</span>
                           <span>{timeAgo(l.publishedAt ?? l.createdAt)}</span>
+                          {(() => {
+                            const left = (l.status === 'active' || l.status === 'reserved') ? daysLeft(l.expiresAt) : null;
+                            return left !== null && left <= RENEW_WINDOW_DAYS ? (
+                              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">{left <= 0 ? 'Ends today' : `Ends in ${left} day${left === 1 ? '' : 's'}`}</span>
+                            ) : null;
+                          })()}
                         </span>
                       </span>
                     </Link>
@@ -264,8 +291,15 @@ export default function SellerDashboard() {
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                       </Link>
-                      {actionsFor(l.status).map((a) => {
+                      {actionsFor(l.status, l.expiresAt).map((a) => {
                         const wait = a === 'bump' ? bumpWait(l.publishedAt) : 0;
+                        if (wait > 0 && credits > 0) {
+                          return (
+                            <button key={a} type="button" disabled={busy} onClick={() => creditBump(l)} title="Use an invite credit to move this ad back to the top now" className="rounded-lg bg-fuchsia-50 px-3 py-1.5 text-sm font-semibold text-fuchsia-800 hover:bg-fuchsia-100 disabled:opacity-50">
+                              {busy ? '…' : `Bump now (${credits} invite credit${credits === 1 ? '' : 's'})`}
+                            </button>
+                          );
+                        }
                         return (
                         <button
                           key={a}
@@ -274,7 +308,7 @@ export default function SellerDashboard() {
                           title={a === 'bump' ? (wait > 0 ? `You can bump this ad again in ${wait} day${wait === 1 ? '' : 's'}` : 'Move this ad back to the top of the newest listings, free once a week') : undefined}
                           onClick={() => run(l, a)}
                           className={`rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50 ${
-                            a === 'publish' || a === 'resume'
+                            a === 'publish' || a === 'resume' || a === 'renew'
                               ? 'bg-indigo-600 text-white hover:bg-indigo-700'
                               : a === 'bump'
                                 ? 'bg-amber-50 text-amber-800 hover:bg-amber-100'
@@ -307,6 +341,8 @@ export default function SellerDashboard() {
             <ul className="mt-3 space-y-1">
               {[
                 { href: '/seller/performance', icon: BarChart3, label: 'Ad performance' },
+                { href: '/seller/bulk-upload', icon: FileSpreadsheet, label: 'Bulk upload (CSV)' },
+                { href: '/invite', icon: Gift, label: 'Invite friends' },
                 { href: '/messages', icon: MessageCircle, label: 'Messages' },
                 { href: '/offers', icon: Tag, label: 'Offers' },
                 { href: '/seller/verification', icon: ShieldCheck, label: 'Get verified' },

@@ -1,303 +1,51 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { CsvImportService } from './csv-import.service';
-import { getRepositoryToken } from '@nestjs/typeorm';
-import { Listing } from './listing.entity';
-import { ListingImage } from './listing-image.entity';
 import { BadRequestException } from '@nestjs/common';
+import { CsvImportService, normaliseRow, rowProblem } from './csv-import.service';
 
-describe('CsvImportService', () => {
-  let service: CsvImportService;
-  let mockListingsRepository: any;
-  let mockImagesRepository: any;
+const csv = (rows: string[]) => Buffer.from(rows.join('\n'));
+const HEAD = 'Title,Category,Price,Emirate,Condition,Make,Model,Year,Transmission';
 
-  beforeEach(async () => {
-    mockListingsRepository = {
-      create: jest.fn(),
-      save: jest.fn(),
-      findOne: jest.fn(),
-    };
-
-    mockImagesRepository = {
-      create: jest.fn(),
-      save: jest.fn(),
-      findOne: jest.fn(),
-    };
-
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        CsvImportService,
-        {
-          provide: getRepositoryToken(Listing),
-          useValue: mockListingsRepository,
-        },
-        {
-          provide: getRepositoryToken(ListingImage),
-          useValue: mockImagesRepository,
-        },
-      ],
-    }).compile();
-
-    service = module.get<CsvImportService>(CsvImportService);
+describe('bulk upload (CSV)', () => {
+  it('normalises spreadsheet-style values', () => {
+    const d = normaliseRow({ ' Title ': 'Nissan Patrol 2019', Category: 'Motors', Price: '120,000', Emirate: 'Abu Dhabi', Condition: 'Like new', Transmission: 'Automatic', Make: 'Nissan', Year: '2019' });
+    expect(d).toMatchObject({ title: 'Nissan Patrol 2019', category: 'motors', price: '120,000', emirate: 'abudhabi', condition: 'like-new', attributes: { make: 'Nissan', year: '2019', transmission: 'automatic' } });
+    expect(rowProblem(d)).toBeNull();
   });
 
-  describe('parseCSV', () => {
-    it('should parse valid CSV', async () => {
-      const csv = Buffer.from(
-        'title,category,price\nTest Item,goods,1000\n',
-      );
-
-      const result = await service.parseCSV(csv);
-
-      expect(result).toBeDefined();
-      expect(result.length).toBe(1);
-      expect(result[0].title).toBe('Test Item');
-    });
-
-    it('should handle empty CSV', async () => {
-      const csv = Buffer.from('title,category,price\n');
-
-      const result = await service.parseCSV(csv);
-
-      expect(result).toHaveLength(0);
-    });
-
-    it('should reject malformed CSV', async () => {
-      const csv = Buffer.from('invalid,csv,data\nrow');
-
-      const result = await service.parseCSV(csv);
-      expect(result).toBeDefined();
-    });
+  it('explains what is wrong with a row', () => {
+    expect(rowProblem(normaliseRow({ title: 'Car', category: 'motors', emirate: 'dubai' }))).toMatch(/at least 5/);
+    expect(rowProblem(normaliseRow({ title: 'A good car', category: 'cars', emirate: 'dubai' }))).toMatch(/category/i);
+    expect(rowProblem(normaliseRow({ title: 'A good car', category: 'motors', emirate: 'oman' }))).toMatch(/Emirate must be/);
+    expect(rowProblem(normaliseRow({ title: 'A good car', category: 'motors', emirate: 'dubai', year: '1850' }))).toMatch(/year/);
   });
 
-  describe('validateRow', () => {
-    const fieldMapping: any = {
-      title: 'title',
-      category: 'category',
-      price: 'price',
-      description: 'description',
-      condition: 'condition',
-      location: 'location',
-      phone: 'phone',
-      whatsapp_enabled: 'whatsapp_enabled',
-    };
-
-    it('should validate correct row', () => {
-      const row = {
-        title: 'iPhone 15',
-        category: 'goods',
-        price: '5000',
-      };
-
-      const errors = service.validateRow(row, 2, fieldMapping);
-
-      expect(errors).toHaveLength(0);
-    });
-
-    it('should reject missing title', () => {
-      const row = {
-        title: '',
-        category: 'goods',
-        price: '5000',
-      };
-
-      const errors = service.validateRow(row, 2, fieldMapping);
-
-      expect(errors).toContainEqual(
-        expect.objectContaining({
-          field: 'title',
-          error: expect.stringContaining('Required'),
-        }),
-      );
-    });
-
-    it('should reject invalid category', () => {
-      const row = {
-        title: 'Test',
-        category: 'invalid_category',
-        price: '5000',
-      };
-
-      const errors = service.validateRow(row, 2, fieldMapping);
-
-      expect(errors).toContainEqual(
-        expect.objectContaining({
-          field: 'category',
-          error: expect.stringContaining('Must be one of'),
-        }),
-      );
-    });
-
-    it('should reject invalid price', () => {
-      const row = {
-        title: 'Test',
-        category: 'goods',
-        price: 'invalid',
-      };
-
-      const errors = service.validateRow(row, 2, fieldMapping);
-
-      expect(errors).toContainEqual(
-        expect.objectContaining({
-          field: 'price',
-          error: expect.stringContaining('number'),
-        }),
-      );
-    });
-
-    it('should reject negative price', () => {
-      const row = {
-        title: 'Test',
-        category: 'goods',
-        price: '-100',
-      };
-
-      const errors = service.validateRow(row, 2, fieldMapping);
-
-      expect(errors).toContainEqual(
-        expect.objectContaining({
-          field: 'price',
-        }),
-      );
-    });
-
-    it('should reject oversized description', () => {
-      const row = {
-        title: 'Test',
-        category: 'goods',
-        price: '1000',
-        description: 'x'.repeat(5001),
-      };
-
-      const errors = service.validateRow(row, 2, fieldMapping);
-
-      expect(errors).toContainEqual(
-        expect.objectContaining({
-          field: 'description',
-          error: expect.stringContaining('Max'),
-        }),
-      );
-    });
-
-    it('should reject invalid phone format', () => {
-      const row = {
-        title: 'Test',
-        category: 'goods',
-        price: '1000',
-        phone: 'abc123',
-      };
-
-      const errors = service.validateRow(row, 2, fieldMapping);
-
-      expect(errors).toContainEqual(
-        expect.objectContaining({
-          field: 'phone',
-          error: expect.stringContaining('E.164'),
-        }),
-      );
-    });
-
-    it('should accept valid E.164 phone', () => {
-      const row = {
-        title: 'Test',
-        category: 'goods',
-        price: '1000',
-        phone: '+971501234567',
-      };
-
-      const errors = service.validateRow(row, 2, fieldMapping);
-
-      expect(
-        errors.filter((e) => e.field === 'phone'),
-      ).toHaveLength(0);
-    });
+  it('creates valid rows as drafts and reports the others by row number', async () => {
+    const listings = { create: jest.fn(async (_u: number, d: any) => ({ id: d.title.length })), publish: jest.fn() };
+    const s = new CsvImportService(listings as any);
+    const r = await s.importListings(csv([HEAD, 'Toyota Camry 2020,motors,55000,dubai,used,Toyota,Camry,2020,automatic', 'Bad,motors,1,dubai,,,,,']), 7);
+    expect(r.total).toBe(2);
+    expect(r.created).toEqual([{ row: 2, id: 17, status: 'draft' }]);
+    expect(r.problems).toEqual([{ row: 3, error: expect.stringMatching(/at least 5/) }]);
+    expect(listings.publish).not.toHaveBeenCalled();
   });
 
-  describe('importListings', () => {
-    const fieldMapping = {
-      title: 'title',
-      category: 'category',
-      price: 'price',
-      description: 'description',
-      condition: 'condition',
-      location: 'location',
-      phone: 'phone',
-    };
-
-    it('should reject empty CSV', async () => {
-      const csv = Buffer.from('title,category,price\n');
-
-      await expect(
-        service.importListings(csv, 1, fieldMapping),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should reject CSV with >100 rows', async () => {
-      const rows = ['title,category,price'];
-      for (let i = 0; i < 101; i++) {
-        rows.push(`Item${i},goods,1000`);
-      }
-      const csv = Buffer.from(rows.join('\n'));
-
-      await expect(
-        service.importListings(csv, 1, fieldMapping),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should import valid listings', async () => {
-      const csv = Buffer.from(
-        'title,category,price\nTest Item,goods,1000\n',
-      );
-
-      mockListingsRepository.create.mockReturnValue({
-        userId: 1,
-        title: 'Test Item',
-        category: 'goods',
-      });
-
-      mockListingsRepository.save.mockResolvedValue({
-        id: 123,
-        userId: 1,
-        title: 'Test Item',
-      });
-
-      const result = await service.importListings(csv, 1, fieldMapping);
-
-      expect(result.created).toBe(1);
-      expect(result.failed).toBe(0);
-      expect(result.listings).toContain(123);
-    });
-
-    it('should handle validation errors in batch', async () => {
-      const csv = Buffer.from(
-        'title,category,price\nTest,goods,1000\nInvalid,,500\n',
-      );
-
-      const result = await service.importListings(csv, 1, fieldMapping);
-
-      expect(result.failed).toBeGreaterThan(0);
-      expect(result.errors.length).toBeGreaterThan(0);
-    });
+  it('publishes when asked, and keeps the draft if publishing fails', async () => {
+    const listings = { create: jest.fn(async () => ({ id: 1 })), publish: jest.fn(async () => { throw new Error('Add a title'); }) };
+    const r = await new CsvImportService(listings as any).importListings(csv([HEAD, 'Toyota Camry 2020,motors,55000,dubai,used,,,,']), 7, true);
+    expect(r.created[0].status).toBe('draft');
+    expect(r.problems[0].error).toMatch(/Saved as a draft/);
   });
 
-  describe('generateTemplate', () => {
-    it('should generate CSV template', () => {
-      const template = service.generateTemplate();
+  it('refuses empty and oversized files', async () => {
+    const s = new CsvImportService({} as any);
+    await expect(s.check(csv([HEAD]))).rejects.toBeInstanceOf(BadRequestException);
+    const many = [HEAD, ...Array.from({ length: 101 }, (_, i) => `Item number ${i},goods,10,dubai,used,,,,`)];
+    await expect(s.check(csv(many))).rejects.toThrow(/Up to 100/);
+  });
 
-      expect(template).toContain('title,category,price');
-      expect(template).toContain('iPhone 15 Pro Max');
-      expect(template).toContain('goods');
-      expect(template).toContain('4500');
-    });
-
-    it('should have correct columns in template', () => {
-      const template = service.generateTemplate();
-      const lines = template.split('\n');
-      const headers = lines[0].split(',');
-
-      expect(headers).toContain('title');
-      expect(headers).toContain('category');
-      expect(headers).toContain('price');
-      expect(headers).toContain('description');
-    });
+  it('template parses back without problems', async () => {
+    const s = new CsvImportService({} as any);
+    const r = await s.check(Buffer.from(s.generateTemplate()));
+    expect(r.problems).toEqual([]);
+    expect(r.valid).toHaveLength(3);
   });
 });

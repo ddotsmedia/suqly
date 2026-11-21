@@ -20,6 +20,12 @@ export class RateLimitGuard implements CanActivate {
     '/auth/add-email': 5,
     '/messages/photo': 10,
     '/report': 5,
+    '/import/csv': 10,
+    '/questions': 10,
+    '/respond': 10,
+    '/wanted': 10,
+    '/referrals/claim': 5,
+    '/video/start': 10,
   };
 
   canActivate(context: ExecutionContext): boolean {
@@ -33,7 +39,8 @@ export class RateLimitGuard implements CanActivate {
       return true;
     }
 
-    const authLimit = Object.entries(this.AUTH_LIMITS).find(([p]) => path.endsWith(p))?.[1];
+    // Per-route limits guard writes (sign-in, posting, reporting); reads use the general limit.
+    const authLimit = request.method === 'GET' ? undefined : Object.entries(this.AUTH_LIMITS).find(([p]) => path.endsWith(p))?.[1];
     const base = request.user?.id ? `user:${request.user.id}` : `ip:${ip}`;
     const key = authLimit ? `${base}:${path}` : base;
     const limit = authLimit ?? (request.user ? this.USER_LIMIT_PER_MIN : this.LIMIT_PER_MIN);
