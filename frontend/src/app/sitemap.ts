@@ -103,8 +103,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
+  // Arabic versions, each paired with its English page through hreflang alternates.
+  const arabicPages: MetadataRoute.Sitemap = ['/', ...CATEGORIES.map((c) => `/categories/${c.slug}`), ...EMIRATES.map((e) => `/emirates/${e.slug}`)].map((en) => {
+    const ar = en === '/' ? '/ar' : `/ar${en}`;
+    return {
+      url: absoluteUrl(ar),
+      lastModified: now,
+      changeFrequency: 'weekly' as const,
+      priority: en === '/' ? 0.9 : 0.7,
+      alternates: { languages: { en: absoluteUrl(en), ar: absoluteUrl(ar) } },
+    };
+  });
+
   return [
     ...staticPages,
+    ...arabicPages,
     ...landingPages,
     ...blogPages,
     ...verticalPages,

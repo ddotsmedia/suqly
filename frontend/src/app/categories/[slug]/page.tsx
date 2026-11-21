@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { bilingualAlternates } from '@/i18n/meta';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import BrowseHero from '@/components/BrowseHero';
@@ -7,7 +8,7 @@ import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
-import { absoluteUrl, CATEGORIES, EMIRATES, fetchListingsFiltered, findCategory } from '@/lib/site';
+import { CATEGORIES, EMIRATES, fetchListingsFiltered, findCategory } from '@/lib/site';
 import { findSubcategory, subcategoriesFor } from '@/lib/subcategories';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
 import { categorySeo } from '@/lib/seo-keywords';
@@ -28,7 +29,7 @@ export async function generateMetadata({
     title: categorySeo(category.slug).headline('the UAE'),
     description: categorySeo(category.slug).description('Dubai, Abu Dhabi, Sharjah and across the UAE'),
     keywords: keywordsFor(...categorySeo(category.slug).keywords('UAE'), ...categorySeo(category.slug).keywords('Dubai')),
-    alternates: { canonical: absoluteUrl(`/categories/${slug}`) },
+    alternates: bilingualAlternates(`/categories/${slug}`, 'en'),
   };
 }
 

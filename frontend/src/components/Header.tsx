@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { arabicPathFor } from '@/i18n/ar';
 import { CirclePlus, Menu, Search, UserRound, X } from 'lucide-react';
 import { CATEGORIES, EMIRATES } from '@/lib/site';
 
@@ -25,6 +27,8 @@ function SearchForm({ id, className = '' }: { id: string; className?: string }) 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  // The Arabic version of this page where one exists, otherwise the Arabic home page.
+  const arabicHref = arabicPathFor(usePathname() ?? '/') ?? '/ar';
 
   useEffect(() => {
     try {
@@ -85,6 +89,9 @@ export default function Header() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
+            <Link href={arabicHref} lang="ar" hrefLang="ar" className="hidden sm:inline-block rounded-lg px-2 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100">
+              العربية
+            </Link>
             <Link
               href="/sell"
               className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-300"
@@ -152,6 +159,9 @@ export default function Header() {
                 </Link>
               ))}
             </nav>
+            <Link href={arabicHref} lang="ar" hrefLang="ar" className="block rounded-lg bg-gray-50 px-3 py-3 text-center font-semibold text-gray-800 hover:bg-blue-50">
+              العربية
+            </Link>
             <div className="grid grid-cols-2 gap-2 sm:hidden">
               <Link href="/sell" className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3 py-3 font-bold text-gray-900">
                 <CirclePlus className="h-4 w-4" aria-hidden="true" /> Post an ad

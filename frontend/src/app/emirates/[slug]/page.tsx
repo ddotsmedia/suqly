@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { bilingualAlternates } from '@/i18n/meta';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MapPin } from 'lucide-react';
@@ -8,7 +9,7 @@ import { emirateGradient } from '@/components/EmiratesGrid';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
-import { absoluteUrl, CATEGORIES, EMIRATES, fetchListingsFiltered, findEmirate } from '@/lib/site';
+import { CATEGORIES, EMIRATES, fetchListingsFiltered, findEmirate } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
 import { categorySeo } from '@/lib/seo-keywords';
 
@@ -36,7 +37,7 @@ export async function generateMetadata({
       ...categorySeo('property').keywords(emirate.name).slice(0, 2),
       ...categorySeo('goods').keywords(emirate.name).slice(0, 3),
     ),
-    alternates: { canonical: absoluteUrl(`/emirates/${slug}`) },
+    alternates: bilingualAlternates(`/emirates/${slug}`, 'en'),
   };
 }
 
