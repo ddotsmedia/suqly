@@ -5,6 +5,7 @@ import { Repository } from 'typeorm';
 import { PriceGuideService } from './price-guide.service';
 import { Listing } from './listing.entity';
 import { carValue } from './car-value';
+import { soldPrices } from './sold-prices';
 
 @ApiTags('Price guide')
 @Controller('price-guide')
@@ -18,6 +19,12 @@ export class PriceGuideController {
   @ApiOperation({ summary: "What's my car worth: asking-price range from similar ads (make, model, year, mileage)" })
   async carValue(@Query() query: Record<string, unknown>) {
     return { success: true, data: await carValue(this.listings, query) };
+  }
+
+  @Get('sold')
+  @ApiOperation({ summary: 'Recently sold ads and their last asking prices (past 12 months)' })
+  async sold(@Query() query: Record<string, unknown>) {
+    return { success: true, data: await soldPrices(this.listings, query) };
   }
 
   @Get(':vertical')

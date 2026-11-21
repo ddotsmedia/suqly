@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Attributes, EXPERIENCE_LEVELS, JOB_SECTORS, JOB_TYPES, WORK_MODES, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CAR_YEARS, FUELS, OTHER_MODEL, PROPERTY_TYPES, PURPOSES, TRANSMISSIONS } from '@/lib/verticals';
+import { Attributes, EXPERIENCE_LEVELS, PRICE_UNITS, SERVICE_TYPES, JOB_SECTORS, JOB_TYPES, WORK_MODES, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CAR_YEARS, FUELS, OTHER_MODEL, PROPERTY_TYPES, PURPOSES, TRANSMISSIONS } from '@/lib/verticals';
 
 const inputClass =
   'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-gray-900 shadow-xs focus:border-blue-500 focus:outline-hidden focus:ring-4 focus:ring-blue-100';
@@ -193,6 +193,39 @@ export default function VerticalDetailsFields({
           onChange={(v) => set('visa', v === undefined ? undefined : v === 'yes')}
         />
         <p className="text-xs text-sky-900">Enter the starting monthly salary as the price. Never ask candidates to pay for a job or a visa.</p>
+      </div>
+    );
+  }
+
+  if (category === 'services') {
+    return (
+      <div className="space-y-4 rounded-2xl bg-teal-50/60 p-4 ring-1 ring-teal-100">
+        <p className="text-sm font-semibold text-teal-900">Service details</p>
+        <label className="block">
+          <span className="text-sm font-semibold text-gray-700">Type of service</span>
+          <select value={str('serviceType')} onChange={(e) => set('serviceType', e.target.value || undefined)} className={inputClass}>
+            <option value="">Choose a service</option>
+            {Object.entries(SERVICE_TYPES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </label>
+        <Chips label="How you charge" value={value.priceUnit} options={PRICE_UNITS} onChange={(v) => set('priceUnit', v)} />
+        <label className="block">
+          <span className="text-sm font-semibold text-gray-700">Areas you cover (optional)</span>
+          <input value={str('areas')} maxLength={120} placeholder="e.g. All Dubai, Sharjah" onChange={(e) => set('areas', e.target.value || undefined)} className={inputClass} />
+        </label>
+        <Chips
+          label="Trade licence"
+          value={value.licensed === true ? 'yes' : value.licensed === false ? 'no' : undefined}
+          options={{ yes: 'Licensed business', no: 'Individual' }}
+          onChange={(v) => set('licensed', v === undefined ? undefined : v === 'yes')}
+        />
+        <Chips
+          label="Same-day service"
+          value={value.sameDay === true ? 'yes' : undefined}
+          options={{ yes: 'Available same day' }}
+          onChange={(v) => set('sameDay', v === 'yes' ? true : undefined)}
+        />
+        <p className="text-xs text-teal-900">Enter your starting rate as the price, or 0 with &ldquo;On quote&rdquo;. Never ask customers to pay in full before the job.</p>
       </div>
     );
   }

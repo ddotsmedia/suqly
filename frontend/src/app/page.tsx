@@ -1,4 +1,5 @@
 import Header from '@/components/Header';
+import { bilingualAlternates } from '@/i18n/meta';
 import Hero from '@/components/Hero';
 import HomeFreshListings from '@/components/HomeFreshListings';
 import HomeHowItWorks from '@/components/HomeHowItWorks';
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
     'services UAE',
     'businesses for sale UAE',
   ),
-  alternates: { canonical: '/' },
+  alternates: bilingualAlternates('/', 'en'),
 };
 
 export default async function Home() {

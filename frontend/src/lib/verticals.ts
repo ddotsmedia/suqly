@@ -70,6 +70,15 @@ export const JOB_SECTORS = {
   healthcare: 'Healthcare', education: 'Teaching', marketing: 'Marketing & media', security: 'Security', cleaning: 'Cleaning & housekeeping',
   beauty: 'Beauty & salon', logistics: 'Logistics & warehouse', other: 'Other',
 } as const;
+export const SERVICE_TYPES = {
+  movers: 'Movers & packers', cleaning: 'Cleaning', ac_repair: 'AC repair & service', handyman: 'Handyman',
+  plumbing: 'Plumbing', electrical: 'Electrician', painting: 'Painting', pest_control: 'Pest control', carpentry: 'Carpentry',
+  tutoring: 'Tutoring & lessons', beauty: 'Beauty at home', car_service: 'Car service & wash', it_repair: 'Phone & computer repair',
+  events: 'Events & photography', pets: 'Pet care', other: 'Other services',
+} as const;
+export const PRICE_UNITS = { fixed: 'Fixed price', hour: 'Per hour', visit: 'Per visit', day: 'Per day', quote: 'On quote' } as const;
+const UNIT_SUFFIX: Record<string, string> = { hour: ' / hour', visit: ' / visit', day: ' / day' };
+
 export const SALARY_FLOORS = [2000, 3000, 5000, 8000, 12000, 20000];
 export const aed = (n: unknown) => `AED ${Number(n).toLocaleString('en-US')}`;
 
@@ -128,6 +137,10 @@ export function attributeSummary(category: string | undefined, a: Attributes | u
     if (a.jobType) parts.push(JOB_TYPES[a.jobType as keyof typeof JOB_TYPES] ?? String(a.jobType));
     if (a.workMode && a.workMode !== 'onsite') parts.push(WORK_MODES[a.workMode as keyof typeof WORK_MODES]);
     if (a.visa === true) parts.push('Visa provided');
+  } else if (category === 'services') {
+    if (a.serviceType) parts.push(SERVICE_TYPES[a.serviceType as keyof typeof SERVICE_TYPES] ?? String(a.serviceType));
+    if (a.licensed === true) parts.push('Licensed');
+    if (a.sameDay === true) parts.push('Same day');
   }
   return parts.length ? parts.join(' · ') : undefined;
 }
@@ -160,6 +173,12 @@ export function attributeRows(category: string | undefined, a: Attributes | unde
     add('Experience', a.experience ? EXPERIENCE_LEVELS[a.experience as keyof typeof EXPERIENCE_LEVELS] : undefined);
     add('Salary up to', a.salaryMax ? `${aed(a.salaryMax)} / month` : undefined);
     add('Visa', a.visa === true ? 'Provided by employer' : a.visa === false ? 'Not provided' : undefined);
+  } else if (category === 'services') {
+    add('Service', a.serviceType ? SERVICE_TYPES[a.serviceType as keyof typeof SERVICE_TYPES] : undefined);
+    add('Pricing', a.priceUnit ? PRICE_UNITS[a.priceUnit as keyof typeof PRICE_UNITS] : undefined);
+    add('Areas covered', a.areas ? String(a.areas) : undefined);
+    add('Trade licence', a.licensed === true ? 'Licensed business' : a.licensed === false ? 'Individual' : undefined);
+    add('Same-day service', a.sameDay === true ? 'Available' : undefined);
   }
   return rows;
 }
@@ -170,7 +189,8 @@ export function compactAttributes(a: Attributes): Attributes {
 }
 
 // Text for an ad with no price: 0 means free for goods and services, "on request" otherwise.
-export function noPriceLabel(category: string | undefined, price: unknown): string | undefined {
+export function noPriceLabel(category: string | undefined, price: unknown, a?: Attributes): string | undefined {
+  if (category === 'services' && a?.priceUnit === 'quote' && !(Number(price) > 0)) return 'Price on quote';
   if (price === null || price === undefined || price === '') return category === 'jobs' ? 'Salary on request' : 'Price on request';
   if (Number(price) > 0) return undefined;
   if (category === 'goods' || category === 'services') return 'Free';
@@ -180,5 +200,6 @@ export function noPriceLabel(category: string | undefined, price: unknown): stri
 // "/month" style suffix for rental prices.
 export function priceSuffix(category: string | undefined, a: Attributes | undefined): string {
   if (category === 'jobs') return ' / month';
+  if (category === 'services') return UNIT_SUFFIX[String(a?.priceUnit)] ?? '';
   return category === 'property' && a?.purpose === 'rent' ? ' / year' : '';
 }

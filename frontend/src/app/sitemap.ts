@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { absoluteUrl, CATEGORIES, DUBAI_COMMUNITIES, EMIRATES, fetchAllListings } from '@/lib/site';
-import { CAR_MAKES, JOB_SECTORS, makeSlug } from '@/lib/verticals';
+import { CAR_MAKES, JOB_SECTORS, SERVICE_TYPES, makeSlug } from '@/lib/verticals';
 import { ARTICLES } from '@/lib/blog';
 import { BODY_SLUGS, PROPERTY_AREA_PARAMS } from '@/lib/seo-keywords';
 
@@ -27,14 +27,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/property/rent',
     '/property/sale',
     '/jobs',
+    '/services',
     '/deals',
     '/tools',
+    '/sold',
     '/tools/car-value',
     '/tools/rent-vs-buy',
     '/free',
     '/wanted',
     ...EMIRATES.map((e) => `/jobs/${e.slug}`),
     ...Object.keys(JOB_SECTORS).filter((k) => k !== 'other').map((k) => `/jobs/${k}`),
+    ...EMIRATES.map((e) => `/services/${e.slug}`),
+    ...Object.keys(SERVICE_TYPES).filter((k) => k !== 'other').map((k) => `/services/${k}`),
     '/stores',
     '/price-guide',
     '/price-guide/motors',
@@ -99,8 +103,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
+  // Arabic versions, each paired with its English page through hreflang alternates.
+  const arabicPages: MetadataRoute.Sitemap = ['/', ...CATEGORIES.map((c) => `/categories/${c.slug}`), ...EMIRATES.map((e) => `/emirates/${e.slug}`)].map((en) => {
+    const ar = en === '/' ? '/ar' : `/ar${en}`;
+    return {
+      url: absoluteUrl(ar),
+      lastModified: now,
+      changeFrequency: 'weekly' as const,
+      priority: en === '/' ? 0.9 : 0.7,
+      alternates: { languages: { en: absoluteUrl(en), ar: absoluteUrl(ar) } },
+    };
+  });
+
   return [
     ...staticPages,
+    ...arabicPages,
     ...landingPages,
     ...blogPages,
     ...verticalPages,

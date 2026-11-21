@@ -1,4 +1,4 @@
-import { attributeRows, attributeSummary, bedroomsLabel, compactAttributes, makeFromSlug, makeSlug, priceSuffix } from '@/lib/verticals';
+import { attributeRows, attributeSummary, bedroomsLabel, compactAttributes, makeFromSlug, makeSlug, noPriceLabel, priceSuffix } from '@/lib/verticals';
 
 describe('verticals', () => {
   it('builds make slugs both ways', () => {
@@ -38,5 +38,15 @@ describe('verticals', () => {
 
   it('drops empty values before saving', () => {
     expect(compactAttributes({ make: 'Kia', model: '', year: undefined, furnished: false })).toEqual({ make: 'Kia', furnished: false });
+  });
+});
+
+describe('services', () => {
+  it('shows the rate unit and quote label', () => {
+    expect(priceSuffix('services', { priceUnit: 'hour' })).toBe(' / hour');
+    expect(priceSuffix('services', { priceUnit: 'fixed' })).toBe('');
+    expect(noPriceLabel('services', 0, { priceUnit: 'quote' })).toBe('Price on quote');
+    expect(noPriceLabel('services', 0, {})).toBe('Free');
+    expect(attributeSummary('services', { serviceType: 'ac_repair', licensed: true, sameDay: true })).toBe('AC repair & service · Licensed · Same day');
   });
 });

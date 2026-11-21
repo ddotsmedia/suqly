@@ -84,3 +84,17 @@ describe('jobs attributes', () => {
     expect(c).toHaveLength(3); // unknown experience level ignored
   });
 });
+
+describe('services attributes', () => {
+  it('keeps service fields and drops junk', () => {
+    expect(
+      sanitizeAttributes('services', { serviceType: 'Movers', priceUnit: 'hour', areas: ' All  Dubai ', licensed: 'yes', sameDay: true, visa: true }),
+    ).toEqual({ serviceType: 'movers', priceUnit: 'hour', areas: 'All Dubai', licensed: true, sameDay: true });
+  });
+  it('filters by service type, licence and same day', () => {
+    const c = attributeFilterClauses({ serviceType: 'cleaning', licensed: 'true', sameDay: 'true' });
+    expect(c).toHaveLength(3);
+    expect(c[0].params).toEqual({ attrServiceType: 'cleaning' });
+    expect(attributeFilterClauses({ serviceType: 'spying' })).toEqual([]);
+  });
+});
