@@ -17,6 +17,12 @@ export const JOB_SECTORS = [
   'healthcare', 'education', 'marketing', 'security', 'cleaning', 'beauty', 'logistics', 'other',
 ] as const;
 
+export const SERVICE_TYPES = [
+  'movers', 'cleaning', 'ac_repair', 'handyman', 'plumbing', 'electrical', 'painting', 'pest_control', 'carpentry',
+  'tutoring', 'beauty', 'car_service', 'it_repair', 'events', 'pets', 'other',
+] as const;
+export const PRICE_UNITS = ['fixed', 'hour', 'visit', 'day', 'quote'] as const;
+
 type Rule =
   | { kind: 'text'; max: number }
   | { kind: 'int'; min: number; max: number }
@@ -50,6 +56,14 @@ const RULES: Record<string, Record<string, Rule>> = {
     experience: { kind: 'enum', values: EXPERIENCE_LEVELS },
     salaryMax: { kind: 'int', min: 0, max: 500_000 },
     visa: { kind: 'bool' },
+  },
+  // Local services: the ad's price is the starting rate, per priceUnit.
+  services: {
+    serviceType: { kind: 'enum', values: SERVICE_TYPES },
+    priceUnit: { kind: 'enum', values: PRICE_UNITS },
+    areas: { kind: 'text', max: 120 },
+    licensed: { kind: 'bool' },
+    sameDay: { kind: 'bool' },
   },
 };
 
@@ -145,6 +159,9 @@ export function attributeFilterClauses(filters: Record<string, unknown>): Attrib
     });
   }
   if (filters.visa === 'true') out.push({ sql: "listing.attributes->>'visa' = 'true'", params: {} });
+  enumFilter('serviceType', SERVICE_TYPES, 'attrServiceType');
+  if (filters.licensed === 'true') out.push({ sql: "listing.attributes->>'licensed' = 'true'", params: {} });
+  if (filters.sameDay === 'true') out.push({ sql: "listing.attributes->>'sameDay' = 'true'", params: {} });
 
   // bedrooms=0 is a studio; bedrooms=5 means 5 or more, as on most UAE property sites.
   const bedrooms = intParam(filters.bedrooms, 0, 20);
@@ -166,4 +183,5 @@ export const ATTRIBUTE_FILTER_KEYS = [
   'make', 'model', 'yearMin', 'yearMax', 'mileageMax', 'transmission', 'fuel', 'bodyType',
   'purpose', 'propertyType', 'bedrooms', 'furnished',
   'jobType', 'workMode', 'experience', 'sector', 'salaryFrom', 'visa',
+  'serviceType', 'licensed', 'sameDay',
 ] as const;

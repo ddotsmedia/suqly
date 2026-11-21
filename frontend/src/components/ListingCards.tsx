@@ -3,7 +3,7 @@ import { CONDITION_LABELS, ListingSummary, findEmirate, primaryImage, timeAgo } 
 import { attributeSummary, noPriceLabel, priceSuffix } from '@/lib/verticals';
 
 function formatPrice(listing: ListingSummary) {
-  const none = noPriceLabel(listing.category, listing.price);
+  const none = noPriceLabel(listing.category, listing.price, listing.attributes);
   if (none) return none;
   return `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
 }

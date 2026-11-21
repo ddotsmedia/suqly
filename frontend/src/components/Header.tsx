@@ -78,7 +78,9 @@ export default function Header() {
             <Link href="/motors" className={navLink}>Motors</Link>
             <Link href="/property" className={navLink}>Property</Link>
             <Link href="/jobs" className={navLink}>Jobs</Link>
-            <Link href="/listings" className={navLink}>Browse</Link>
+            <Link href="/services" className={navLink}>Services</Link>
+            {/* "Categories" covers browsing on smaller desktops; keeps room for the search box. */}
+            <Link href="/listings" className={`${navLink} hidden 2xl:inline`}>Browse</Link>
             <Link href="/messages" className={navLink}>Messages</Link>
           </nav>
 
@@ -127,6 +129,7 @@ export default function Header() {
                 ['/motors', 'Motors'],
                 ['/property', 'Property'],
                 ['/jobs', 'Jobs'],
+                ['/services', 'Services'],
                 ['/deals', 'Price drops'],
                 ['/free', 'Free stuff'],
                 ['/wanted', 'Wanted'],

@@ -114,7 +114,7 @@ export default function ListingDetailContent() {
   const chatHref = `/messages/${listing.userId}?listing=${listing.id}`;
   const canOffer = !isOwner && !sold && !reserved && Number(listing.price) > 0;
   const priceText =
-    noPriceLabel(listing.category, listing.price)
+    noPriceLabel(listing.category, listing.price, listing.attributes)
       ?? `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
   const details = attributeRows(listing.category, listing.attributes);
   const financeKind = financeKindFor(listing.category, listing.attributes);
