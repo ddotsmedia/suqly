@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Calculator, Car, Home, LineChart, MapPin } from 'lucide-react';
+import { Calculator, Car, Home, LineChart, MapPin, BadgeCheck } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { absoluteUrl } from '@/lib/site';
@@ -14,6 +14,7 @@ export const metadata: Metadata = {
 const TOOLS = [
   { href: '/tools/car-value', title: "What's my car worth?", text: 'An asking-price range for your car from similar ads.', icon: Car, tone: 'from-blue-500 to-indigo-600' },
   { href: '/tools/rent-vs-buy', title: 'Rent or buy?', text: 'Compare renting with buying a home over the years you plan to stay.', icon: Home, tone: 'from-emerald-500 to-teal-600' },
+  { href: '/sold', title: 'Sold prices', text: 'What similar items, cars and homes actually sold for on Suqly.', icon: BadgeCheck, tone: 'from-emerald-600 to-teal-700' },
   { href: '/price-guide', title: 'Price guides', text: 'Typical prices of cars and rents by make, model and area.', icon: LineChart, tone: 'from-amber-500 to-orange-600' },
   { href: '/communities/dubai-marina', title: 'Dubai area guides', text: 'What each area is like, typical rents and the latest ads.', icon: MapPin, tone: 'from-rose-500 to-pink-600' },
 ];
