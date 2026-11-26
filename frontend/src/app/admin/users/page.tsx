@@ -7,7 +7,7 @@ import { adminFetch, qs, type Paged } from '@/lib/admin/api';
 import { ago, downloadCsv } from '@/lib/admin/format';
 import { AdminLink, Badge, Btn, Card, Dialog, Empty, ErrorNote, Loading, PageHeader, Pager, SearchBox, Select, Toast } from '@/components/admin-panel/ui';
 
-type Row = { id: number; username?: string; displayName: string | null; email: string; phone: string | null; role: string; emailVerified: boolean; phoneVerified: boolean; createdAt: string; listingCount: number };
+type Row = { id: number; username?: string; displayName: string | null; email: string; phone: string | null; role: string; emailVerified: boolean; phoneVerified: boolean; createdAt: string; listingCount: number; suspendedAt?: string | null };
 
 export default function UsersAdminPage() {
   const [search, setSearch] = useState('');
@@ -15,6 +15,7 @@ export default function UsersAdminPage() {
   const [role, setRole] = useState('');
   const [sort, setSort] = useState('newest');
   const [deleted, setDeleted] = useState('');
+  const [suspended, setSuspended] = useState('');
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -41,11 +42,11 @@ export default function UsersAdminPage() {
     const t = setTimeout(() => setQ(search.trim()), 300);
     return () => clearTimeout(t);
   }, [search]);
-  useEffect(() => setPage(1), [q, role, sort, deleted]);
+  useEffect(() => setPage(1), [q, role, sort, deleted, suspended]);
 
   const list = useQuery({
-    queryKey: ['admin', 'users', q, role, sort, deleted, page],
-    queryFn: () => adminFetch<Paged<Row>>(`/admin/users${qs({ q, role, sort, deleted, page, limit: 25 })}`),
+    queryKey: ['admin', 'users', q, role, sort, deleted, suspended, page],
+    queryFn: () => adminFetch<Paged<Row>>(`/admin/users${qs({ q, role, sort, deleted, suspended, page, limit: 25 })}`),
     placeholderData: (prev) => prev,
   });
 
@@ -54,7 +55,7 @@ export default function UsersAdminPage() {
     try {
       const rows: Row[] = [];
       for (let p = 1; p <= 20; p++) {
-        const r = await adminFetch<Paged<Row>>(`/admin/users${qs({ q, role, sort, deleted, page: p, limit: 100 })}`);
+        const r = await adminFetch<Paged<Row>>(`/admin/users${qs({ q, role, sort, deleted, suspended, page: p, limit: 100 })}`);
         rows.push(...r.data);
         if (p >= r.pages) break;
       }
@@ -76,6 +77,7 @@ export default function UsersAdminPage() {
         <Select label="Role" value={role} onChange={setRole} options={[['', 'All roles'], ['buyer', 'Buyer'], ['seller', 'Seller'], ['merchant', 'Merchant'], ['moderator', 'Moderator'], ['admin', 'Admin']]} />
         <Select label="Sort" value={sort} onChange={setSort} options={[['newest', 'Newest first'], ['oldest', 'Oldest first']]} />
         <Select label="Deleted accounts" value={deleted} onChange={setDeleted} options={[['', 'Hide deleted'], ['include', 'Include deleted'], ['only', 'Only deleted']]} />
+        <Select label="Suspended" value={suspended} onChange={setSuspended} options={[['', 'All accounts'], ['only', 'Only suspended']]} />
       </div>
       {/* Phones: cards with the actions in view. Larger screens: table. */}
       <div className="space-y-3 md:hidden">
@@ -90,7 +92,7 @@ export default function UsersAdminPage() {
                 <p className="flex items-center gap-1 truncate text-xs text-slate-500">#{u.id} · <span className="truncate">{u.email}</span>{u.emailVerified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" aria-label="Email verified" />}</p>
                 <p className="text-xs text-slate-500">{u.phone || 'No mobile'} · {u.listingCount} ads · joined {ago(u.createdAt)}</p>
               </div>
-              {isDeleted(u) ? <Badge value="rejected" text="Deleted" /> : <Badge value={u.role} />}
+              {isDeleted(u) ? <Badge value="rejected" text="Deleted" /> : u.suspendedAt ? <Badge value="rejected" text="Suspended" /> : <Badge value={u.role} />}
             </div>
             {!isDeleted(u) && (
               <div className="mt-3 flex gap-2">
@@ -132,7 +134,7 @@ export default function UsersAdminPage() {
                         </p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">{u.phone || '—'}{u.phoneVerified && <BadgeCheck className="ml-1 inline h-3.5 w-3.5 text-emerald-500" aria-label="Phone verified" />}</td>
-                      <td className="px-4 py-3">{isDeleted(u) ? <Badge value="rejected" text="Deleted" /> : <Badge value={u.role} />}</td>
+                      <td className="px-4 py-3">{isDeleted(u) ? <Badge value="rejected" text="Deleted" /> : u.suspendedAt ? <Badge value="rejected" text="Suspended" /> : <Badge value={u.role} />}</td>
                       <td className="px-4 py-3 text-right text-slate-700">{u.listingCount}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-500">{ago(u.createdAt)}</td>
                       <td className="px-4 py-3">

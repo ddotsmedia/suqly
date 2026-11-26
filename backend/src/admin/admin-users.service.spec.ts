@@ -56,4 +56,26 @@ describe('AdminUsersService', () => {
     expect(listings.find.mock.calls[0][0].where.id).toBeDefined();
     expect(listings.update).toHaveBeenCalledWith({ id: expect.anything() }, { status: 'active' });
   });
+
+  it('suspends with a reason, holds live ads and records which', async () => {
+    await expect(make().service.suspend(mod, 7, 'no')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(make({ ...buyer, suspendedAt: new Date() }).service.suspend(mod, 7, 'Repeated scam reports')).rejects.toBeInstanceOf(ConflictException);
+    const { service, users, listings, audit } = make();
+    listings.find.mockResolvedValue([{ id: 11, status: 'active' }, { id: 12, status: 'reserved' }]);
+    await expect(service.suspend(mod, 7, 'Repeated scam reports')).resolves.toEqual({ id: 7, suspended: true, adsHeld: 2 });
+    expect(listings.update).toHaveBeenCalledWith(expect.anything(), { status: 'on_hold' });
+    expect(users.update).toHaveBeenCalledWith({ id: 7 }, { suspendedAt: expect.any(Date), suspensionReason: 'Repeated scam reports' });
+    expect(audit.create).toHaveBeenCalledWith(expect.objectContaining({ action: 'user.suspend', oldValues: { ads: [{ id: 11, status: 'active' }, { id: 12, status: 'reserved' }] } }));
+  });
+
+  it('unsuspends and restores each held ad to its earlier status', async () => {
+    await expect(make().service.unsuspend(mod, 7)).rejects.toBeInstanceOf(ConflictException);
+    const { service, users, listings, audit } = make({ ...buyer, suspendedAt: new Date(), suspensionReason: 'x' });
+    audit.findOne.mockResolvedValue({ oldValues: { ads: [{ id: 11, status: 'active' }, { id: 12, status: 'reserved' }, { id: 13, status: 'active' }] } });
+    listings.find.mockResolvedValue([{ id: 11 }, { id: 12 }]); // 13 was changed meanwhile
+    await expect(service.unsuspend(mod, 7)).resolves.toEqual({ id: 7, suspended: false, adsRestored: 2 });
+    const calls = listings.update.mock.calls.map((c: any[]) => [c[0].id._value, c[1].status]);
+    expect(calls).toEqual([[[11], 'active'], [[12], 'reserved']]);
+    expect(users.update).toHaveBeenCalledWith({ id: 7 }, { suspendedAt: null, suspensionReason: null });
+  });
 });

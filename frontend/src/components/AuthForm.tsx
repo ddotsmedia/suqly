@@ -18,6 +18,7 @@ async function apiErrorMessage(res: Response, fallback: string, t: (typeof AUTH_
   const body = await res.json().catch(() => null);
   const message = body?.error ?? body?.message;
   if (res.status >= 500 || message === 'Internal server error') return t.serverError;
+  if (res.status === 403 && /suspended/i.test(String(message ?? ''))) return t.suspended;
   // Server messages are English; the Arabic page shows its own text for the same failure.
   if (t === AUTH_TEXT.ar) return fallback;
   return typeof message === 'string' ? message : fallback;

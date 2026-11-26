@@ -2,7 +2,7 @@
 
 import { FormEvent, use, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BadgeCheck, Copy, EyeOff, ExternalLink, Flag, KeyRound, ListChecks, MessageCircle, RotateCcw, Send, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, Ban, BadgeCheck, Copy, EyeOff, ExternalLink, Flag, KeyRound, ListChecks, MessageCircle, RotateCcw, Send, ShieldCheck, Star, Trash2 } from 'lucide-react';
 import { adminFetch } from '@/lib/admin/api';
 import { ago, label, money, when } from '@/lib/admin/format';
 import { SITE_URL } from '@/lib/site';
@@ -12,11 +12,12 @@ type Detail = {
   user: {
     id: number; username: string; displayName: string | null; email: string; phone: string | null; role: string; emailVerified: boolean; phoneVerified: boolean;
     idVerified: boolean; profileVerified: boolean; sellerBio: string | null; createdAt: string; deleted: boolean;
+    suspendedAt: string | null; suspensionReason: string | null;
   };
   listings: { id: number; title: string; status: string; category: string; price: string; currency: string; createdAt: string; viewCount: number }[];
   stats: { listingCount: number; reportsAgainst: number; reviewsReceived: number; reviewsGiven: number; messagesSent: number; liveAds: number; heldAds: number };
 };
-type Confirm = 'hide' | 'restore' | 'reset' | 'delete' | null;
+type Confirm = 'hide' | 'restore' | 'reset' | 'delete' | 'suspend' | 'unsuspend' | null;
 
 const STAFF = ['admin', 'moderator', 'staff'];
 const field = 'mt-1 block w-full rounded-lg border-0 px-3 py-2 text-sm text-slate-800 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-indigo-500';
@@ -69,6 +70,17 @@ export default function AdminUserPage({ params }: { params: Promise<{ id: string
     onSuccess: (r, action) => { setConfirm(null); setNote(''); ok(r.changed ? `${r.changed} ad${r.changed === 1 ? '' : 's'} ${action === 'hide' ? 'taken offline' : 'restored'}. The user has been told.` : 'No ads to change'); },
     onError: fail,
   });
+  const suspension = useMutation({
+    mutationFn: (action: 'suspend' | 'unsuspend') => call(`/${action}`, 'POST', action === 'suspend' ? { reason: note } : undefined),
+    onSuccess: (r, action) => {
+      setConfirm(null);
+      setNote('');
+      ok(action === 'suspend'
+        ? `Account suspended${r.adsHeld ? `, ${r.adsHeld} ad${r.adsHeld === 1 ? '' : 's'} put on hold` : ''}. They are signed out everywhere.`
+        : `Suspension lifted${r.adsRestored ? `, ${r.adsRestored} ad${r.adsRestored === 1 ? '' : 's'} back online` : ''}.`);
+    },
+    onError: fail,
+  });
   const message = useMutation({
     mutationFn: () => call('/message', 'POST', msg),
     onSuccess: () => { setMsg({ title: '', message: '' }); ok('Message sent to their notifications'); },
@@ -113,11 +125,13 @@ export default function AdminUserPage({ params }: { params: Promise<{ id: string
                 <h1 className="truncate text-xl font-bold">{u.displayName || '(no name)'}</h1>
                 <p className="break-all text-sm text-indigo-200">#{u.id} · {u.email} · {u.phone || 'no mobile'}</p>
                 <p className="mt-1 text-xs text-indigo-300">Joined {when(u.createdAt)}</p>
+                {u.suspendedAt && <p className="mt-1 text-xs text-rose-200">Suspended {when(u.suspendedAt)}: {u.suspensionReason}</p>}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge value={u.role} />
               {u.deleted && <Badge value="rejected" text="Deleted" />}
+              {u.suspendedAt && <Badge value="rejected" text="Suspended" />}
               {u.idVerified && <Badge value="approved" text="ID checked" />}
               {u.profileVerified && <Badge value="approved" text="Trusted seller" />}
               <a href={`${SITE_URL}/stores/${u.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/20">
@@ -133,6 +147,9 @@ export default function AdminUserPage({ params }: { params: Promise<{ id: string
               <Btn onClick={() => document.getElementById('message')?.scrollIntoView({ behavior: 'smooth' })} className="shrink-0"><Send className="h-4 w-4" /> Message</Btn>
               <Btn tone="danger" disabled={!q.data.stats.liveAds} onClick={() => setConfirm('hide')} className="shrink-0"><EyeOff className="h-4 w-4" /> Ads offline</Btn>
               <Btn onClick={() => setConfirm('restore')} className="shrink-0"><RotateCcw className="h-4 w-4" /> Restore ads</Btn>
+              {u.suspendedAt
+                ? <Btn onClick={() => setConfirm('unsuspend')} className="shrink-0"><ShieldCheck className="h-4 w-4" /> Unsuspend</Btn>
+                : <Btn tone="danger" onClick={() => setConfirm('suspend')} className="shrink-0"><Ban className="h-4 w-4" /> Suspend</Btn>}
               {isAdmin && <Btn onClick={() => setConfirm('reset')} className="shrink-0"><KeyRound className="h-4 w-4" /> Reset password</Btn>}
               {isAdmin && <Btn tone="danger" onClick={() => setConfirm('delete')} className="shrink-0"><Trash2 className="h-4 w-4" /> Delete account</Btn>}
             </div>
@@ -288,6 +305,31 @@ export default function AdminUserPage({ params }: { params: Promise<{ id: string
         <div className="mt-5 flex justify-end gap-2">
           <Btn tone="ghost" onClick={() => setConfirm(null)}>Cancel</Btn>
           <Btn tone={confirm === 'hide' ? 'danger' : 'primary'} busy={ads.isPending} onClick={() => (confirm === 'hide' || confirm === 'restore') && ads.mutate(confirm)}>{confirm === 'hide' ? 'Take offline' : 'Restore'}</Btn>
+        </div>
+      </Dialog>
+
+      <Dialog open={confirm === 'suspend' || confirm === 'unsuspend'} title={confirm === 'suspend' ? 'Suspend this account?' : 'Lift the suspension?'} onClose={() => { setConfirm(null); setNote(''); }}>
+        <p className="text-sm text-slate-600">
+          {confirm === 'suspend'
+            ? `They are signed out everywhere and cannot sign in or chat. Their ${q.data?.stats.liveAds ?? 0} live ads go on hold. They see the reason in a notification.`
+            : 'They can sign in again, and the ads this suspension took offline go back online. They are told.'}
+        </p>
+        {confirm === 'suspend' && (
+          <label className="mt-4 block text-sm font-medium text-slate-700">
+            Reason <span className="font-normal text-slate-400">(required, the member sees it)</span>
+            <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} rows={2} placeholder="e.g. Repeated scam reports from buyers" className={field} />
+          </label>
+        )}
+        <div className="mt-5 flex justify-end gap-2">
+          <Btn tone="ghost" onClick={() => { setConfirm(null); setNote(''); }}>Cancel</Btn>
+          <Btn
+            tone={confirm === 'suspend' ? 'danger' : 'primary'}
+            busy={suspension.isPending}
+            disabled={confirm === 'suspend' && note.trim().length < 5}
+            onClick={() => (confirm === 'suspend' || confirm === 'unsuspend') && suspension.mutate(confirm)}
+          >
+            {confirm === 'suspend' ? 'Suspend' : 'Unsuspend'}
+          </Btn>
         </div>
       </Dialog>
 

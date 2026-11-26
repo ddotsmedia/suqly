@@ -37,6 +37,18 @@ export class AdminUsersController {
     return { success: true, data: await this.manage.setAds(this.actor(req), id, body?.action, body?.note) };
   }
 
+  @Post(':id/suspend')
+  @ApiOperation({ summary: 'Suspend an account: no sign-in, live ads put on hold (reason required)' })
+  async suspend(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Request() req: any) {
+    return { success: true, data: await this.manage.suspend(this.actor(req), id, body?.reason) };
+  }
+
+  @Post(':id/unsuspend')
+  @ApiOperation({ summary: 'Lift a suspension and restore the ads it took offline' })
+  async unsuspend(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+    return { success: true, data: await this.manage.unsuspend(this.actor(req), id) };
+  }
+
   @Post(':id/message')
   async message(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Request() req: any) {
     return { success: true, data: await this.manage.message(this.actor(req), id, body?.title, body?.message) };
