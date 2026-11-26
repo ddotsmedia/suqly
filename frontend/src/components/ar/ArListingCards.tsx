@@ -7,7 +7,7 @@ function ArCard({ listing, priority }: { listing: ListingSummary; priority?: boo
   const place = [listing.community, listing.emirate ? AR_EMIRATES[listing.emirate] ?? listing.emirate : ''].filter(Boolean).join('، ');
   const condition = listing.condition ? AR_CONDITIONS[listing.condition] : undefined;
   return (
-    <Link href={`/listings/${listing.id}`} className="group flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:border-blue-200 hover:shadow-lg">
+    <Link href={`/ar/listings/${listing.id}`} className="group flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:border-blue-200 hover:shadow-lg">
       <div className="relative aspect-4/3 bg-gray-100">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element

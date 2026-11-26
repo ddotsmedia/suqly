@@ -1,4 +1,4 @@
-import { arabicPathFor, englishPathFor, priceAr, timeAgoAr, AR } from '../ar';
+import { attributeRowsAr, arabicPathFor, englishPathFor, priceAr, timeAgoAr, AR } from '../ar';
 
 describe('Arabic helpers', () => {
   it('formats prices with units and no-price labels', () => {
@@ -19,10 +19,21 @@ describe('Arabic helpers', () => {
   it('maps paths both ways only where an Arabic page exists', () => {
     expect(arabicPathFor('/')).toBe('/ar');
     expect(arabicPathFor('/categories/motors')).toBe('/ar/categories/motors');
-    expect(arabicPathFor('/listings/5')).toBeNull();
+    expect(arabicPathFor('/listings/5')).toBe('/ar/listings/5');
+    expect(arabicPathFor('/listings/5/edit')).toBeNull();
     expect(englishPathFor('/ar/emirates/dubai')).toBe('/emirates/dubai');
     expect(englishPathFor('/ar')).toBe('/');
     expect(englishPathFor('/ar/search')).toBe('/listings');
     expect(arabicPathFor('/listings')).toBe('/ar/search');
+  });
+});
+
+describe('attributeRowsAr', () => {
+  it('translates labels and values', () => {
+    expect(attributeRowsAr('motors', { make: 'Toyota', year: 2021, mileage: 45000, transmission: 'automatic' })).toEqual([
+      ['الشركة المصنعة', 'Toyota'], ['سنة الصنع', '2021'], ['المسافة المقطوعة', '45,000 كم'], ['ناقل الحركة', 'أوتوماتيك'],
+    ]);
+    expect(attributeRowsAr('property', { bedrooms: 0, furnished: true })).toEqual([['غرف النوم', 'استوديو'], ['الأثاث', 'مفروشة']]);
+    expect(attributeRowsAr('goods', { make: 'x' })).toEqual([]);
   });
 });

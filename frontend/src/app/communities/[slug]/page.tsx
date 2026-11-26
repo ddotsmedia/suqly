@@ -5,21 +5,21 @@ import { MapPin, Sparkles } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
-import { absoluteUrl, DUBAI_COMMUNITIES, fetchListingsFiltered, findDubaiCommunity } from '@/lib/site';
+import { absoluteUrl, COMMUNITIES, fetchListingsFiltered, findCommunity, findEmirate } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
 import { communitySeo } from '@/lib/seo-keywords';
 import { AREA_INFO } from '@/lib/area-guides';
 import { aed, fetchPriceGuide, groupLabel } from '@/lib/price-guide';
 
 export function generateStaticParams() {
-  return DUBAI_COMMUNITIES.map((c) => ({ slug: c.slug }));
+  return COMMUNITIES.map((c) => ({ slug: c.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const area = findDubaiCommunity(slug);
+  const area = findCommunity(slug);
   if (!area) return { title: 'Area not found' };
-  const seo = communitySeo(area.name);
+  const seo = communitySeo(area.name, findEmirate(area.emirate)?.name);
   return {
     title: `${area.name} area guide: rents, property and classifieds`,
     description: `${AREA_INFO[slug]?.summary ?? seo.description} Typical rents by bedrooms and the latest ads in ${area.name}.`,
@@ -30,22 +30,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CommunityPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const area = findDubaiCommunity(slug);
+  const area = findCommunity(slug);
   if (!area) notFound();
   const info = AREA_INFO[slug];
+  const emirateName = findEmirate(area.emirate)?.name ?? area.emirate;
   const [listings, rents, sales] = await Promise.all([
-    fetchListingsFiltered({ emirate: 'dubai', community: area.name }),
-    fetchPriceGuide('property', { purpose: 'rent', emirate: 'dubai', community: area.name }),
-    fetchPriceGuide('property', { purpose: 'sale', emirate: 'dubai', community: area.name }),
+    fetchListingsFiltered({ emirate: area.emirate, community: area.name }),
+    fetchPriceGuide('property', { purpose: 'rent', emirate: area.emirate, community: area.name }),
+    fetchPriceGuide('property', { purpose: 'sale', emirate: area.emirate, community: area.name }),
   ]);
-  const others = DUBAI_COMMUNITIES.filter((c) => c.slug !== slug);
+  const others = COMMUNITIES.filter((c) => c.emirate === area.emirate && c.slug !== slug);
   return (
     <main className="min-h-screen bg-gray-50">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Dubai', path: '/emirates/dubai' }, { name: area.name, path: `/communities/${slug}` }])) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: emirateName, path: `/emirates/${area.emirate}` }, { name: area.name, path: `/communities/${slug}` }])) }} />
       <Header />
       <section className="bg-linear-to-br from-blue-600 to-indigo-700 px-4 py-12 text-white">
         <div className="mx-auto max-w-6xl">
-          <p className="mb-2 text-sm text-blue-100"><Link href="/emirates/dubai" className="hover:underline">Dubai</Link> / {area.name}</p>
+          <p className="mb-2 text-sm text-blue-100"><Link href={`/emirates/${area.emirate}`} className="hover:underline">{emirateName}</Link> / {area.name}</p>
           <h1 className="flex items-center gap-2 text-3xl font-bold sm:text-4xl"><MapPin className="h-8 w-8 shrink-0" aria-hidden="true" /> Living in {area.name}</h1>
           {info && <p className="mt-3 max-w-3xl text-lg text-blue-50">{info.summary}</p>}
         </div>
@@ -64,7 +65,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-gray-600">Not enough rental ads here yet to show typical rents. <Link href="/price-guide/property" className="font-semibold text-blue-600 hover:underline">See rents across Dubai</Link>.</p>
+            <p className="mt-2 text-sm text-gray-600">Not enough rental ads here yet to show typical rents. <Link href="/price-guide/property" className="font-semibold text-blue-600 hover:underline">See rents across {emirateName}</Link>.</p>
           )}
           {sales?.summary && (
             <p className="mt-4 text-sm text-gray-700">Typical asking price to buy: <b>{aed(sales.summary.median)}</b> <span className="text-gray-500">(from {sales.sample} ads)</span></p>
@@ -89,7 +90,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
         <h2 className="mb-4 text-xl font-bold text-gray-900">Latest ads in {area.name}</h2>
         <ListingCards listings={listings} emptyText={`No ads in ${area.name} yet. Be the first to post one.`} />
         <nav aria-label="Other areas" className="mt-10">
-          <h2 className="mb-3 font-bold text-gray-900">Other Dubai area guides</h2>
+          <h2 className="mb-3 font-bold text-gray-900">Other {emirateName} area guides</h2>
           <ul className="flex flex-wrap gap-2">
             {others.map((c) => <li key={c.slug}><Link href={`/communities/${c.slug}`} className="inline-block rounded-full bg-white px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-gray-200 hover:ring-blue-400">{c.name}</Link></li>)}
           </ul>

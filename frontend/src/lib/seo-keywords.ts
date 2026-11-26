@@ -134,10 +134,10 @@ export const POPULAR_SEARCHES: { label: string; href: string }[] = [
 export const PROPERTY_AREA_PARAMS = (['rent', 'sale'] as const).flatMap((purpose) => EMIRATES.map((e) => ({ purpose, emirate: e.slug })));
 
 // Dubai community pages: /communities/[slug]
-export function communitySeo(name: string) {
+export function communitySeo(name: string, emirateName = 'Dubai') {
   return {
     title: `${name}: apartments for rent & sale`,
-    description: `Apartments and villas for rent and sale in ${name}, Dubai, plus used cars, furniture and more from people nearby. Buy, sell and rent locally.`,
+    description: `Apartments and villas for rent and sale in ${name}, ${emirateName}, plus used cars, furniture and more from people nearby. Buy, sell and rent locally.`,
     keywords: [`apartments for rent in ${name}`, `flat for rent ${name}`, `studio for rent ${name}`, `property for sale ${name}`, `${name} rent`, `${name} classifieds`, `used furniture ${name}`],
   };
 }

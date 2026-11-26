@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { absoluteUrl, API_URL, findCategory, findEmirate } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor, listingImageUrls, productJsonLd } from '@/lib/seo';
 import Header from '@/components/Header';
+import { bilingualAlternates } from '@/i18n/meta';
 import Footer from '@/components/Footer';
 import ListingDetailContent from './client';
 
@@ -47,7 +48,7 @@ export async function generateMetadata({
       `${categoryName} for sale ${emirateName}`,
       `${categoryName} ${emirateName} UAE`,
     ),
-    alternates: { canonical: absoluteUrl(`/listings/${id}`) },
+    alternates: bilingualAlternates(`/listings/${id}`, 'en'),
     openGraph: {
       title: listing.title,
       description,

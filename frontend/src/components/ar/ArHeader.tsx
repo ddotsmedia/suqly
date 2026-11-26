@@ -22,6 +22,7 @@ export default function ArHeader() {
         <Link href={englishPathFor(pathname)} hrefLang="en" lang="en" className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-gray-700 ring-1 ring-gray-200 hover:bg-gray-50">
           <Globe className="h-4 w-4" aria-hidden="true" />{AR.english}
         </Link>
+        <Link href="/ar/auth" className="hidden rounded-lg px-2 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:inline-block">{AR.signIn}</Link>
         <Link href="/sell" className="hidden items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-300 sm:inline-flex">
           <CirclePlus className="h-4 w-4" aria-hidden="true" />{AR.postAd}
         </Link>

@@ -34,22 +34,43 @@ export const EMIRATES = [
   { slug: 'al_ain', name: 'Al Ain' },
 ] as const;
 
-// Dubai areas. `name` must match the community value listings are saved with.
-export const DUBAI_COMMUNITIES = [
-  { slug: 'dubai-marina', name: 'Dubai Marina' },
-  { slug: 'downtown-dubai', name: 'Downtown Dubai' },
-  { slug: 'business-bay', name: 'Business Bay' },
-  { slug: 'jumeirah-village-circle', name: 'Jumeirah Village Circle' },
-  { slug: 'dubai-hills-estate', name: 'Dubai Hills Estate' },
-  { slug: 'al-barsha', name: 'Al Barsha' },
-  { slug: 'jumeirah', name: 'Jumeirah' },
-  { slug: 'deira', name: 'Deira' },
-  { slug: 'al-quoz', name: 'Al Quoz' },
-  { slug: 'dubai-silicon-oasis', name: 'Dubai Silicon Oasis' },
+// Areas with guide pages. `name` must match the community value listings are saved with.
+export const COMMUNITIES = [
+  { slug: 'dubai-marina', name: 'Dubai Marina', emirate: 'dubai' },
+  { slug: 'downtown-dubai', name: 'Downtown Dubai', emirate: 'dubai' },
+  { slug: 'business-bay', name: 'Business Bay', emirate: 'dubai' },
+  { slug: 'jumeirah-village-circle', name: 'Jumeirah Village Circle', emirate: 'dubai' },
+  { slug: 'dubai-hills-estate', name: 'Dubai Hills Estate', emirate: 'dubai' },
+  { slug: 'al-barsha', name: 'Al Barsha', emirate: 'dubai' },
+  { slug: 'jumeirah', name: 'Jumeirah', emirate: 'dubai' },
+  { slug: 'deira', name: 'Deira', emirate: 'dubai' },
+  { slug: 'al-quoz', name: 'Al Quoz', emirate: 'dubai' },
+  { slug: 'dubai-silicon-oasis', name: 'Dubai Silicon Oasis', emirate: 'dubai' },
+  { slug: 'al-reem-island', name: 'Al Reem Island', emirate: 'abudhabi' },
+  { slug: 'yas-island', name: 'Yas Island', emirate: 'abudhabi' },
+  { slug: 'saadiyat-island', name: 'Saadiyat Island', emirate: 'abudhabi' },
+  { slug: 'al-raha-beach', name: 'Al Raha Beach', emirate: 'abudhabi' },
+  { slug: 'khalifa-city', name: 'Khalifa City', emirate: 'abudhabi' },
+  { slug: 'mohammed-bin-zayed-city', name: 'Mohammed Bin Zayed City', emirate: 'abudhabi' },
+  { slug: 'al-majaz', name: 'Al Majaz', emirate: 'sharjah' },
+  { slug: 'al-nahda-sharjah', name: 'Al Nahda', emirate: 'sharjah' },
+  { slug: 'al-taawun', name: 'Al Taawun', emirate: 'sharjah' },
+  { slug: 'muwaileh', name: 'Muwaileh', emirate: 'sharjah' },
+  { slug: 'aljada', name: 'Aljada', emirate: 'sharjah' },
+  { slug: 'al-khan', name: 'Al Khan', emirate: 'sharjah' },
 ] as const;
+export type Community = (typeof COMMUNITIES)[number];
 
-export function findDubaiCommunity(slug: string) {
-  return DUBAI_COMMUNITIES.find((c) => c.slug === slug);
+export const DUBAI_COMMUNITIES = COMMUNITIES.filter((c) => c.emirate === 'dubai');
+
+export function findCommunity(slug: string): Community | undefined {
+  return COMMUNITIES.find((c) => c.slug === slug);
+}
+export const findDubaiCommunity = (slug: string) => DUBAI_COMMUNITIES.find((c) => c.slug === slug);
+
+// Area names offered when posting an ad in this emirate.
+export function communitiesFor(emirate: string): string[] {
+  return COMMUNITIES.filter((c) => c.emirate === emirate).map((c) => c.name);
 }
 
 export function absoluteUrl(path: string): string {
