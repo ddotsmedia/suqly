@@ -8,6 +8,7 @@ import { downloadCsv, label, money, nf } from '@/lib/admin/format';
 import { SITE_URL } from '@/lib/site';
 import { AdminLink, Btn, Card, Empty, ErrorNote, Loading, PageHeader } from '@/components/admin-panel/ui';
 import { Funnel, Heatmap, TREND_SERIES, TrendChart } from '@/components/admin-panel/charts';
+import TrafficHistory from '@/components/admin-panel/TrafficHistory';
 
 type Metric = { value: number; previous: number; change: number | null };
 type Row = { key: string; newListings: number; live: number; views: number; avgPrice: number | null; enquiries: number; enquiriesPerAd: number };
@@ -169,6 +170,8 @@ export default function AnalyticsPage() {
           >
             <TrendChart data={d.series} show={show} />
           </Card>
+
+          <TrafficHistory days={days} />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Card title="Seller journey (people who joined in this period)">

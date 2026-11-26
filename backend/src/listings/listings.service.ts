@@ -1,3 +1,4 @@
+import { trafficBuffer } from '../analytics/traffic-buffer';
 import { isOwnStoredUrl } from '../storage/storage.service';
 import { attributeFilterClauses, sanitizeAttributes } from './listing-attributes';
 import {
@@ -479,6 +480,7 @@ export class ListingsService {
   async recordView(id: number): Promise<void> {
     if (!Number.isInteger(id) || id <= 0) return;
     await this.listingsRepository.increment({ id }, 'viewCount', 1);
+    trafficBuffer.listingView(id);
   }
 
   // A seller marks an ad reserved once a buyer has agreed, and can release it if the deal falls through.

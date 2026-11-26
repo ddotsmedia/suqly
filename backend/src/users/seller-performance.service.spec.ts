@@ -37,10 +37,12 @@ describe('SellerPerformanceService', () => {
         .mockResolvedValueOnce([{ day: '2026-11-18', enquiries: '2', saves: '1', offers: '1' }])
         .mockResolvedValueOnce([{ category: 'furniture', medianViews: '40', medianPrice: '1000', count: '12' }]),
     };
-    const r = await new SellerPerformanceService(db as any).forSeller(7, '7', now);
+    const r = await new SellerPerformanceService(db as any, { sellerViews: async () => new Map([['2026-11-17', 9]]) } as any).forSeller(7, '7', now);
     expect(r.days).toBe(7);
     expect(r.series).toHaveLength(7);
-    expect(r.series[6]).toEqual({ day: '2026-11-18', enquiries: 2, saves: 1, offers: 1 });
+    expect(r.series[6]).toEqual({ day: '2026-11-18', views: 0, enquiries: 2, saves: 1, offers: 1 });
+    expect(r.series[5]).toMatchObject({ day: '2026-11-17', views: 9 });
+    expect(r.totals.inRange.views).toBe(9);
     expect(r.totals).toMatchObject({ liveAds: 1, views: 55, enquiries: 2, saves: 3, offers: 1, needsAttention: 1 });
     expect(r.ads[0]).toMatchObject({ viewsPerDay: 5, conversion: 4, categoryMedianViews: 40 });
     expect(db.query.mock.calls[0][1]).toEqual([7]);

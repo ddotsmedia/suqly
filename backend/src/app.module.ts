@@ -1,3 +1,4 @@
+import { TrafficModule } from './analytics/traffic.module';
 import { CommunityModule } from './community/community.module';
 import { SettingsModule } from './settings/settings.module';
 import { StorageModule } from './storage/storage.module';
@@ -38,6 +39,7 @@ import { SubscriptionTier, SellerSubscription, SavedSearch, AuditLog } from './s
 
 @Module({
   imports: [
+    TrafficModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
