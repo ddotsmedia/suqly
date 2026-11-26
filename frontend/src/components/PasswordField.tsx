@@ -3,9 +3,9 @@
 import { useId, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { passwordPolicyProblem, passwordScore, type PasswordContext } from '@/lib/account';
+import { localiseValidation, SHOW_HIDE, STRENGTH_WORDS, type AuthLang } from '@/i18n/auth-text';
 
 const BARS = ['bg-red-500', 'bg-orange-500', 'bg-amber-400', 'bg-emerald-500', 'bg-emerald-600'];
-const WORDS = ['Too short', 'Weak', 'Okay', 'Good', 'Strong'];
 
 // Password input with a show/hide button and, for new passwords, a live strength bar that
 // uses the same rules as the API.
@@ -19,6 +19,7 @@ export default function PasswordField({
   context,
   error,
   hint,
+  lang = 'en',
 }: {
   label: string;
   value: string;
@@ -29,17 +30,18 @@ export default function PasswordField({
   context?: PasswordContext;
   error?: string;
   hint?: string;
+  lang?: AuthLang;
 }) {
   const id = useId();
   const [shown, setShown] = useState(false);
   const score = passwordScore(value, context);
-  const problem = strength && value ? passwordPolicyProblem(value, context) : null;
+  const problem = strength && value ? localiseValidation(passwordPolicyProblem(value, context), lang) : null;
   const note = error || problem || hint;
   return (
     <div className="w-full">
       <label htmlFor={id} className="mb-2.5 block text-sm font-semibold text-gray-700">
         {label}
-        <span className="ml-1 text-red-600">*</span>
+        <span className="ms-1 text-red-600">*</span>
       </label>
       <div className="relative">
         <input
@@ -61,7 +63,7 @@ export default function PasswordField({
         <button
           type="button"
           onClick={() => setShown((s) => !s)}
-          aria-label={shown ? 'Hide password' : 'Show password'}
+          aria-label={shown ? SHOW_HIDE[lang][1] : SHOW_HIDE[lang][0]}
           aria-pressed={shown}
           className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-gray-500 hover:text-gray-800"
         >
@@ -75,7 +77,7 @@ export default function PasswordField({
               <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= score ? BARS[score] : 'bg-gray-200'}`} />
             ))}
           </div>
-          <span className="w-16 text-right text-xs font-medium text-gray-600">{WORDS[score]}</span>
+          <span className="w-16 text-end text-xs font-medium text-gray-600">{STRENGTH_WORDS[lang][score]}</span>
         </div>
       )}
       {note && (

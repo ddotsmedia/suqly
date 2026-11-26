@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { AR, AR_EMIRATES } from '@/i18n/ar';
 
 export default function ArFooter() {
-  const links = [['/help', AR.footerLinks.help], ['/safety', AR.footerLinks.safety], ['/terms', AR.footerLinks.terms], ['/privacy', AR.footerLinks.privacy], ['/contact', AR.footerLinks.contact]];
+  const links = [['/ar/auth', AR.signIn], ['/help', AR.footerLinks.help], ['/safety', AR.footerLinks.safety], ['/terms', AR.footerLinks.terms], ['/privacy', AR.footerLinks.privacy], ['/contact', AR.footerLinks.contact]];
   return (
     <footer className="mt-12 bg-gray-900 px-4 py-10 text-gray-300">
       <div className="mx-auto grid max-w-7xl gap-8 sm:grid-cols-3">
