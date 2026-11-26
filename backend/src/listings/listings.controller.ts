@@ -29,6 +29,7 @@ import { CsvImportService } from './csv-import.service';
 import { ListingExpiryService } from './listing-expiry.service';
 import { BatchOperationsService } from './batch-operations.service';
 import { ListingVideoService } from './listing-video.service';
+import { AiDraftService } from '../ai/ai-draft.service';
 import { JwtGuard } from '../auth/jwt.guard';
 
 @ApiTags('Listings')
@@ -43,6 +44,7 @@ export class ListingsController {
     private expiry: ListingExpiryService,
     private batchOperationsService: BatchOperationsService,
     private video: ListingVideoService,
+    private aiDraft: AiDraftService,
   ) {}
 
   @Get()
@@ -309,6 +311,15 @@ export class ListingsController {
   }
 
   // Must stay above POST :id/images, or Express matches "upload" as an :id and ParseIntPipe rejects it.
+  @Post('ai/draft')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Suggest a title, description, category and details from 1 to 3 photos (capped spend)' })
+  @UseInterceptors(FilesInterceptor('files', 3, { limits: { fileSize: 6 * 1024 * 1024, files: 3 } }))
+  async aiDraftFromPhotos(@UploadedFiles() files: Express.Multer.File[], @Request() req: any) {
+    return { success: true, data: await this.aiDraft.draft(Number(req.user.id), files) };
+  }
+
   @Post('upload/images')
   @UseGuards(JwtGuard)
   // Size cap here so oversized uploads are refused before they fill memory.

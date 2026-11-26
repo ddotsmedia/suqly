@@ -19,6 +19,7 @@ import { Block } from '../blocks/block.entity';
 import { SiteSetting } from '../settings/site-setting.entity';
 import { ListingQuestion, Referral, WantedPost } from '../community/community.entities';
 import { ListingViewDay, TrafficDay, TrafficPage } from '../analytics/traffic.entities';
+import { AiUsage } from '../ai/ai-usage.entity';
 
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'postgres',
@@ -32,6 +33,8 @@ export const databaseConfig: TypeOrmModuleOptions = {
     TrafficDay,
     TrafficPage,
     ListingViewDay,
+    // Added 26 Nov 2026 (owner-approved): AI usage for the monthly spending cap.
+    AiUsage,
     User,
     Listing,
     ListingImage,
