@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { absoluteUrl, CATEGORIES, DUBAI_COMMUNITIES, EMIRATES, fetchAllListings } from '@/lib/site';
+import { absoluteUrl, CATEGORIES, COMMUNITIES, EMIRATES, fetchAllListings } from '@/lib/site';
 import { CAR_MAKES, JOB_SECTORS, SERVICE_TYPES, makeSlug } from '@/lib/verticals';
 import { ARTICLES } from '@/lib/blog';
 import { BODY_SLUGS, PROPERTY_AREA_PARAMS } from '@/lib/seo-keywords';
@@ -72,8 +72,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const listings = await fetchAllListings();
 
   // Only areas that have listings, to match the noindex rule on community pages.
-  const communityPages: MetadataRoute.Sitemap = DUBAI_COMMUNITIES.filter((c) =>
-    listings.some((l) => l.emirate === 'dubai' && l.community === c.name),
+  const communityPages: MetadataRoute.Sitemap = COMMUNITIES.filter((c) =>
+    listings.some((l) => l.emirate === c.emirate && l.community === c.name),
   ).map((c) => ({
     url: absoluteUrl(`/communities/${c.slug}`),
     lastModified: now,

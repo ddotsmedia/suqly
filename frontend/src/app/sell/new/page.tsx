@@ -13,7 +13,7 @@ import { Attributes, attributeSummary, compactAttributes, priceSuffix } from '@/
 import { formatBytes, prepareImage } from '@/lib/image-prep';
 import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
 import { ApiError, apiCall } from '@/lib/api';
-import { CATEGORIES, CONDITION_LABELS, DUBAI_COMMUNITIES, EMIRATES } from '@/lib/site';
+import { CATEGORIES, CONDITION_LABELS, communitiesFor, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
 import {
   DESCRIPTION_MAX,
@@ -344,7 +344,9 @@ export default function NewListingPage() {
     }
   }
 
-  const communities = emirate === 'dubai' ? DUBAI_COMMUNITIES.map((c) => c.name) : [];
+  // Dubai has a fixed list; elsewhere sellers type any area, with the guide areas suggested.
+  const communities = emirate === 'dubai' ? communitiesFor('dubai') : [];
+  const suggestedAreas = emirate === 'dubai' ? [] : communitiesFor(emirate);
   const subcategories = category ? subcategoriesFor(category) : [];
 
   const preview = useMemo(
@@ -703,7 +705,8 @@ export default function NewListingPage() {
                       {communities.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   ) : (
-                    <input value={community} onChange={(e) => setCommunity(e.target.value)} placeholder="e.g. Al Nahda" className={inputClass} />
+                    <><input list="area-suggestions" value={community} onChange={(e) => setCommunity(e.target.value)} placeholder="e.g. Al Nahda" className={inputClass} />
+                    {suggestedAreas.length > 0 && <datalist id="area-suggestions">{suggestedAreas.map((c) => <option key={c} value={c} />)}</datalist>}</>
                   )}
                 </label>
 

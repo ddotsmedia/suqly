@@ -9,7 +9,7 @@ import { apiCall } from '@/lib/api';
 import VerticalDetailsFields from '@/components/VerticalDetailsFields';
 import AdVideoUpload from '@/components/AdVideoUpload';
 import { Attributes, compactAttributes } from '@/lib/verticals';
-import { CATEGORIES, DUBAI_COMMUNITIES, EMIRATES } from '@/lib/site';
+import { CATEGORIES, communitiesFor, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
 
 export default function EditListingPage() {
@@ -115,7 +115,9 @@ export default function EditListingPage() {
     }
   }
 
-  const communities = emirate === 'dubai' ? DUBAI_COMMUNITIES.map((c) => c.name) : [];
+  // Dubai has a fixed list; elsewhere sellers type any area, with the guide areas suggested.
+  const communities = emirate === 'dubai' ? communitiesFor('dubai') : [];
+  const suggestedAreas = emirate === 'dubai' ? [] : communitiesFor(emirate);
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -192,8 +194,9 @@ export default function EditListingPage() {
                       {communities.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   ) : (
-                    <input value={community} onChange={(e) => setCommunity(e.target.value)}
+                    <><input list="area-suggestions" value={community} onChange={(e) => setCommunity(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
+                    {suggestedAreas.length > 0 && <datalist id="area-suggestions">{suggestedAreas.map((c) => <option key={c} value={c} />)}</datalist>}</>
                   )}
                 </label>
               </div>

@@ -1,4 +1,4 @@
-// Short, general descriptions of Dubai areas for the area guide pages. Live prices and ads
+// Short, general descriptions of UAE areas for the area guide pages. Live prices and ads
 // come from the API; these texts only describe the character of each area.
 export const AREA_INFO: Record<string, { summary: string; goodFor: string[]; nearby: string[] }> = {
   'dubai-marina': {
@@ -50,5 +50,65 @@ export const AREA_INFO: Record<string, { summary: string; goodFor: string[]; nea
     summary: 'A technology park and residential community with apartments, villas and offices, known for reasonable rents.',
     goodFor: ['Good value rents', 'Tech workers', 'Families'],
     nearby: ['Dubai–Al Ain Road', 'Academic City', 'Mirdif', 'Dubailand'],
+  },
+  'al-reem-island': {
+    summary: 'A high-rise residential island beside central Abu Dhabi, with waterfront apartments, Reem Central Park and quick bridges to the city and Al Maryah Island.',
+    goodFor: ['Professionals', 'Apartment living', 'Short commute to the city'],
+    nearby: ['Reem Mall', 'Al Maryah Island', 'Abu Dhabi city centre', 'Shams Boutik'],
+  },
+  'yas-island': {
+    summary: 'A leisure island with theme parks, a Formula 1 circuit, golf, beaches and newer villa and apartment communities.',
+    goodFor: ['Families', 'Leisure lovers', 'Newer homes'],
+    nearby: ['Yas Mall', 'Ferrari World', 'Yas Marina Circuit', 'Yas Beach'],
+  },
+  'saadiyat-island': {
+    summary: 'A cultural and beach district with museums, quiet beaches and premium villas and apartments.',
+    goodFor: ['Premium living', 'Beach access', 'Families'],
+    nearby: ['Louvre Abu Dhabi', 'Saadiyat Beach', 'Manarat Al Saadiyat', 'Abu Dhabi city centre'],
+  },
+  'al-raha-beach': {
+    summary: 'A waterfront community of apartments and townhouses between the city and Yas Island, close to the airport.',
+    goodFor: ['Waterfront living', 'Airport access', 'Professionals'],
+    nearby: ['Yas Island', 'Abu Dhabi Airport', 'Al Bandar marina', 'Khalifa University'],
+  },
+  'khalifa-city': {
+    summary: 'A suburban area of villas and low-rise apartments with schools and shops, near the airport and Yas Island.',
+    goodFor: ['Families', 'Villa living', 'Schools nearby'],
+    nearby: ['Abu Dhabi Airport', 'Yas Island', 'Masdar City', 'Al Raha Beach'],
+  },
+  'mohammed-bin-zayed-city': {
+    summary: 'A large mainland residential area of villas and apartments with good value rents, schools and local malls.',
+    goodFor: ['Families', 'Good value rents', 'Large villas'],
+    nearby: ['Mazyad Mall', 'Musaffah', 'Sheikh Zayed Grand Mosque', 'Khalifa City'],
+  },
+  'al-majaz': {
+    summary: 'A central Sharjah area of apartment towers around Khalid Lagoon and the Al Majaz Waterfront park.',
+    goodFor: ['Families', 'Lagoon views', 'Central Sharjah'],
+    nearby: ['Al Majaz Waterfront', 'Khalid Lagoon', 'Al Qasba', 'Al Ittihad Road'],
+  },
+  'al-nahda-sharjah': {
+    summary: 'A busy area on the Dubai border, popular with people who work in Dubai and want lower rents.',
+    goodFor: ['Dubai commuters', 'Good value rents', 'Shops nearby'],
+    nearby: ['Sahara Centre', 'Al Nahda Park', 'Al Ittihad Road', 'Dubai Al Nahda'],
+  },
+  'al-taawun': {
+    summary: 'A district of high-rise apartments near the Al Khan lagoon and Expo Centre Sharjah, with easy access to Dubai.',
+    goodFor: ['Families', 'Apartment living', 'Dubai commuters'],
+    nearby: ['Expo Centre Sharjah', 'Al Khan Lagoon', 'Al Taawun Mall', 'Al Ittihad Road'],
+  },
+  muwaileh: {
+    summary: 'A growing residential area near University City with newer apartments, villas and affordable rents.',
+    goodFor: ['Students and staff', 'Good value rents', 'Newer buildings'],
+    nearby: ['University City', 'Sharjah Airport', 'Emirates Road', 'Aljada'],
+  },
+  aljada: {
+    summary: 'A large new master-planned community with apartments and townhouses, parks and walkable streets.',
+    goodFor: ['Families', 'New homes', 'Parks'],
+    nearby: ['University City', 'Muwaileh', 'Sharjah Airport', 'Emirates Road'],
+  },
+  'al-khan': {
+    summary: 'A coastal area on the Al Khan lagoon with apartments, a public beach and quick access to Dubai.',
+    goodFor: ['Beach access', 'Dubai commuters', 'Apartment living'],
+    nearby: ['Al Khan Beach', 'Sharjah Aquarium', 'Al Taawun', 'Al Ittihad Road'],
   },
 };
