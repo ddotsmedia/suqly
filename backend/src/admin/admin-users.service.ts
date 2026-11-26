@@ -38,7 +38,7 @@ export class AdminUsersService {
     if (actor.id === id) throw new BadRequestException('Use your own account settings for your account');
     const user = await this.users.findOne({
       where: { id },
-      select: ['id', 'username', 'email', 'phone', 'role', 'displayName', 'sellerBio', 'emailVerified', 'phoneVerified', 'idVerified', 'profileVerified'],
+      select: ['id', 'username', 'email', 'phone', 'role', 'displayName', 'sellerBio', 'emailVerified', 'phoneVerified', 'idVerified', 'profileVerified', 'suspendedAt', 'suspensionReason'],
     });
     if (!user || isDeletedUser(user)) throw new NotFoundException('User not found or deleted');
     if ((STAFF_ROLES as readonly string[]).includes(user.role) && actor.role !== 'admin') {
@@ -150,6 +150,39 @@ export class AdminUsersService {
       return { id, changed: ads.length };
     }
     throw new BadRequestException("Action must be 'hide' or 'restore'");
+  }
+
+  // Suspend: the person can no longer sign in or use open sessions, and their live ads go on
+  // hold. Unsuspend reverses both, restoring only the ads this suspension took down.
+  async suspend(actor: Actor, id: number, reason: unknown) {
+    const user = await this.target(actor, id);
+    if (user.suspendedAt) throw new ConflictException('This account is already suspended.');
+    const text = typeof reason === 'string' ? reason.trim().slice(0, 300) : '';
+    if (text.length < 5) throw new BadRequestException('Give a reason (at least 5 characters). The member sees it.');
+    const ads = await this.listings.find({ where: { userId: id, status: In(LIVE) }, select: ['id', 'status'] });
+    if (ads.length) await this.listings.update({ id: In(ads.map((a) => a.id)) }, { status: 'on_hold' });
+    await this.users.update({ id }, { suspendedAt: new Date(), suspensionReason: text });
+    await this.log(actor, 'user.suspend', id, { ads: ads.map((a) => ({ id: a.id, status: a.status })) }, { reason: text });
+    await this.notify(id, 'Your account is suspended', `Suqly support suspended your account. Reason: ${text} Your ads are offline while it is suspended. Contact support from the Help page if you think this is a mistake.`);
+    return { id, suspended: true, adsHeld: ads.length };
+  }
+
+  async unsuspend(actor: Actor, id: number) {
+    const user = await this.target(actor, id);
+    if (!user.suspendedAt) throw new ConflictException('This account is not suspended.');
+    const last = await this.audit.findOne({ where: { action: 'user.suspend', tableName: 'users', recordId: id }, order: { timestamp: 'DESC' } });
+    const held = ((last?.oldValues as { ads?: { id: number; status: string }[] })?.ads ?? []).map((a) => ({ id: Number(a.id), status: a.status }));
+    const still = held.length ? await this.listings.find({ where: { userId: id, status: 'on_hold', id: In(held.map((a) => a.id)) }, select: ['id'] }) : [];
+    const stillIds = new Set(still.map((a) => a.id));
+    // Put each ad back as it was (active, reserved or awaiting review).
+    for (const status of LIVE) {
+      const ids = held.filter((a) => a.status === status && stillIds.has(a.id)).map((a) => a.id);
+      if (ids.length) await this.listings.update({ id: In(ids) }, { status });
+    }
+    await this.users.update({ id }, { suspendedAt: null, suspensionReason: null });
+    await this.log(actor, 'user.unsuspend', id, { reason: user.suspensionReason }, { adsRestored: still.length });
+    await this.notify(id, 'Your account is active again', `Your Suqly account is no longer suspended.${still.length ? ` ${still.length} ad${still.length === 1 ? ' is' : 's are'} back online.` : ''}`);
+    return { id, suspended: false, adsRestored: still.length };
   }
 
   async message(actor: Actor, id: number, title: unknown, body: unknown) {

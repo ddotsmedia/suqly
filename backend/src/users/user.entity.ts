@@ -86,6 +86,14 @@ export class User {
   @Column({ type: 'integer', nullable: true, name: 'avg_response_time_minutes' })
   avgResponseTimeMinutes: number;
 
+  // Suspended accounts cannot sign in or use existing sessions; set by staff from the admin panel.
+  // Added 26 Nov 2026 (owner-approved).
+  @Column({ type: 'timestamp', nullable: true, name: 'suspended_at' })
+  suspendedAt: Date | null;
+
+  @Column({ type: 'varchar', length: 300, nullable: true, name: 'suspension_reason' })
+  suspensionReason: string | null;
+
   @Column({ type: 'varchar', length: 20, default: 'free', name: 'premium_tier' })
   premiumTier: string;
 

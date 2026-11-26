@@ -83,6 +83,8 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document);
 
   const PORT = process.env.PORT || 3001;
+  // On SIGTERM (docker stop, deploys) let services finish, e.g. write pending traffic counts.
+  app.enableShutdownHooks();
   await app.listen(PORT);
   console.log(`🚀 Suqly API running on http://localhost:${PORT}`);
   console.log(`📚 Swagger docs at http://localhost:${PORT}/api/docs`);

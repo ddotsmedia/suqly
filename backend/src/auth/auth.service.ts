@@ -5,6 +5,7 @@ import {
   HttpStatus,
   Injectable,
   UnauthorizedException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -17,7 +18,7 @@ import * as bcrypt from 'bcrypt';
 import { formatPhone, legacyPhoneDigits } from './phone';
 import { hasRealPassword, isPlaceholderEmail, passwordProblem, PLACEHOLDER_EMAIL_DOMAIN, NO_PASSWORD_HASH } from './password-policy';
 import { passwordVersion, RESET_PURPOSE, RESET_TTL, sessionPayload } from './session';
-import { isDeletedUser } from '../users/account.service';
+import { isDeletedUser, isSuspended, SUSPENDED_MESSAGE } from '../users/account.service';
 
 // In-memory OTP state: valid while the API runs as a single instance. Moving it to Redis is Phase 2.
 const otpStore = new Map<string, { code: string; expires: number; attempts: number; sentAt: number }>();
@@ -100,7 +101,9 @@ export class AuthService {
     return `${base}_${crypto.randomBytes(4).toString('hex')}`;
   }
 
+  // Every way of signing in ends here, so a suspended account is refused in one place.
   private signFor(user: User): { token: string; user: Partial<User> } {
+    if (isSuspended(user)) throw new ForbiddenException(SUSPENDED_MESSAGE);
     const token = this.jwtService.sign(sessionPayload(user));
     return {
       token,

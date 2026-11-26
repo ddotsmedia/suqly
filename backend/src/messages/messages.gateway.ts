@@ -56,8 +56,9 @@ export class MessagesGateway
       const payload = this.jwtService.verify(token);
       if (payload.purpose) throw new Error('not a session token'); // password-reset links
       // A token outlives account deletion, so check the account still exists.
-      const user = await this.userRepository.findOne({ where: { id: payload.sub }, select: ['id', 'username', 'passwordHash'] });
+      const user = await this.userRepository.findOne({ where: { id: payload.sub }, select: ['id', 'username', 'passwordHash', 'suspendedAt'] });
       if (isDeletedUser(user)) throw new Error('deleted account');
+      if (user?.suspendedAt) throw new Error('suspended account');
       if (payload.pv && payload.pv !== passwordVersion(user!.passwordHash)) throw new Error('password changed');
       client.userId = payload.sub;
       liveMetrics.socketConnected(payload.sub);

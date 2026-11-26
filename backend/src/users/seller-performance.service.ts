@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { dubaiDays, dubaiMidnight } from '../admin/admin-analytics.service';
+import { TrafficService } from '../analytics/traffic.service';
 
 const DAY = 24 * 60 * 60 * 1000;
 export const PERFORMANCE_RANGES = [7, 30, 90] as const;
@@ -56,14 +57,17 @@ export function tipsFor(ad: Omit<AdPerformance, 'tips'>): Tip[] {
 
 @Injectable()
 export class SellerPerformanceService {
-  constructor(@InjectDataSource() private readonly db: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly db: DataSource,
+    private readonly traffic: TrafficService,
+  ) {}
 
   async forSeller(userId: number, daysRaw: unknown, now = Date.now()) {
     const days = PERFORMANCE_RANGES.includes(Number(daysRaw) as (typeof PERFORMANCE_RANGES)[number]) ? Number(daysRaw) : 30;
     const dayList = dubaiDays(days, now);
     const start = new Date(dubaiMidnight(now) - (days - 1) * DAY);
 
-    const [ads, daily, catStats] = await Promise.all([
+    const [ads, daily, catStats, views] = await Promise.all([
       this.db.query(
         `SELECT l.id, l.title, l.status, l.category, coalesce(l.price, 0) AS price, l.view_count AS views,
                 length(coalesce(l.description, '')) AS "descLength",
@@ -102,6 +106,8 @@ export class SellerPerformanceService {
                 count(*) AS count
            FROM listings WHERE status IN ('active', 'reserved') GROUP BY category`,
       ),
+      // Daily views come from the traffic tables, which started on 26 Nov 2026.
+      this.traffic.sellerViews(userId, dayList).catch(() => new Map<string, number>()),
     ]);
 
     const cats = new Map<string, { medianViews: number | null; medianPrice: number | null }>(
@@ -141,7 +147,7 @@ export class SellerPerformanceService {
     const byDay = new Map<string, { enquiries: number; saves: number; offers: number }>(
       daily.map((d: Record<string, unknown>) => [String(d.day), { enquiries: n(d.enquiries), saves: n(d.saves), offers: n(d.offers) }]),
     );
-    const series = dayList.map((day) => ({ day, ...(byDay.get(day) ?? { enquiries: 0, saves: 0, offers: 0 }) }));
+    const series = dayList.map((day) => ({ day, views: views.get(day) ?? 0, ...(byDay.get(day) ?? { enquiries: 0, saves: 0, offers: 0 }) }));
     const live = rows.filter((r) => r.status === 'active' || r.status === 'reserved');
     const totals = {
       liveAds: live.length,
@@ -149,7 +155,10 @@ export class SellerPerformanceService {
       enquiries: rows.reduce((t, r) => t + r.enquiries, 0),
       saves: rows.reduce((t, r) => t + r.saves, 0),
       offers: rows.reduce((t, r) => t + r.offers, 0),
-      inRange: series.reduce((t, d) => ({ enquiries: t.enquiries + d.enquiries, saves: t.saves + d.saves, offers: t.offers + d.offers }), { enquiries: 0, saves: 0, offers: 0 }),
+      inRange: series.reduce(
+        (t, d) => ({ views: t.views + d.views, enquiries: t.enquiries + d.enquiries, saves: t.saves + d.saves, offers: t.offers + d.offers }),
+        { views: 0, enquiries: 0, saves: 0, offers: 0 },
+      ),
       needsAttention: rows.filter((r) => r.tips.some((t) => t.tone === 'warn')).length,
     };
     return { days, totals, series, ads: rows };

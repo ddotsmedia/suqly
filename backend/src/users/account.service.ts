@@ -15,6 +15,11 @@ import { hasRealPassword, passwordProblem, PASSWORD_MIN } from '../auth/password
 export { PASSWORD_MIN };
 export const DELETED_USERNAME_PREFIX = 'deleted-';
 
+export const SUSPENDED_MESSAGE = 'This account is suspended. Contact Suqly support from the Help page.';
+export function isSuspended(user: Pick<User, 'suspendedAt'> | null | undefined): boolean {
+  return !!user?.suspendedAt;
+}
+
 export function isDeletedUser(user: Pick<User, 'username'> | null | undefined): boolean {
   return !user || user.username.startsWith(DELETED_USERNAME_PREFIX);
 }

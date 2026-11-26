@@ -1,11 +1,13 @@
 import * as crypto from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
+import { trafficBuffer } from '../analytics/traffic-buffer';
 
 /*
  * In-memory counters for the admin Live page: API traffic, page views, visitors and chat
  * connections. Nothing is written to the database. Visitors are counted by a salted hash
  * of IP + browser that is never stored or returned, and the salt changes every day, so no
- * identifier outlives the process or the day. Counts reset when the API restarts.
+ * identifier outlives the process or the day. Counts reset when the API restarts; daily
+ * totals are also kept in the traffic_* tables (see analytics/traffic.service.ts).
  */
 
 const MINUTE = 60_000;
@@ -71,6 +73,7 @@ export class LiveMetrics {
     if (!ip || PRIVATE_IP.test(ip)) return;
     const key = this.visitorKey(ip, agent ?? '', at);
     this.visitors.set(key, at);
+    trafficBuffer.visitor(key);
     if (this.visitors.size > MAX_VISITORS) {
       for (const [k, seen] of this.visitors) if (seen < at - VISITOR_WINDOW) this.visitors.delete(k);
     }
@@ -83,6 +86,7 @@ export class LiveMetrics {
     b.requests++;
     b.latencyMs += ms;
     if (status >= 500) b.errors++;
+    trafficBuffer.request(status);
     this.seeVisitor(ip, agent, at);
   }
 
@@ -91,6 +95,7 @@ export class LiveMetrics {
     if (!path) return false;
     const at = this.now();
     this.bucket(at).pageViews++;
+    trafficBuffer.pageView(path);
     this.pages.push({ path, at });
     if (this.pages.length > MAX_PAGE_EVENTS) this.pages.splice(0, this.pages.length - MAX_PAGE_EVENTS);
     this.seeVisitor(ip, agent, at);

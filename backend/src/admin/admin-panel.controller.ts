@@ -4,6 +4,8 @@ import { JwtGuard } from '../auth/jwt.guard';
 import { StaffGuard } from '../common/guards/staff.guard';
 import { AdminPanelService } from './admin-panel.service';
 import { AdminAnalyticsService } from './admin-analytics.service';
+import { TrafficService } from '../analytics/traffic.service';
+import { AiDraftService } from '../ai/ai-draft.service';
 
 // Admin panel API (admin.suqly.com). Staff only; role changes are admin only.
 @ApiTags('Admin panel')
@@ -11,7 +13,7 @@ import { AdminAnalyticsService } from './admin-analytics.service';
 @Controller('admin')
 @UseGuards(JwtGuard, StaffGuard)
 export class AdminPanelController {
-  constructor(private panel: AdminPanelService, private analyticsService: AdminAnalyticsService) {}
+  constructor(private panel: AdminPanelService, private analyticsService: AdminAnalyticsService, private traffic: TrafficService, private ai: AiDraftService) {}
 
   private actor(req: any) {
     return { id: Number(req.user.id), role: String(req.user.role) };
@@ -100,6 +102,19 @@ export class AdminPanelController {
   @ApiOperation({ summary: 'Live traffic, today vs yesterday and the activity feed' })
   async live() {
     return { success: true, data: await this.analyticsService.live() };
+  }
+
+  @Get('ai-usage')
+  @ApiOperation({ summary: "This month's AI spending against the cap" })
+  async aiUsage() {
+    const { monthlyCapUsd, perDay, model } = this.ai.settings;
+    return { success: true, data: { enabled: this.ai.enabled, model, monthlyCapUsd, perDay, ...(await this.ai.monthSpend()) } };
+  }
+
+  @Get('traffic')
+  @ApiOperation({ summary: 'Daily page views, visitors, top pages and most viewed ads (kept for about 13 months)' })
+  async trafficHistory(@Query('days') days?: string) {
+    return { success: true, data: await this.traffic.history(days) };
   }
 
   @Get('analytics')

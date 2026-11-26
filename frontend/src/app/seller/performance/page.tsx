@@ -16,8 +16,8 @@ type Ad = {
 };
 type Data = {
   days: number;
-  totals: { liveAds: number; views: number; enquiries: number; saves: number; offers: number; needsAttention: number; inRange: { enquiries: number; saves: number; offers: number } };
-  series: { day: string; enquiries: number; saves: number; offers: number }[];
+  totals: { liveAds: number; views: number; enquiries: number; saves: number; offers: number; needsAttention: number; inRange: { views?: number; enquiries: number; saves: number; offers: number } };
+  series: { day: string; views: number; enquiries: number; saves: number; offers: number }[];
   ads: Ad[];
 };
 
@@ -104,7 +104,7 @@ export default function SellerPerformancePage() {
         {data && t && (
           <>
             <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Tile icon={Eye} label="Views" value={nf.format(t.views)} hint={`${t.liveAds} live ad${t.liveAds === 1 ? '' : 's'}, all time`} tone="from-blue-500 to-indigo-500" />
+              <Tile icon={Eye} label="Views" value={nf.format(t.views)} hint={`all time · ${nf.format(t.inRange.views ?? 0)} in the last ${data.days} days`} tone="from-blue-500 to-indigo-500" />
               <Tile icon={MessageCircle} label="New chats" value={nf.format(t.inRange.enquiries)} hint={`last ${data.days} days · ${nf.format(t.enquiries)} buyers in total`} tone="from-pink-500 to-rose-500" />
               <Tile icon={Heart} label="Saves" value={nf.format(t.inRange.saves)} hint={`last ${data.days} days · ${nf.format(t.saves)} in total`} tone="from-amber-500 to-orange-500" />
               <Tile icon={Tag} label="Offers" value={nf.format(t.inRange.offers)} hint={`last ${data.days} days · ${nf.format(t.offers)} in total`} tone="from-emerald-500 to-teal-500" />
@@ -119,6 +119,7 @@ export default function SellerPerformancePage() {
                     <XAxis dataKey="day" tickFormatter={(d: string) => d.slice(5)} tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} minTickGap={16} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} />
                     <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #e5e7eb', fontSize: 12 }} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="views" name="Views" stroke="#6366f1" fill="#e0e7ff" fillOpacity={0.6} strokeWidth={2} />
                     <Area isAnimationActive={false} type="monotone" dataKey="enquiries" name="New chats" stroke="#e11d48" fill="#fecdd3" strokeWidth={2} />
                     <Area isAnimationActive={false} type="monotone" dataKey="saves" name="Saves" stroke="#f59e0b" fill="#fde68a" fillOpacity={0.5} strokeWidth={2} />
                     <Area isAnimationActive={false} type="monotone" dataKey="offers" name="Offers" stroke="#10b981" fill="#a7f3d0" fillOpacity={0.5} strokeWidth={2} />

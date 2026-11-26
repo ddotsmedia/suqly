@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../users/user.entity';
-import { isDeletedUser } from '../users/account.service';
+import { isDeletedUser, isSuspended, SUSPENDED_MESSAGE } from '../users/account.service';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { JWT_SECRET, passwordVersion } from './session';
@@ -21,8 +21,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // Reset links are signed with the same key but are not sessions.
     if (payload?.purpose) throw new UnauthorizedException();
     // Tokens stay valid for days, so a deleted account must be refused here, not only at sign-in.
-    const user = await this.users.findOne({ where: { id: payload.sub }, select: ['id', 'username', 'role', 'passwordHash'] });
+    const user = await this.users.findOne({ where: { id: payload.sub }, select: ['id', 'username', 'role', 'passwordHash', 'suspendedAt'] });
     if (isDeletedUser(user)) throw new UnauthorizedException();
+    if (isSuspended(user)) throw new UnauthorizedException(SUSPENDED_MESSAGE);
     // Password changed or reset since this token was issued: sign this device out.
     // (Tokens issued before fingerprints existed carry no pv and stay valid until they expire.)
     if (payload.pv && payload.pv !== passwordVersion(user!.passwordHash)) throw new UnauthorizedException();

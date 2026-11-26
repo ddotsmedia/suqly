@@ -52,6 +52,7 @@ export const AUTH_TEXT = {
     createAccount: 'Create Account',
     haveAccount: 'Already have an account?',
     signInLink: 'Sign in',
+    suspended: 'This account is suspended. Contact Suqly support from the Help page.',
   },
   ar: {
     tooMany: 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
@@ -105,6 +106,7 @@ export const AUTH_TEXT = {
     createAccount: 'إنشاء الحساب',
     haveAccount: 'لديك حساب؟',
     signInLink: 'سجّل الدخول',
+    suspended: 'هذا الحساب موقوف. تواصل مع دعم سوقلي من صفحة المساعدة.',
   },
 };
 export type AuthLang = keyof typeof AUTH_TEXT;

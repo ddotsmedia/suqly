@@ -13,6 +13,7 @@ import { Attributes, attributeSummary, compactAttributes, priceSuffix } from '@/
 import { formatBytes, prepareImage } from '@/lib/image-prep';
 import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
 import { ApiError, apiCall } from '@/lib/api';
+import AiPhotoDraft, { type AiDraft } from '@/components/AiPhotoDraft';
 import { CATEGORIES, CONDITION_LABELS, communitiesFor, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
 import {
@@ -103,6 +104,7 @@ export default function NewListingPage() {
   const [uploadedCount, setUploadedCount] = useState(0);
   const [restored, setRestored] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [aiFilled, setAiFilled] = useState(false);
 
   useEffect(() => {
     if (!localStorage.getItem('auth_token')) setSignedIn(false);
@@ -180,6 +182,17 @@ export default function NewListingPage() {
   const photosRef = useRef(photos);
   photosRef.current = photos;
   useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
+
+  // Fill the form from the AI suggestion; the photos used also become the ad's photos.
+  function applyDraft(d: AiDraft, files: File[]) {
+    setTitle(d.title);
+    if (d.description) setDescription(d.description);
+    if (CATEGORIES.some((c) => c.slug === d.category)) setCategory(d.category);
+    if (d.condition) setCondition(d.condition);
+    setAttributes(d.attributes ?? {});
+    setAiFilled(true);
+    if (!photos.length) void addFiles(files);
+  }
 
   async function addFiles(list: FileList | File[]) {
     setPhotoErrors(['Preparing photos…']);
@@ -440,6 +453,12 @@ export default function NewListingPage() {
 
             {step === 1 && (
               <div className="mt-6 space-y-6">
+                {!title && !description && <AiPhotoDraft onDraft={applyDraft} />}
+                {aiFilled && (
+                  <p role="status" className="rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+                    We filled this in from your photos. Check every detail, add what the photos cannot show (age, faults, reason for selling) and set your own price.
+                  </p>
+                )}
                 <fieldset>
                   <legend className="text-sm font-semibold text-gray-700">Category</legend>
                   <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
