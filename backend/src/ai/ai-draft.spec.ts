@@ -34,6 +34,16 @@ describe('AiDraftService', () => {
   }
   const photo = async () => ({ mimetype: 'image/png', buffer: await sharp({ create: { width: 20, height: 20, channels: 3, background: '#888' } }).png().toBuffer() }) as any;
 
+  it('treats empty settings (as compose passes them) as defaults', () => {
+    process.env.ANTHROPIC_API_KEY = 'k';
+    process.env.AI_MONTHLY_CAP_USD = '';
+    process.env.AI_DRAFTS_PER_DAY = '';
+    process.env.AI_MODEL = '';
+    const { svc } = make();
+    expect(svc.enabled).toBe(true);
+    expect(svc.settings).toMatchObject({ monthlyCapUsd: 5, perDay: 10, model: 'claude-haiku-5-5' });
+  });
+
   it('is off without a key or with a zero cap', () => {
     delete process.env.ANTHROPIC_API_KEY;
     expect(make().svc.enabled).toBe(false);
