@@ -6,7 +6,9 @@ import { MoreThanOrEqual, Repository } from 'typeorm';
 import { AiUsage } from './ai-usage.entity';
 import { AiDraft, costUsd, DRAFT_SYSTEM, parseDraft } from './ai-draft';
 
+// Unset and empty values (compose passes "" for variables missing from .env) use the default.
 const num = (v: string | undefined, fallback: number) => {
+  if (v === undefined || v.trim() === '') return fallback;
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 };
