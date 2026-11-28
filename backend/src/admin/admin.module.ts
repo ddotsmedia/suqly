@@ -24,10 +24,13 @@ import { Transaction } from '../payments/transaction.entity';
 import { ModerationQueue } from '../moderation/moderation-queue.entity';
 import { ModerationService } from '../moderation/moderation.service';
 import { Notification } from '../notifications/notification.entity';
+import { ListingImage } from '../listings/listing-image.entity';
+import { AdminApprovalsController } from './admin-approvals.controller';
+import { AdminApprovalsService } from './admin-approvals.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Listing, Transaction, ModerationQueue, Notification, Review, Message, AuditLog, FeaturedListing]), UsersModule],
-  controllers: [AdminController, AdminPanelController, AdminToolsController, AdminUsersController, AdminInsightsController, LiveController],
-  providers: [AdminService, ModerationService, AdminPanelService, AdminAnalyticsService, AdminToolsService, AdminUsersService, AdminInsightsService, AdminDigestService],
+  imports: [TypeOrmModule.forFeature([User, Listing, Transaction, ModerationQueue, Notification, Review, Message, AuditLog, FeaturedListing, ListingImage]), UsersModule],
+  controllers: [AdminApprovalsController, AdminController, AdminPanelController, AdminToolsController, AdminUsersController, AdminInsightsController, LiveController],
+  providers: [AdminApprovalsService, AdminService, ModerationService, AdminPanelService, AdminAnalyticsService, AdminToolsService, AdminUsersService, AdminInsightsService, AdminDigestService],
 })
 export class AdminModule {}
