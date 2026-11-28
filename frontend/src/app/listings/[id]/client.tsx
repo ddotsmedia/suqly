@@ -22,6 +22,7 @@ import RenewAd from '@/components/RenewAd';
 import ListingQuestions from '@/components/ListingQuestions';
 import { attributeRows, priceSuffix, noPriceLabel } from '@/lib/verticals';
 import { currentUserId } from '@/lib/messagesSocket';
+import { ApplyForJob, JobApplicantsLink } from '@/components/jobs/ApplyForJob';
 
 export default function ListingDetailContent() {
   const params = useParams();
@@ -113,7 +114,8 @@ export default function ListingDetailContent() {
   const inReview = listing.status === 'pending_review';
   const reserved = listing.status === 'reserved';
   const chatHref = `/messages/${listing.userId}?listing=${listing.id}`;
-  const canOffer = !isOwner && !sold && !reserved && !inReview && Number(listing.price) > 0;
+  // A job ad's price is the salary, so there is nothing to make an offer on.
+  const canOffer = !isOwner && !sold && !reserved && !inReview && listing.category !== 'jobs' && Number(listing.price) > 0;
   const priceText =
     noPriceLabel(listing.category, listing.price, listing.attributes)
       ?? `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
@@ -124,8 +126,10 @@ export default function ListingDetailContent() {
     ? new Date(listing.user.createdAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
     : null;
 
+  const isJob = listing.category === 'jobs';
   const contactAction = isOwner ? (
     <div className="space-y-2">
+      {isJob && <JobApplicantsLink listingId={listing.id} />}
       <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
         Edit your listing
       </Link>
@@ -140,6 +144,13 @@ export default function ListingDetailContent() {
     <p className="rounded-xl bg-gray-100 px-5 py-3 text-center font-semibold text-gray-600">Not public yet</p>
   ) : sold ? (
     <p className="rounded-xl bg-gray-100 px-5 py-3 text-center font-semibold text-gray-600">This item has been sold</p>
+  ) : isJob && listing.status === 'active' ? (
+    <div className="space-y-2">
+      <ApplyForJob listingId={listing.id} title={listing.title} />
+      <Link href={chatHref} className="block w-full rounded-xl border border-gray-300 px-5 py-3 text-center font-semibold text-gray-800 hover:bg-gray-50">
+        Ask the employer
+      </Link>
+    </div>
   ) : (
     <Link href={chatHref} className="block w-full rounded-xl bg-blue-600 px-5 py-3 text-center font-semibold text-white hover:bg-blue-700">
       Chat with seller
@@ -227,7 +238,8 @@ export default function ListingDetailContent() {
             </div>
           </dl>
 
-          <div className="mt-5 hidden md:block">{contactAction}</div>
+          {/* Job applications need room for the form, so on phones they sit in the page, not the bottom bar. */}
+          <div id="apply" className={`mt-5 scroll-mt-24 ${isJob && !isOwner ? '' : 'hidden md:block'}`}>{contactAction}</div>
           {canOffer && <MakeOffer chatHref={chatHref} price={listing.price} />}
 
           {listing.userId && (
@@ -331,7 +343,13 @@ export default function ListingDetailContent() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 backdrop-blur-sm px-4 py-3 md:hidden">
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 truncate font-bold text-gray-900">{priceText}</p>
-          <div className="w-1/2">{contactAction}</div>
+          <div className="w-1/2">
+            {isJob && !isOwner && listing.status === 'active' ? (
+              <a href="#apply" className="block w-full rounded-xl bg-emerald-600 px-5 py-3 text-center font-semibold text-white hover:bg-emerald-700">Apply now</a>
+            ) : (
+              contactAction
+            )}
+          </div>
         </div>
       </div>
 

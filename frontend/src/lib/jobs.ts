@@ -1,0 +1,59 @@
+import { ApiError } from './api';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+
+export const VISA_STATUSES: Record<string, string> = {
+  own_visa: 'Own visa (residence)',
+  visit_visa: 'Visit visa',
+  need_sponsorship: 'Needs visa sponsorship',
+  uae_national: 'UAE national',
+  other: 'Other',
+};
+
+export const APPLICATION_STATUS: Record<string, { label: string; tone: string }> = {
+  submitted: { label: 'Sent', tone: 'bg-gray-100 text-gray-700' },
+  viewed: { label: 'Viewed by employer', tone: 'bg-sky-100 text-sky-800' },
+  shortlisted: { label: 'Shortlisted', tone: 'bg-emerald-100 text-emerald-800' },
+  rejected: { label: 'Not selected', tone: 'bg-rose-100 text-rose-800' },
+  withdrawn: { label: 'Withdrawn', tone: 'bg-gray-100 text-gray-500' },
+};
+
+export type JobProfile = {
+  userId: number; fullName: string; headline: string | null; emirate: string | null; experienceYears: number | null;
+  visaStatus: string | null; skills: string | null; summary: string | null;
+  cv: { id: number; fileName: string; sizeBytes: number; uploadedAt: string } | null;
+};
+
+const token = () => {
+  try {
+    return localStorage.getItem('auth_token');
+  } catch {
+    return null;
+  }
+};
+
+// apiCall always sends JSON; the CV upload is multipart.
+export async function uploadCv(file: File): Promise<JobProfile> {
+  const body = new FormData();
+  body.append('cv', file);
+  const res = await fetch(`${API_URL}/job-applications/profile/cv`, { method: 'POST', body, headers: { Authorization: `Bearer ${token() ?? ''}` } });
+  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status < 500 && typeof json?.error === 'string' ? json.error : 'The CV could not be uploaded. Try again.', res.status);
+  return json.data;
+}
+
+// CVs are private, so the browser fetches the file with the sign-in token, then saves it.
+export async function downloadCv(id: number, fileName: string) {
+  const res = await fetch(`${API_URL}/job-applications/cv/${id}`, { headers: { Authorization: `Bearer ${token() ?? ''}` } });
+  if (!res.ok) throw new Error('The CV could not be downloaded.');
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName || 'cv.pdf';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
