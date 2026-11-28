@@ -7,7 +7,9 @@ import { arabicPathFor } from '@/i18n/ar';
 import { CirclePlus, LogOut, Menu, Search, X } from 'lucide-react';
 import AccountMenu, { accountLinks, useSignOut } from './AccountMenu';
 import { currentUserId } from '@/lib/messagesSocket';
-import { CATEGORIES, EMIRATES } from '@/lib/site';
+import { EMIRATES } from '@/lib/site';
+import MegaMenu from './MegaMenu';
+import { MEGA_MENUS } from '@/lib/mega-menu';
 
 function SearchForm({ id, className = '' }: { id: string; className?: string }) {
   return (
@@ -56,24 +58,15 @@ export default function Header() {
             Suqly
           </Link>
 
-          <SearchForm id="header-search" className="hidden md:block flex-1 max-w-sm" />
+          {/* On mid-size screens the mega menus need the room, so search is an icon there (below). */}
+          <SearchForm id="header-search" className="hidden md:block lg:hidden xl:block flex-1 min-w-48 max-w-sm" />
 
-          <nav className="hidden lg:flex gap-7 items-center" aria-label="Main">
-            <div className="relative group">
-              <Link href="/categories" className={navLink}>Categories</Link>
-              <div className="absolute left-0 top-full pt-3 hidden group-hover:block group-focus-within:block">
-                <ul className="bg-white border border-gray-200 rounded-lg shadow-card py-2 w-56">
-                  {CATEGORIES.map((c) => (
-                    <li key={c.slug}>
-                      <Link href={`/categories/${c.slug}`} className="block px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600">
-                        {c.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-            <div className="relative group">
+          <nav className="hidden lg:flex gap-5 items-center" aria-label="Main">
+            {MEGA_MENUS.map((m) => (
+              <MegaMenu key={m.label} menu={m} />
+            ))}
+            {/* Also under Classifieds → By emirate, so it can drop out on mid-size screens. */}
+            <div className="relative group hidden xl:block">
               <Link href="/emirates" className={navLink}>Emirates</Link>
               <div className="absolute left-0 top-full pt-3 hidden group-hover:block group-focus-within:block">
                 <ul className="bg-white border border-gray-200 rounded-lg shadow-card py-2 w-56">
@@ -87,22 +80,18 @@ export default function Header() {
                 </ul>
               </div>
             </div>
-            <Link href="/motors" className={navLink}>Motors</Link>
-            <Link href="/property" className={navLink}>Property</Link>
-            <Link href="/jobs" className={navLink}>Jobs</Link>
-            <Link href="/services" className={navLink}>Services</Link>
-            {/* "Categories" covers browsing on smaller desktops; keeps room for the search box. */}
-            <Link href="/listings" className={`${navLink} hidden 2xl:inline`}>Browse</Link>
-            <Link href="/messages" className={navLink}>Messages</Link>
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
+            <Link href="/listings" aria-label="Search listings" className="hidden lg:inline-flex xl:hidden h-11 w-11 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100">
+              <Search className="h-5 w-5" aria-hidden="true" />
+            </Link>
             <Link href={arabicHref} lang="ar" hrefLang="ar" className="hidden sm:inline-block rounded-lg px-2 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100">
               العربية
             </Link>
             <Link
               href="/sell"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-300"
+              className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-300"
             >
               <CirclePlus className="h-4 w-4" aria-hidden="true" /> Post an ad
             </Link>
