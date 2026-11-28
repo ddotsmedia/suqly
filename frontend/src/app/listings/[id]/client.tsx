@@ -110,9 +110,10 @@ export default function ListingDetailContent() {
 
   const isOwner = viewerId !== null && viewerId === listing.userId;
   const sold = listing.status === 'sold';
+  const inReview = listing.status === 'pending_review';
   const reserved = listing.status === 'reserved';
   const chatHref = `/messages/${listing.userId}?listing=${listing.id}`;
-  const canOffer = !isOwner && !sold && !reserved && Number(listing.price) > 0;
+  const canOffer = !isOwner && !sold && !reserved && !inReview && Number(listing.price) > 0;
   const priceText =
     noPriceLabel(listing.category, listing.price, listing.attributes)
       ?? `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
@@ -135,6 +136,8 @@ export default function ListingDetailContent() {
         </Link>
       )}
     </div>
+  ) : inReview ? (
+    <p className="rounded-xl bg-gray-100 px-5 py-3 text-center font-semibold text-gray-600">Not public yet</p>
   ) : sold ? (
     <p className="rounded-xl bg-gray-100 px-5 py-3 text-center font-semibold text-gray-600">This item has been sold</p>
   ) : (
@@ -145,7 +148,25 @@ export default function ListingDetailContent() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 pt-8 pb-28 md:pb-8">
-      {posted && (
+      {inReview && (
+        <div role="status" className="mb-6 flex flex-col gap-3 rounded-2xl bg-sky-50 p-4 ring-1 ring-sky-200 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-semibold text-sky-900">{isOwner ? (posted ? 'Thanks! Your ad was sent for approval' : 'Your ad is waiting for approval') : 'This ad is waiting for approval'}</p>
+            <p className="text-sm text-sky-800">
+              {isOwner
+                ? "Suqly checks new ads before they go live, usually within a few hours. We'll notify you when it's live. Only you can see it until then."
+                : "It isn't public yet."}
+            </p>
+          </div>
+          {isOwner && (
+            <div className="flex shrink-0 gap-2">
+              <Link href="/seller/dashboard" className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-sky-800 ring-1 ring-sky-300 hover:bg-sky-100">My ads</Link>
+              <Link href="/sell/new" className="rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">Post another</Link>
+            </div>
+          )}
+        </div>
+      )}
+      {posted && !inReview && (
         <div role="status" className="mb-6 flex flex-col gap-3 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold text-emerald-900">Your ad is live</p>

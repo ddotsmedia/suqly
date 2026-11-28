@@ -22,6 +22,7 @@ import { PriceDropService } from './price-drop.service';
 import { UsersService } from '../users/users.service';
 import { ImageCompressionService } from './image-compression.service';
 import { ModerationService } from '../moderation/moderation.service';
+import { SettingsService } from '../settings/settings.service';
 import * as crypto from 'crypto';
 import { isValidSubcategory } from './subcategories';
 
@@ -108,6 +109,7 @@ export class ListingsService {
     private imageCompressionService: ImageCompressionService,
     private moderationService: ModerationService,
     @Optional() private priceDropService?: PriceDropService,
+    @Optional() private settingsService?: SettingsService,
   ) {}
 
   async create(
@@ -425,13 +427,24 @@ export class ListingsService {
     if (listing.status === 'active' || listing.status === 'reserved') return listing; // already live
     if (!PUBLISHABLE_STATUSES.includes(listing.status)) {
       throw new BadRequestException(
-        listing.status === 'on_hold' || listing.status === 'pending_review'
-          ? 'This ad is on hold for review by Suqly. You can appeal from your dashboard.'
-          : 'This ad cannot be published.',
+        listing.status === 'pending_review'
+          ? 'This ad is waiting for approval by Suqly. It goes live once it is approved.'
+          : listing.status === 'on_hold'
+            ? 'This ad is on hold for review by Suqly. You can appeal from your dashboard.'
+            : 'This ad cannot be published.',
       );
     }
     if (!listing.title || !listing.category || !listing.emirate) {
       throw new BadRequestException('Add a title, category and emirate before publishing.');
+    }
+
+    // A first-time ad waits for admin approval when that is switched on. Ads that were live
+    // before (paused or expired, so they have publishedAt) go straight back live.
+    if (!listing.publishedAt && (await this.settingsService?.moderation())?.approveNewAds) {
+      listing.status = 'pending_review';
+      const queued = await this.listingsRepository.save(listing);
+      await this.moderationService.autoFlagListing(queued);
+      return queued;
     }
 
     listing.status = 'active';

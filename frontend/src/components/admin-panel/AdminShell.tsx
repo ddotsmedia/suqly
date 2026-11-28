@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { Activity, Bell, Command, Flag, KeyRound, Loader2, LogOut, Menu, Scale, ShieldCheck, UserX, X } from 'lucide-react';
+import { Activity, BadgeCheck, Bell, Command, Flag, KeyRound, Loader2, LogOut, Menu, Scale, ShieldCheck, UserX, X } from 'lucide-react';
 import { AdminApiError, adminFetch, clearAdminToken, getAdminToken } from '@/lib/admin/api';
 import { adminPath } from '@/lib/admin/host';
 import { AdminBase, AdminLink } from './ui';
@@ -59,11 +59,11 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
   // Work waiting for staff, shown as sidebar badges and in the tab title.
   const counts = useQuery({
     queryKey: ['admin', 'counts'],
-    queryFn: () => adminFetch<{ data: { pendingReports: number; pendingAppeals: number; userReports?: number } }>('/admin/counts').then((r) => r.data),
+    queryFn: () => adminFetch<{ data: { pendingReports: number; pendingAppeals: number; userReports?: number; pendingApprovals?: number } }>('/admin/counts').then((r) => r.data),
     enabled: !!me.data,
     refetchInterval: 60_000,
   });
-  const waiting = (counts.data?.pendingReports ?? 0) + (counts.data?.pendingAppeals ?? 0) + (counts.data?.userReports ?? 0);
+  const waiting = (counts.data?.pendingApprovals ?? 0) + (counts.data?.pendingReports ?? 0) + (counts.data?.pendingAppeals ?? 0) + (counts.data?.userReports ?? 0);
   useEffect(() => {
     if (isLogin) return;
     const base = document.title.replace(/^\(\d+\) /, '');
@@ -192,6 +192,7 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
                 <div className="absolute right-0 top-11 z-40 w-72 overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200">
                   <p className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-800">Waiting for you</p>
                   {[
+                    { href: '/approvals', icon: BadgeCheck, text: 'Ads waiting for approval', n: counts.data?.pendingApprovals ?? 0, tone: 'bg-emerald-50 text-emerald-600' },
                     { href: '/reports', icon: Flag, text: 'Open reports', n: counts.data?.pendingReports ?? 0, tone: 'bg-rose-50 text-rose-600' },
                     { href: '/appeals', icon: Scale, text: 'Appeals to decide', n: counts.data?.pendingAppeals ?? 0, tone: 'bg-indigo-50 text-indigo-600' },
                     { href: '/user-reports', icon: UserX, text: 'People reported from chat', n: counts.data?.userReports ?? 0, tone: 'bg-amber-50 text-amber-600' },

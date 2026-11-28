@@ -59,12 +59,13 @@ export class AdminToolsService {
   }
 
   async counts() {
-    const [pendingReports, pendingAppeals, userReports] = await Promise.all([
+    const [pendingReports, pendingAppeals, userReports, pendingApprovals] = await Promise.all([
       this.reports.count({ where: { status: 'pending' } }),
       this.reports.count({ where: { appealStatus: 'pending' } }),
       this.audit.query(`SELECT count(DISTINCT r."recordId") AS n FROM audit_logs r ${OPEN_USER_REPORT}`),
+      this.listings.count({ where: { status: 'pending_review' } }),
     ]);
-    return { pendingReports, pendingAppeals, userReports: Number(userReports[0]?.n ?? 0) };
+    return { pendingReports, pendingAppeals, userReports: Number(userReports[0]?.n ?? 0), pendingApprovals };
   }
 
   // User reports (from chat) ----------------------------------------------
