@@ -1,19 +1,13 @@
 // Subcategory slugs per category. Mirror of backend/src/listings/subcategories.ts — keep in sync.
+import { GOODS_TAXONOMY } from './goods-taxonomy';
+
 export interface Subcategory {
   slug: string;
   name: string;
 }
 
 export const SUBCATEGORIES: Record<string, Subcategory[]> = {
-  goods: [
-    { slug: 'electronics', name: 'Electronics' },
-    { slug: 'mobile-phones', name: 'Mobile phones' },
-    { slug: 'furniture', name: 'Furniture' },
-    { slug: 'home-appliances', name: 'Home appliances' },
-    { slug: 'fashion', name: 'Fashion' },
-    { slug: 'sports-outdoors', name: 'Sports & outdoors' },
-    { slug: 'other', name: 'Other' },
-  ],
+  goods: GOODS_TAXONOMY.map(({ slug, name }) => ({ slug, name })),
   property: [
     { slug: 'apartments', name: 'Apartments' },
     { slug: 'villas', name: 'Villas' },

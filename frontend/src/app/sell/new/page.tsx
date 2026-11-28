@@ -16,6 +16,7 @@ import { ApiError, apiCall } from '@/lib/api';
 import AiPhotoDraft, { type AiDraft } from '@/components/AiPhotoDraft';
 import { CATEGORIES, CONDITION_LABELS, communitiesFor, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
+import GoodsTypePicker from '@/components/GoodsTypePicker';
 import {
   DESCRIPTION_MAX,
   PHOTO_LIMITS,
@@ -496,7 +497,18 @@ export default function NewListingPage() {
                   </div>
                 </fieldset>
 
-                {subcategories.length > 0 && (
+                {category === 'goods' && (
+                  <GoodsTypePicker
+                    subcategory={subcategory}
+                    itemType={typeof attributes.itemType === 'string' ? attributes.itemType : ''}
+                    onChange={(n) => {
+                      setSubcategory(n.subcategory);
+                      setAttributes((a) => ({ ...a, itemType: n.itemType || undefined }));
+                    }}
+                  />
+                )}
+
+                {category !== 'goods' && subcategories.length > 0 && (
                   <fieldset>
                     <legend className="text-sm font-semibold text-gray-700">Subcategory <span className="font-normal text-gray-400">(optional)</span></legend>
                     <div className="mt-3 flex flex-wrap gap-2">

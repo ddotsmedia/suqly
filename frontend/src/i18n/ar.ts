@@ -125,7 +125,8 @@ const AR_VALUES: Record<string, Record<string, string>> = {
   serviceType: {
     movers: 'نقل أثاث', cleaning: 'تنظيف', ac_repair: 'صيانة مكيفات', handyman: 'صيانة عامة', plumbing: 'سباكة', electrical: 'كهرباء',
     painting: 'دهان', pest_control: 'مكافحة حشرات', carpentry: 'نجارة', tutoring: 'دروس خصوصية', beauty: 'تجميل منزلي',
-    car_service: 'خدمة وغسيل سيارات', it_repair: 'صيانة هواتف وكمبيوتر', events: 'مناسبات وتصوير', pets: 'رعاية حيوانات أليفة', other: 'خدمات أخرى',
+    car_service: 'خدمة وغسيل سيارات', it_repair: 'صيانة هواتف وكمبيوتر', events: 'مناسبات وتصوير', pets: 'رعاية حيوانات أليفة',
+    domestic: 'عاملات منزليات ومربيات', pro_services: 'خدمات المندوب والتأشيرات', consultancy: 'استشارات أعمال', health: 'صحة وعافية', web: 'تطوير مواقع وتطبيقات', other: 'خدمات أخرى',
   },
   priceUnit: { fixed: 'سعر ثابت', hour: 'بالساعة', visit: 'بالزيارة', day: 'باليوم', quote: 'حسب الطلب' },
 };

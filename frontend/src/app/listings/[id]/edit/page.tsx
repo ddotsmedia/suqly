@@ -11,6 +11,7 @@ import AdVideoUpload from '@/components/AdVideoUpload';
 import { Attributes, compactAttributes } from '@/lib/verticals';
 import { CATEGORIES, communitiesFor, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
+import GoodsTypePicker from '@/components/GoodsTypePicker';
 
 export default function EditListingPage() {
   const { id } = useParams<{ id: string }>();
@@ -165,14 +166,27 @@ export default function EditListingPage() {
                     {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                   </select>
                 </label>
-                <label className="block">
-                  <span className="text-sm font-semibold text-gray-700">Subcategory</span>
-                  <select value={subcategory} onChange={(e) => setSubcategory(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2">
-                    <option value="">Select a subcategory</option>
-                    {subcategoriesFor(category).map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
-                  </select>
-                </label>
+                {category === 'goods' ? (
+                  <div className="md:col-span-2">
+                    <GoodsTypePicker
+                      subcategory={subcategory}
+                      itemType={typeof attributes.itemType === 'string' ? attributes.itemType : ''}
+                      onChange={(n) => {
+                        setSubcategory(n.subcategory);
+                        setAttributes((a) => ({ ...a, itemType: n.itemType || undefined }));
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <label className="block">
+                    <span className="text-sm font-semibold text-gray-700">Subcategory</span>
+                    <select value={subcategory} onChange={(e) => setSubcategory(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2">
+                      <option value="">Select a subcategory</option>
+                      {subcategoriesFor(category).map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
+                    </select>
+                  </label>
+                )}
                 <label className="block">
                   <span className="text-sm font-semibold text-gray-700">Price (AED)</span>
                   <input required type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)}

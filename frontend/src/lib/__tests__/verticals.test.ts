@@ -49,4 +49,10 @@ describe('services', () => {
     expect(noPriceLabel('services', 0, {})).toBe('Free');
     expect(attributeSummary('services', { serviceType: 'ac_repair', licensed: true, sameDay: true })).toBe('AC repair & service · Licensed · Same day');
   });
+
+  it('shows the goods brand or item type that belongs to the sub-category', () => {
+    expect(attributeRows('goods', { itemType: 'samsung' }, 'mobile-phones')).toEqual([{ label: 'Brand', value: 'Samsung' }]);
+    expect(attributeRows('goods', { itemType: 'sofas' }, 'furniture')).toEqual([{ label: 'Type', value: 'Sofas & couches' }]);
+    expect(attributeRows('goods', { itemType: 'sofas' }, 'mobile-phones')).toEqual([]);
+  });
 });

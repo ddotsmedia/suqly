@@ -31,7 +31,7 @@ export default async function FlyerPage({ params }: { params: Promise<{ id: stri
   const image = primaryImage(listing);
   const rent = listing.attributes?.purpose === 'rent';
   const price = listing.price == null || Number(listing.price) <= 0 ? 'Price on request' : `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
-  const details = attributeRows(listing.category, listing.attributes).slice(0, 6);
+  const details = attributeRows(listing.category, listing.attributes, listing.subcategory).slice(0, 6);
   const where = [listing.community, findEmirate(listing.emirate)?.name].filter(Boolean).join(', ');
 
   return (

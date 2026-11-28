@@ -58,7 +58,7 @@ export default function MegaMenu({ menu }: { menu: Menu }) {
       {open && (
         <div id={id} className="absolute inset-x-0 top-full z-50 pt-2" onMouseEnter={show}>
           <div className="mx-auto flex max-w-7xl overflow-hidden rounded-b-2xl border border-gray-200 bg-white shadow-xl">
-            <nav aria-label={`${menu.label} sections`} className="w-64 shrink-0 border-r border-gray-100 bg-gray-50 py-4">
+            <nav aria-label={`${menu.label} sections`} className="max-h-[75vh] w-64 shrink-0 overflow-y-auto border-r border-gray-100 bg-gray-50 py-4">
               {groups.map((g) => (
                 <div key={g || 'all'} className="mb-2">
                   {g && <p className="px-5 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-gray-500">{g}</p>}

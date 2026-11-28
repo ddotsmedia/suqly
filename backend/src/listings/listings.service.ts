@@ -138,7 +138,7 @@ export class ListingsService {
       if (createData[key] !== undefined) fields[key] = createData[key];
     }
     Object.assign(fields, clean);
-    fields.attributes = sanitizeAttributes(createData.category, createData.attributes);
+    fields.attributes = sanitizeAttributes(createData.category, createData.attributes, createData.subcategory);
 
     const listingData = this.listingsRepository.create({
       ...fields,
@@ -335,8 +335,14 @@ export class ListingsService {
       if (updateData[key] !== undefined) changes[key] = updateData[key];
     }
     Object.assign(changes, cleanUpdate);
-    if (updateData.attributes !== undefined || (changes.category && changes.category !== listing.category)) {
-      changes.attributes = sanitizeAttributes(changes.category ?? listing.category, updateData.attributes ?? listing.attributes);
+    // A goods item type belongs to its sub-category, so moving sub-category re-checks it.
+    const subChanged = (changes.category ?? listing.category) === 'goods' && changes.subcategory !== undefined && changes.subcategory !== listing.subcategory;
+    if (updateData.attributes !== undefined || (changes.category && changes.category !== listing.category) || subChanged) {
+      changes.attributes = sanitizeAttributes(
+        changes.category ?? listing.category,
+        updateData.attributes ?? listing.attributes,
+        changes.subcategory !== undefined ? changes.subcategory : listing.subcategory,
+      );
     }
 
     // Regenerate slug if title changed

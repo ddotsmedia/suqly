@@ -1,6 +1,7 @@
 import { BODY_SLUGS, BODY_SEO } from './seo-keywords';
 import { COMMUNITIES, EMIRATES } from './site';
 import { subcategoriesFor } from './subcategories';
+import { GOODS_TAXONOMY } from './goods-taxonomy';
 import { CAR_MAKES, JOB_SECTORS, makeSlug, SERVICE_TYPES } from './verticals';
 
 export type MegaLink = { label: string; href: string };
@@ -80,9 +81,17 @@ export const MEGA_MENUS: MegaMenu[] = [
     label: 'Classifieds',
     href: '/categories/goods',
     sections: [
-      { title: 'Buy & sell', links: subcategoriesFor('goods').map((s) => ({ label: s.name, href: `/categories/goods?sub=${s.slug}` })), viewAll: '/categories/goods' },
+      // One section per sub-category, grouped like Dubizzle (Mobiles & tablets, Electronics, Furniture & garden…),
+      // listing its brands or item types.
+      ...GOODS_TAXONOMY.filter((g) => g.types.length).map((g) => ({
+        title: g.name,
+        group: g.group,
+        links: g.types.map((t) => ({ label: t.name, href: `/categories/goods?sub=${g.slug}&type=${t.slug}` })),
+        viewAll: `/categories/goods?sub=${g.slug}`,
+      })),
       {
         title: 'Deals & more',
+        group: 'More',
         links: [
           { label: 'Price drops', href: '/deals' },
           { label: 'Free stuff', href: '/free' },
@@ -91,8 +100,8 @@ export const MEGA_MENUS: MegaMenu[] = [
           { label: 'Recently sold', href: '/sold' },
         ],
       },
-      { title: 'Businesses', links: subcategoriesFor('businesses').map((s) => ({ label: `Business ${s.name.toLowerCase()}`, href: `/categories/businesses?sub=${s.slug}` })), viewAll: '/categories/businesses' },
-      { title: 'By emirate', links: EMIRATES.map((e) => ({ label: e.name, href: `/emirates/${e.slug}` })), viewAll: '/emirates' },
+      { title: 'Businesses', group: 'More', links: subcategoriesFor('businesses').map((s) => ({ label: `Business ${s.name.toLowerCase()}`, href: `/categories/businesses?sub=${s.slug}` })), viewAll: '/categories/businesses' },
+      { title: 'By emirate', group: 'More', links: EMIRATES.map((e) => ({ label: e.name, href: `/emirates/${e.slug}` })), viewAll: '/emirates' },
     ],
   },
   {
