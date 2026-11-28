@@ -168,7 +168,7 @@ export async function fetchAllListings(): Promise<ListingSummary[]> {
 
 // Used by category and emirate pages.
 export async function fetchListingsFiltered(
-  filters: { category?: string; subcategory?: string; emirate?: string; community?: string; itemType?: string },
+  filters: { category?: string; subcategory?: string; emirate?: string; community?: string; itemType?: string; make?: string; purpose?: string },
   limit = 24,
 ): Promise<ListingSummary[]> {
   const params = new URLSearchParams({ page: '1', limit: String(limit) });
@@ -177,6 +177,8 @@ export async function fetchListingsFiltered(
   if (filters.emirate) params.set('emirate', filters.emirate);
   if (filters.community) params.set('community', filters.community);
   if (filters.itemType) params.set('itemType', filters.itemType);
+  if (filters.make) params.set('make', filters.make);
+  if (filters.purpose) params.set('purpose', filters.purpose);
   try {
     const res = await fetch(`${API_URL}/listings?${params.toString()}`, {
       next: { revalidate: 300 },

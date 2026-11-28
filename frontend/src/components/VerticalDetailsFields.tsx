@@ -30,12 +30,16 @@ function Chips({ value, options, onChange, label }: { value: unknown; options: R
 }
 
 // Extra fields for motors and property listings. Renders nothing for other categories.
+const NO_CAR_DETAILS = ['auto-parts', 'boats', 'number-plates'];
+
 export default function VerticalDetailsFields({
   category,
+  subcategory,
   value,
   onChange,
 }: {
   category: string;
+  subcategory?: string;
   value: Attributes;
   onChange: (next: Attributes) => void;
 }) {
@@ -43,6 +47,8 @@ export default function VerticalDetailsFields({
   const set = (key: string, v: string | number | boolean | undefined) => onChange({ ...value, [key]: v });
   const str = (k: string) => (value[k] === undefined ? '' : String(value[k]));
 
+  // Car details don't apply to parts, boats or number plates (their type is picked above).
+  if (category === 'motors' && subcategory && NO_CAR_DETAILS.includes(subcategory)) return null;
   if (category === 'motors') {
     const models = CAR_MODELS[str('make')] ?? [];
     // A saved model that is not in the list (typed earlier) shows in the text box.

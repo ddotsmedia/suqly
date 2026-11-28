@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { GOODS_TAXONOMY, isGoodsType } from './goods-taxonomy';
+import { GOODS_TAXONOMY, MOTORS_TAXONOMY, isGoodsType, isItemType } from './goods-taxonomy';
 import { attributeFilterClauses, sanitizeAttributes } from './listing-attributes';
 import { isValidSubcategory } from './subcategories';
 
@@ -36,5 +36,21 @@ describe('goods taxonomy', () => {
   it('filters search by item type with a bound value, and ignores odd input', () => {
     expect(attributeFilterClauses({ itemType: 'apple' })).toEqual([{ sql: "listing.attributes->>'itemType' = :attrItemType", params: { attrItemType: 'apple' } }]);
     expect(attributeFilterClauses({ itemType: "x'; drop table listings;--" })).toEqual([]);
+  });
+
+  it('motors: types belong to their sub-category, cars keep old slugs and use make', () => {
+    for (const old of ['used-cars', 'new-cars', 'export-cars', 'rental-cars', 'motorcycles', 'boats', 'number-plates']) {
+      expect(isValidSubcategory('motors', old)).toBe(true);
+    }
+    for (const p of ['apartments', 'villas', 'off-plan', 'commercial', 'rooms', 'land', 'holiday-homes', 'short-term-daily']) {
+      expect(isValidSubcategory('property', p)).toBe(true);
+    }
+    const slugs = MOTORS_TAXONOMY.map((s) => s.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(isItemType('motors', 'boats', 'yachts')).toBe(true);
+    expect(isItemType('motors', 'used-cars', 'yachts')).toBe(false);
+    expect(sanitizeAttributes('motors', { itemType: 'Yachts', year: 2020 }, 'boats')).toEqual({ itemType: 'yachts', year: 2020 });
+    expect(sanitizeAttributes('motors', { itemType: 'yachts', make: 'Toyota' }, 'used-cars')).toEqual({ make: 'Toyota' });
+    expect(sanitizeAttributes('property', { itemType: 'yachts', purpose: 'rent' }, 'land')).toEqual({ purpose: 'rent' });
   });
 });

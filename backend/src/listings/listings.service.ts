@@ -336,7 +336,7 @@ export class ListingsService {
     }
     Object.assign(changes, cleanUpdate);
     // A goods item type belongs to its sub-category, so moving sub-category re-checks it.
-    const subChanged = (changes.category ?? listing.category) === 'goods' && changes.subcategory !== undefined && changes.subcategory !== listing.subcategory;
+    const subChanged = ['goods', 'motors'].includes(changes.category ?? listing.category) && changes.subcategory !== undefined && changes.subcategory !== listing.subcategory;
     if (updateData.attributes !== undefined || (changes.category && changes.category !== listing.category) || subChanged) {
       changes.attributes = sanitizeAttributes(
         changes.category ?? listing.category,

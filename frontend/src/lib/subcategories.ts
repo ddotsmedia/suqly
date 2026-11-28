@@ -1,5 +1,5 @@
 // Subcategory slugs per category. Mirror of backend/src/listings/subcategories.ts — keep in sync.
-import { GOODS_TAXONOMY } from './goods-taxonomy';
+import { GOODS_TAXONOMY, MOTORS_TAXONOMY } from './goods-taxonomy';
 
 export interface Subcategory {
   slug: string;
@@ -11,17 +11,17 @@ export const SUBCATEGORIES: Record<string, Subcategory[]> = {
   property: [
     { slug: 'apartments', name: 'Apartments' },
     { slug: 'villas', name: 'Villas' },
-    { slug: 'off-plan', name: 'Off-plan' },
-    { slug: 'commercial', name: 'Commercial' },
     { slug: 'rooms', name: 'Rooms' },
+    { slug: 'commercial', name: 'Commercial' },
+    { slug: 'holiday-homes', name: 'Holiday homes' },
+    { slug: 'short-term-monthly', name: 'Monthly short term' },
+    { slug: 'short-term-daily', name: 'Daily short term' },
+    { slug: 'new-projects', name: 'New projects' },
+    { slug: 'off-plan', name: 'Off-plan' },
+    { slug: 'land', name: 'Land' },
+    { slug: 'multiple-units', name: 'Multiple units' },
   ],
-  motors: [
-    { slug: 'used-cars', name: 'Used cars' },
-    { slug: 'new-cars', name: 'New cars' },
-    { slug: 'export-cars', name: 'Export cars' },
-    { slug: 'rental-cars', name: 'Rental cars' },
-    { slug: 'motorcycles', name: 'Motorcycles' },
-  ],
+  motors: MOTORS_TAXONOMY.map(({ slug, name }) => ({ slug, name })),
   jobs: [
     { slug: 'sales', name: 'Sales' },
     { slug: 'accounting-finance', name: 'Accounting & finance' },
