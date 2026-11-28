@@ -1,3 +1,4 @@
+import { isGoodsType } from './goods-taxonomy';
 // Category-specific listing details (motors, property) stored in the listings.attributes jsonb
 // column. Only the keys below are accepted from sellers, and only these filters are searchable,
 // so the column never holds arbitrary client data and every query parameter is bound.
@@ -19,7 +20,7 @@ export const JOB_SECTORS = [
 
 export const SERVICE_TYPES = [
   'movers', 'cleaning', 'ac_repair', 'handyman', 'plumbing', 'electrical', 'painting', 'pest_control', 'carpentry',
-  'tutoring', 'beauty', 'car_service', 'it_repair', 'events', 'pets', 'other',
+  'tutoring', 'beauty', 'car_service', 'it_repair', 'events', 'pets', 'domestic', 'pro_services', 'consultancy', 'health', 'web', 'other',
 ] as const;
 export const PRICE_UNITS = ['fixed', 'hour', 'visit', 'day', 'quote'] as const;
 
@@ -30,6 +31,10 @@ type Rule =
   | { kind: 'bool' };
 
 const RULES: Record<string, Record<string, Rule>> = {
+  // Goods: the item type within the sub-category (checked against the sub-category below).
+  goods: {
+    itemType: { kind: 'text', max: 40 },
+  },
   motors: {
     make: { kind: 'text', max: 40 },
     model: { kind: 'text', max: 60 },
@@ -89,7 +94,8 @@ function clean(rule: Rule, value: unknown): string | number | boolean | undefine
 }
 
 // Keeps only the known keys for the category, with valid values. Other categories get {}.
-export function sanitizeAttributes(category: string | undefined, input: unknown): Record<string, string | number | boolean> {
+// For goods, the item type must belong to the sub-category, otherwise it is dropped.
+export function sanitizeAttributes(category: string | undefined, input: unknown, subcategory?: string | null): Record<string, string | number | boolean> {
   const rules = category ? RULES[category] : undefined;
   if (!rules || !input || typeof input !== 'object' || Array.isArray(input)) return {};
   const out: Record<string, string | number | boolean> = {};
@@ -97,6 +103,8 @@ export function sanitizeAttributes(category: string | undefined, input: unknown)
     const v = clean(rule, (input as Record<string, unknown>)[key]);
     if (v !== undefined) out[key] = v;
   }
+  if (category === 'goods' && out.itemType !== undefined && !isGoodsType(subcategory, String(out.itemType).toLowerCase())) delete out.itemType;
+  else if (out.itemType !== undefined) out.itemType = String(out.itemType).toLowerCase();
   return out;
 }
 
@@ -160,6 +168,9 @@ export function attributeFilterClauses(filters: Record<string, unknown>): Attrib
   }
   if (filters.visa === 'true') out.push({ sql: "listing.attributes->>'visa' = 'true'", params: {} });
   enumFilter('serviceType', SERVICE_TYPES, 'attrServiceType');
+  // Goods item type (used with a sub-category); only slug characters reach the query.
+  const itemType = typeof filters.itemType === 'string' ? filters.itemType.toLowerCase() : '';
+  if (/^[a-z0-9-]{1,40}$/.test(itemType)) out.push({ sql: "listing.attributes->>'itemType' = :attrItemType", params: { attrItemType: itemType } });
   if (filters.licensed === 'true') out.push({ sql: "listing.attributes->>'licensed' = 'true'", params: {} });
   if (filters.sameDay === 'true') out.push({ sql: "listing.attributes->>'sameDay' = 'true'", params: {} });
 
@@ -183,5 +194,5 @@ export const ATTRIBUTE_FILTER_KEYS = [
   'make', 'model', 'yearMin', 'yearMax', 'mileageMax', 'transmission', 'fuel', 'bodyType',
   'purpose', 'propertyType', 'bedrooms', 'furnished',
   'jobType', 'workMode', 'experience', 'sector', 'salaryFrom', 'visa',
-  'serviceType', 'licensed', 'sameDay',
+  'serviceType', 'licensed', 'sameDay', 'itemType',
 ] as const;

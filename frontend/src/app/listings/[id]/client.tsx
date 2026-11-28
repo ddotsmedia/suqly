@@ -120,7 +120,7 @@ export default function ListingDetailContent() {
   const priceText =
     noPriceLabel(listing.category, listing.price, listing.attributes)
       ?? `${listing.currency || 'AED'} ${Number(listing.price).toLocaleString('en-US')}${priceSuffix(listing.category, listing.attributes)}`;
-  const details = attributeRows(listing.category, listing.attributes);
+  const details = attributeRows(listing.category, listing.attributes, listing.subcategory);
   const financeKind = financeKindFor(listing.category, listing.attributes);
   const emirateName = findEmirate(listing.emirate)?.name ?? listing.emirate;
   const memberSince = listing.user?.createdAt

@@ -64,7 +64,7 @@ export function rowProblem(d: Record<string, any>): string | null {
   if (d.condition && !LISTING_CONDITIONS.includes(d.condition)) return `Condition must be one of: ${LISTING_CONDITIONS.join(', ')}`;
   if (!LISTING_CATEGORIES.includes(d.category)) return `Category must be one of: ${LISTING_CATEGORIES.join(', ')}`;
   const given = Object.keys(d.attributes ?? {}).filter((k) => d.attributes[k] !== '');
-  const kept = sanitizeAttributes(d.category, d.attributes);
+  const kept = sanitizeAttributes(d.category, d.attributes, d.subcategory);
   const dropped = given.filter((k) => kept[k] === undefined && ['motors', 'property', 'jobs'].includes(d.category));
   if (dropped.length) return `Check these values: ${dropped.join(', ')}`;
   return null;

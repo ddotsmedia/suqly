@@ -1,3 +1,4 @@
+import { goodsTypeName } from './goods-taxonomy';
 // Motors and property details shared by the sell form, listing pages, cards and filters.
 // Keys and allowed values match backend/src/listings/listing-attributes.ts.
 
@@ -74,7 +75,8 @@ export const SERVICE_TYPES = {
   movers: 'Movers & packers', cleaning: 'Cleaning', ac_repair: 'AC repair & service', handyman: 'Handyman',
   plumbing: 'Plumbing', electrical: 'Electrician', painting: 'Painting', pest_control: 'Pest control', carpentry: 'Carpentry',
   tutoring: 'Tutoring & lessons', beauty: 'Beauty at home', car_service: 'Car service & wash', it_repair: 'Phone & computer repair',
-  events: 'Events & photography', pets: 'Pet care', other: 'Other services',
+  events: 'Events & photography', pets: 'Pet care', domestic: 'Maids & nannies', pro_services: 'PRO & visa services',
+  consultancy: 'Business & consultancy', health: 'Health & wellbeing', web: 'Web & app development', other: 'Other services',
 } as const;
 export const PRICE_UNITS = { fixed: 'Fixed price', hour: 'Per hour', visit: 'Per visit', day: 'Per day', quote: 'On quote' } as const;
 const UNIT_SUFFIX: Record<string, string> = { hour: ' / hour', visit: ' / visit', day: ' / day' };
@@ -146,11 +148,13 @@ export function attributeSummary(category: string | undefined, a: Attributes | u
 }
 
 // Label/value rows for the listing page "Key details" panel.
-export function attributeRows(category: string | undefined, a: Attributes | undefined): { label: string; value: string }[] {
+export function attributeRows(category: string | undefined, a: Attributes | undefined, subcategory?: string | null): { label: string; value: string }[] {
   if (!a) return [];
   const rows: { label: string; value: string }[] = [];
   const add = (label: string, value: string | undefined) => value && rows.push({ label, value });
-  if (category === 'motors') {
+  if (category === 'goods') {
+    add(subcategory === 'mobile-phones' || subcategory === 'tablets' ? 'Brand' : 'Type', goodsTypeName(subcategory, a.itemType));
+  } else if (category === 'motors') {
     add('Make', a.make ? String(a.make) : undefined);
     add('Model', a.model ? String(a.model) : undefined);
     add('Year', a.year ? String(a.year) : undefined);

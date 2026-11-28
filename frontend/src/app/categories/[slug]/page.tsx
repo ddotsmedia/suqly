@@ -10,6 +10,7 @@ import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
 import { CATEGORIES, EMIRATES, fetchListingsFiltered, findCategory } from '@/lib/site';
 import { findSubcategory, subcategoriesFor } from '@/lib/subcategories';
+import { goodsTypes } from '@/lib/goods-taxonomy';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
 import { categorySeo } from '@/lib/seo-keywords';
 
@@ -38,19 +39,26 @@ export default async function CategoryPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ sub?: string }>;
+  searchParams: Promise<{ sub?: string; type?: string }>;
 }) {
   const { slug } = await params;
-  const { sub } = await searchParams;
+  const { sub, type } = await searchParams;
   const category = findCategory(slug);
   if (!category) notFound();
 
   // Ignore unknown ?sub= values so a bad link shows the full category instead of nothing.
   const subcategory = findSubcategory(category.slug, sub);
+  // Goods have a third level (brand or item type); unknown ?type= values are ignored too.
+  const types = category.slug === 'goods' ? goodsTypes(subcategory?.slug) : [];
+  const itemType = types.find((t) => t.slug === type);
   const listings = await fetchListingsFiltered({
     category: category.slug,
     subcategory: subcategory?.slug,
+    itemType: itemType?.slug,
   });
+  const chip = (active: boolean) =>
+    `whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${active ? 'bg-gray-900 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`;
+  const subChips = subcategoriesFor(category.slug);
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -88,7 +96,7 @@ export default async function CategoryPage({
           >
             All {category.name.toLowerCase()}
           </Link>
-          {subcategoriesFor(category.slug).map((s) => (
+          {subChips.map((s) => (
             <Link
               role="listitem"
               key={s.slug}
@@ -100,12 +108,30 @@ export default async function CategoryPage({
             </Link>
           ))}
         </div>
+        {types.length > 0 && subcategory && (
+          <div className="mt-3 flex flex-wrap gap-2" role="list" aria-label={`${subcategory.name} by type`}>
+            <Link role="listitem" href={`/categories/${category.slug}?sub=${subcategory.slug}`} aria-current={!itemType ? 'page' : undefined} className={chip(!itemType).replace('px-4 py-2', 'px-3 py-1.5')}>
+              All {subcategory.name.toLowerCase()}
+            </Link>
+            {types.map((t) => (
+              <Link
+                role="listitem"
+                key={t.slug}
+                href={`/categories/${category.slug}?sub=${subcategory.slug}&type=${t.slug}`}
+                aria-current={itemType?.slug === t.slug ? 'page' : undefined}
+                className={chip(itemType?.slug === t.slug).replace('px-4 py-2', 'px-3 py-1.5')}
+              >
+                {t.name}
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="max-w-6xl mx-auto px-4 py-8">
         <div className="mb-5 flex items-end justify-between gap-4">
           <h2 className="text-2xl font-bold text-gray-900">
-            {subcategory ? subcategory.name : `Latest ${category.name.toLowerCase()}`}
+            {itemType ? `${itemType.name} · ${subcategory!.name}` : subcategory ? subcategory.name : `Latest ${category.name.toLowerCase()}`}
           </h2>
           <Link href={`/listings?category=${category.slug}`} className="shrink-0 text-sm font-semibold text-blue-700 hover:text-blue-800">
             Filter and sort →
@@ -113,7 +139,7 @@ export default async function CategoryPage({
         </div>
         <ListingCards
           listings={listings}
-          emptyText={`No ${subcategory ? subcategory.name.toLowerCase() : category.name.toLowerCase()} listings yet. Be the first to post one.`}
+          emptyText={`No ${itemType ? itemType.name.toLowerCase() : subcategory ? subcategory.name.toLowerCase() : category.name.toLowerCase()} listings yet. Be the first to post one.`}
         />
       </section>
 
