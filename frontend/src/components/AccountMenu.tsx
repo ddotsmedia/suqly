@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
-  BadgeCheck, Bell, BriefcaseBusiness, FileUser, Bookmark, ChevronDown, ClipboardList, Heart, HandCoins, LineChart, LogOut, Megaphone, MessageCircle,
+  BadgeCheck, Bell, BriefcaseBusiness, CalendarDays, FileUser, Bookmark, ChevronDown, ClipboardList, Heart, HandCoins, LineChart, LogOut, Megaphone, MessageCircle,
   Search, Settings, Store, UserRound,
 } from 'lucide-react';
 import { apiCall } from '@/lib/api';
@@ -32,6 +32,7 @@ export function accountLinks(userId: number | null): Item[][] {
     [
       { href: '/account/applications', label: 'My job applications', icon: BriefcaseBusiness },
       { href: '/account/job-profile', label: 'My job profile', icon: FileUser },
+      { href: '/account/bookings', label: 'My bookings', icon: CalendarDays },
     ],
     [
       { href: '/seller/performance', label: 'Ad performance', icon: ClipboardList },
