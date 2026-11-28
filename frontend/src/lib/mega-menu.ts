@@ -1,0 +1,114 @@
+import { BODY_SLUGS, BODY_SEO } from './seo-keywords';
+import { COMMUNITIES, EMIRATES } from './site';
+import { subcategoriesFor } from './subcategories';
+import { CAR_MAKES, JOB_SECTORS, makeSlug, SERVICE_TYPES } from './verticals';
+
+export type MegaLink = { label: string; href: string };
+export type MegaSection = { title: string; links: MegaLink[]; viewAll?: string; group?: string };
+export type MegaMenu = { label: string; href: string; sections: MegaSection[] };
+
+const without = <T extends Record<string, string>>(o: T, skip = 'other') =>
+  Object.entries(o).filter(([k]) => k !== skip) as [string, string][];
+const emirateLinks = (base: string) => EMIRATES.map((e) => ({ label: e.name, href: `${base}/${e.slug}` }));
+
+// The header's mega menus (like Dubizzle's): a list of sections on the left, their links on the
+// right. Every link goes to a page that already exists.
+export const MEGA_MENUS: MegaMenu[] = [
+  {
+    label: 'Motors',
+    href: '/motors',
+    sections: [
+      { title: 'Popular makes', links: CAR_MAKES.filter((m) => m !== 'Other').slice(0, 24).map((m) => ({ label: m, href: `/motors/${makeSlug(m)}` })), viewAll: '/motors' },
+      { title: 'Body type', links: BODY_SLUGS.map((t) => ({ label: BODY_SEO[t].plural, href: `/motors/body/${t}` })), viewAll: '/motors' },
+      { title: 'Browse motors', links: subcategoriesFor('motors').map((s) => ({ label: s.name, href: `/categories/motors?sub=${s.slug}` })), viewAll: '/categories/motors' },
+      {
+        title: 'Buy & sell tools',
+        links: [
+          { label: 'Sell your car', href: '/sell/new?category=motors' },
+          { label: 'Price guide', href: '/price-guide' },
+          { label: 'Sold prices', href: '/sold' },
+          { label: 'Compare listings', href: '/compare' },
+          { label: 'Price drops', href: '/deals' },
+        ],
+      },
+    ],
+  },
+  {
+    label: 'Property',
+    href: '/property',
+    sections: [
+      {
+        title: 'Rent or buy',
+        links: [
+          { label: 'Property for rent', href: '/property/rent' },
+          { label: 'Property for sale', href: '/property/sale' },
+          ...subcategoriesFor('property').map((s) => ({ label: s.name, href: `/categories/property?sub=${s.slug}` })),
+        ],
+        viewAll: '/property',
+      },
+      { title: 'Popular areas', links: COMMUNITIES.slice(0, 22).map((c) => ({ label: c.name, href: `/communities/${c.slug}` })), viewAll: '/communities' },
+      { title: 'Landlords & agents', links: [{ label: 'List a property', href: '/sell/new?category=property' }, { label: 'Area guides', href: '/communities' }, { label: 'Price guide', href: '/price-guide' }] },
+    ],
+  },
+  {
+    label: 'Jobs',
+    href: '/jobs',
+    sections: [
+      { title: 'Jobs by category', group: 'Job seekers', links: without(JOB_SECTORS).map(([k, v]) => ({ label: v, href: `/jobs/${k}` })), viewAll: '/jobs' },
+      { title: 'Jobs by emirate', group: 'Job seekers', links: emirateLinks('/jobs'), viewAll: '/jobs' },
+      {
+        title: 'My job search',
+        group: 'Job seekers',
+        links: [
+          { label: 'My job profile & CV', href: '/account/job-profile' },
+          { label: 'My job applications', href: '/account/applications' },
+          { label: 'Saved searches', href: '/saved-searches' },
+        ],
+      },
+      {
+        title: 'Hire with Suqly',
+        group: 'Recruiters',
+        links: [
+          { label: 'Post a job', href: '/sell/new?category=jobs' },
+          { label: 'View applicants', href: '/account/applications?tab=received' },
+          { label: 'How Suqly works', href: '/how-it-works' },
+        ],
+      },
+    ],
+  },
+  {
+    label: 'Classifieds',
+    href: '/categories/goods',
+    sections: [
+      { title: 'Buy & sell', links: subcategoriesFor('goods').map((s) => ({ label: s.name, href: `/categories/goods?sub=${s.slug}` })), viewAll: '/categories/goods' },
+      {
+        title: 'Deals & more',
+        links: [
+          { label: 'Price drops', href: '/deals' },
+          { label: 'Free stuff', href: '/free' },
+          { label: 'Wanted', href: '/wanted' },
+          { label: 'Stores & dealers', href: '/stores' },
+          { label: 'Recently sold', href: '/sold' },
+        ],
+      },
+      { title: 'Businesses', links: subcategoriesFor('businesses').map((s) => ({ label: `Business ${s.name.toLowerCase()}`, href: `/categories/businesses?sub=${s.slug}` })), viewAll: '/categories/businesses' },
+      { title: 'By emirate', links: EMIRATES.map((e) => ({ label: e.name, href: `/emirates/${e.slug}` })), viewAll: '/emirates' },
+    ],
+  },
+  {
+    label: 'Services',
+    href: '/services',
+    sections: [
+      { title: 'Services by type', links: without(SERVICE_TYPES).map(([k, v]) => ({ label: v, href: `/services/${k}` })), viewAll: '/services' },
+      { title: 'Services by emirate', links: emirateLinks('/services'), viewAll: '/services' },
+      {
+        title: 'Bookings',
+        links: [
+          { label: 'My bookings', href: '/account/bookings' },
+          { label: 'Booking requests', href: '/account/bookings?tab=requests' },
+          { label: 'Offer a service', href: '/sell/new?category=services' },
+        ],
+      },
+    ],
+  },
+];
