@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { arabicPathFor } from '@/i18n/ar';
-import { CirclePlus, Menu, Search, UserRound, X } from 'lucide-react';
+import { CirclePlus, LogOut, Menu, Search, X } from 'lucide-react';
+import AccountMenu, { accountLinks, useSignOut } from './AccountMenu';
+import { currentUserId } from '@/lib/messagesSocket';
 import { CATEGORIES, EMIRATES } from '@/lib/site';
 
 function SearchForm({ id, className = '' }: { id: string; className?: string }) {
@@ -27,15 +29,21 @@ function SearchForm({ id, className = '' }: { id: string; className?: string }) 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [userId, setUserId] = useState<number | null>(null);
+  const signOut = useSignOut();
   // The Arabic version of this page where one exists, otherwise the Arabic home page.
   const arabicHref = arabicPathFor(usePathname() ?? '/') ?? '/ar';
 
   useEffect(() => {
     try {
       setSignedIn(Boolean(localStorage.getItem('auth_token')));
+      setUserId(currentUserId());
     } catch {
       setSignedIn(false);
     }
+    const out = () => setSignedIn(false);
+    window.addEventListener('suqly:signed-out', out);
+    return () => window.removeEventListener('suqly:signed-out', out);
   }, []);
 
   const navLink = 'text-gray-700 hover:text-blue-600 font-medium transition';
@@ -99,13 +107,7 @@ export default function Header() {
               <CirclePlus className="h-4 w-4" aria-hidden="true" /> Post an ad
             </Link>
             {signedIn ? (
-              <Link
-                href="/seller/dashboard"
-                aria-label="My account"
-                className="inline-flex h-11 items-center gap-1.5 rounded-lg border-2 border-blue-600 px-3 sm:px-4 text-sm font-semibold text-blue-600 hover:bg-blue-50"
-              >
-                <UserRound className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">My account</span>
-              </Link>
+              <AccountMenu />
             ) : (
               <Link
                 href="/auth"
@@ -130,6 +132,21 @@ export default function Header() {
         {menuOpen && (
           <div id="mobile-menu" className="lg:hidden mt-3 border-t border-gray-100 pt-3 pb-2 space-y-3">
             <SearchForm id="mobile-search" className="md:hidden" />
+            {signedIn && (
+              <nav aria-label="My account" className="rounded-xl border border-gray-200 p-2">
+                <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">My account</p>
+                <div className="grid grid-cols-2 gap-1">
+                  {accountLinks(userId).flat().map(({ href, label, icon: Icon }) => (
+                    <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-2 py-2.5 text-sm font-medium text-gray-800 hover:bg-blue-50">
+                      <Icon className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" /> {label}
+                    </Link>
+                  ))}
+                  <button type="button" onClick={() => { setMenuOpen(false); signOut(); }} className="flex items-center gap-2 rounded-lg px-2 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50">
+                    <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" /> Sign out
+                  </button>
+                </div>
+              </nav>
+            )}
             <nav className="grid grid-cols-2 gap-2" aria-label="Mobile">
               {[
                 ['/listings', 'Browse'],
@@ -145,13 +162,8 @@ export default function Header() {
                 ['/price-guide', 'Price guide'],
                 ['/categories', 'Categories'],
                 ['/emirates', 'Emirates'],
-                ['/messages', 'Messages'],
-                ['/notifications', 'Notifications'],
-                ['/wishlist', 'Saved items'],
-                ['/offers', 'My offers'],
-                ['/recently-viewed', 'Recently viewed'],
+                ...(signedIn ? [] : [['/messages', 'Messages'], ['/wishlist', 'Saved items']]),
                 ['/invite', 'Invite friends'],
-                ['/account', 'Account settings'],
                 ['/help', 'Help'],
               ].map(([href, label]) => (
                 <Link key={href} href={href} className="rounded-lg bg-gray-50 px-3 py-3 font-medium text-gray-800 hover:bg-blue-50">
@@ -170,7 +182,7 @@ export default function Header() {
                 href={signedIn ? '/seller/dashboard' : '/auth'}
                 className="inline-flex items-center justify-center rounded-lg border-2 border-blue-600 px-3 py-3 font-semibold text-blue-600"
               >
-                {signedIn ? 'My account' : 'Register / Sign in'}
+                {signedIn ? 'My ads' : 'Register / Sign in'}
               </Link>
             </div>
           </div>
