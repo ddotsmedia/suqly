@@ -23,6 +23,7 @@ import ListingQuestions from '@/components/ListingQuestions';
 import { attributeRows, priceSuffix, noPriceLabel } from '@/lib/verticals';
 import { currentUserId } from '@/lib/messagesSocket';
 import { ApplyForJob, JobApplicantsLink } from '@/components/jobs/ApplyForJob';
+import { BookingRequestsLink, BookService } from '@/components/bookings/BookService';
 
 export default function ListingDetailContent() {
   const params = useParams();
@@ -127,9 +128,13 @@ export default function ListingDetailContent() {
     : null;
 
   const isJob = listing.category === 'jobs';
+  const isService = listing.category === 'services';
+  // Jobs and services need room for a form, so on phones it sits in the page, not the bottom bar.
+  const inPageAction = (isJob || isService) && !isOwner && listing.status === 'active';
   const contactAction = isOwner ? (
     <div className="space-y-2">
       {isJob && <JobApplicantsLink listingId={listing.id} />}
+      {isService && <BookingRequestsLink listingId={listing.id} />}
       <Link href={`/listings/${listing.id}/edit`} className="block w-full rounded-xl bg-gray-900 px-5 py-3 text-center font-semibold text-white hover:bg-gray-800">
         Edit your listing
       </Link>
@@ -144,6 +149,13 @@ export default function ListingDetailContent() {
     <p className="rounded-xl bg-gray-100 px-5 py-3 text-center font-semibold text-gray-600">Not public yet</p>
   ) : sold ? (
     <p className="rounded-xl bg-gray-100 px-5 py-3 text-center font-semibold text-gray-600">This item has been sold</p>
+  ) : isService && listing.status === 'active' ? (
+    <div className="space-y-2">
+      <BookService listingId={listing.id} title={listing.title} />
+      <Link href={chatHref} className="block w-full rounded-xl border border-gray-300 px-5 py-3 text-center font-semibold text-gray-800 hover:bg-gray-50">
+        Chat with provider
+      </Link>
+    </div>
   ) : isJob && listing.status === 'active' ? (
     <div className="space-y-2">
       <ApplyForJob listingId={listing.id} title={listing.title} />
@@ -238,8 +250,7 @@ export default function ListingDetailContent() {
             </div>
           </dl>
 
-          {/* Job applications need room for the form, so on phones they sit in the page, not the bottom bar. */}
-          <div id="apply" className={`mt-5 scroll-mt-24 ${isJob && !isOwner ? '' : 'hidden md:block'}`}>{contactAction}</div>
+          <div id="apply" className={`mt-5 scroll-mt-24 ${inPageAction ? '' : 'hidden md:block'}`}>{contactAction}</div>
           {canOffer && <MakeOffer chatHref={chatHref} price={listing.price} />}
 
           {listing.userId && (
@@ -344,8 +355,8 @@ export default function ListingDetailContent() {
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 truncate font-bold text-gray-900">{priceText}</p>
           <div className="w-1/2">
-            {isJob && !isOwner && listing.status === 'active' ? (
-              <a href="#apply" className="block w-full rounded-xl bg-emerald-600 px-5 py-3 text-center font-semibold text-white hover:bg-emerald-700">Apply now</a>
+            {inPageAction ? (
+              <a href="#apply" className="block w-full rounded-xl bg-emerald-600 px-5 py-3 text-center font-semibold text-white hover:bg-emerald-700">{isJob ? 'Apply now' : 'Book now'}</a>
             ) : (
               contactAction
             )}
