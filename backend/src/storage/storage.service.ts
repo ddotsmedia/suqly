@@ -45,6 +45,11 @@ export class StorageService implements OnModuleInit {
         region: 'auto',
         endpoint: this.r2.endpoint,
         credentials: { accessKeyId: this.r2.accessKeyId, secretAccessKey: this.r2.secretAccessKey },
+        // AWS SDK 3.729+ adds CRC32 checksums to every request by default. R2 can reject them, and in
+        // presigned URLs the checksum is of an empty body, so a browser's real upload never matches.
+        // Only send checksums when an operation requires one (Cloudflare's recommended setting).
+        requestChecksumCalculation: 'WHEN_REQUIRED',
+        responseChecksumValidation: 'WHEN_REQUIRED',
       })
     : null;
   private readonly uploadDir = path.join(process.cwd(), 'uploads');

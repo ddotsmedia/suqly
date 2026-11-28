@@ -49,4 +49,23 @@ describe('StorageService', () => {
     await expect(storage.put('../etc/passwd', Buffer.from('x'))).rejects.toThrow();
     await expect(storage.remove('http://localhost:3001/uploads/missing.webp')).resolves.toBeUndefined();
   });
+
+  // R2 rejects the CRC32 checksums new AWS SDKs add by default; video links signed with one never work.
+  it('sends no default checksums to R2, in uploads or signed links', async () => {
+    process.env = { ...saved, ...R2 };
+    const service: any = new StorageService();
+    const url = await service.presignPut('videos/1-abc.mp4', 'video/mp4', 1000);
+    expect(url).not.toMatch(/checksum/i);
+    const seen: string[] = [];
+    service.client.middlewareStack.add(
+      () => async (args: any) => {
+        seen.push(...Object.keys(args.request.headers));
+        throw new Error('stop before network');
+      },
+      { step: 'finalizeRequest', priority: 'low' },
+    );
+    await expect(service.put('listings/abc.webp', Buffer.from('x'))).rejects.toThrow('stop before network');
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.filter((h) => /checksum/i.test(h))).toEqual([]);
+  });
 });
