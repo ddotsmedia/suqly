@@ -23,6 +23,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     this.logger.error(`${request.method} ${request.url} - ${status}: ${message}`);
+    // Unexpected errors reach visitors as a generic 500; log what actually failed (name, message,
+    // top of the stack) so it can be diagnosed. Never sent to the client.
+    if (status >= 500 && !(exception instanceof HttpException)) {
+      const err = exception as { name?: string; message?: string; stack?: string; Code?: string; $metadata?: { httpStatusCode?: number } };
+      const extra = [err?.Code && `code=${err.Code}`, err?.$metadata?.httpStatusCode && `upstream=${err.$metadata.httpStatusCode}`].filter(Boolean).join(' ');
+      this.logger.error(`  cause: ${err?.name ?? 'Error'}: ${String(err?.message ?? exception).slice(0, 500)}${extra ? ` (${extra})` : ''}`, err?.stack?.split('\n').slice(1, 6).join('\n'));
+    }
 
     response.status(status).json({
       success: false,

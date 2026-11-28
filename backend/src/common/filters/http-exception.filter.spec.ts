@@ -24,4 +24,16 @@ describe('HttpExceptionFilter', () => {
     expect(res.status).toHaveBeenCalledWith(429);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Please wait a minute before requesting another code' }));
   });
+
+  it('logs the real cause of a 500 (e.g. an R2 error) but sends visitors only a generic message', () => {
+    const { res, host: h } = host();
+    const filter = new HttpExceptionFilter();
+    const logged: string[] = [];
+    (filter as any).logger = { error: (m: string) => logged.push(m) };
+    const r2 = Object.assign(new Error('The AWS Access Key Id you provided does not exist'), { name: 'InvalidAccessKeyId', Code: 'InvalidAccessKeyId', $metadata: { httpStatusCode: 403 } });
+    filter.catch(r2, h);
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Internal server error' }));
+    expect(logged.join('\n')).toContain('InvalidAccessKeyId: The AWS Access Key Id you provided does not exist (code=InvalidAccessKeyId upstream=403)');
+  });
 });
