@@ -1,0 +1,229 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { In, Repository } from 'typeorm';
+import { Listing } from '../listings/listing.entity';
+import { Notification } from '../notifications/notification.entity';
+import { APPLICATION_STATUSES, ApplicationStatus, JobApplication, JobCv, JobProfile, VISA_STATUSES } from './job.entities';
+
+export const CV_MAX_BYTES = 2 * 1024 * 1024;
+// Same slugs as the site's emirate list (frontend lib/site.ts).
+const EMIRATES = ['dubai', 'abudhabi', 'sharjah', 'ajman', 'umm_al_quwain', 'ras_al_khaimah', 'fujairah', 'al_ain'];
+// Statuses the employer can set; "withdrawn" belongs to the applicant, "submitted" to the system.
+const EMPLOYER_STATUSES: ApplicationStatus[] = ['viewed', 'shortlisted', 'rejected'];
+
+const text = (v: unknown, max: number): string | null => {
+  if (typeof v !== 'string') return null;
+  const t = v.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+  return t || null;
+};
+
+// Validates and tidies the profile form. Unknown fields are dropped.
+export function cleanProfile(input: any) {
+  const fullName = text(input?.fullName, 80);
+  if (!fullName || fullName.length < 2) throw new BadRequestException('Enter your full name.');
+  const years = input?.experienceYears === '' || input?.experienceYears == null ? null : Number(input.experienceYears);
+  if (years !== null && !(Number.isInteger(years) && years >= 0 && years <= 50)) throw new BadRequestException('Years of experience must be between 0 and 50.');
+  const emirate = EMIRATES.includes(input?.emirate) ? input.emirate : null;
+  const visaStatus = (VISA_STATUSES as readonly string[]).includes(input?.visaStatus) ? input.visaStatus : null;
+  const skills = text(input?.skills, 300);
+  return { fullName, headline: text(input?.headline, 120), emirate, experienceYears: years, visaStatus, skills, summary: text(input?.summary, 2000) };
+}
+
+export const isPdf = (buf: Buffer | undefined) => !!buf && buf.length > 4 && buf.subarray(0, 5).toString('latin1') === '%PDF-';
+
+@Injectable()
+export class JobApplicationsService {
+  constructor(
+    @InjectRepository(JobProfile) private profiles: Repository<JobProfile>,
+    @InjectRepository(JobCv) private cvs: Repository<JobCv>,
+    @InjectRepository(JobApplication) private applications: Repository<JobApplication>,
+    @InjectRepository(Listing) private listings: Repository<Listing>,
+    @InjectRepository(Notification) private notifications: Repository<Notification>,
+  ) {}
+
+  private notify(userId: number, title: string, body: string) {
+    return this.notifications.save(this.notifications.create({ userId, title, body, topic: 'jobs' }));
+  }
+
+  private async cvMeta(cvId: number | null) {
+    if (!cvId) return null;
+    const cv = await this.cvs.findOne({ where: { id: cvId }, select: ['id', 'fileName', 'sizeBytes', 'createdAt'] });
+    return cv ? { id: Number(cv.id), fileName: cv.fileName, sizeBytes: cv.sizeBytes, uploadedAt: cv.createdAt } : null;
+  }
+
+  // ---- Profile ----
+
+  async getProfile(userId: number) {
+    const p = await this.profiles.findOne({ where: { userId } });
+    if (!p) return null;
+    return { ...p, userId: Number(p.userId), cvId: p.cvId ? Number(p.cvId) : null, cv: await this.cvMeta(p.cvId) };
+  }
+
+  async saveProfile(userId: number, input: unknown) {
+    const values = cleanProfile(input);
+    const existing = await this.profiles.findOne({ where: { userId } });
+    await this.profiles.save({ ...(existing ?? {}), ...values, userId });
+    return this.getProfile(userId);
+  }
+
+  async uploadCv(userId: number, file: { buffer?: Buffer; originalname?: string; size?: number } | undefined) {
+    if (!file?.buffer?.length) throw new BadRequestException('Choose a PDF file.');
+    if (file.buffer.length > CV_MAX_BYTES) throw new BadRequestException('The CV must be 2 MB or smaller.');
+    if (!isPdf(file.buffer)) throw new BadRequestException('The CV must be a PDF file.');
+    const profile = await this.profiles.findOne({ where: { userId } });
+    if (!profile) throw new BadRequestException('Save your job profile first, then add your CV.');
+    const name = (file.originalname ?? 'cv.pdf').replace(/[^\w .()-]+/g, '_').slice(0, 100) || 'cv.pdf';
+    const cv = await this.cvs.save(this.cvs.create({ userId, fileName: name.toLowerCase().endsWith('.pdf') ? name : `${name}.pdf`, sizeBytes: file.buffer.length, data: file.buffer }));
+    await this.profiles.update({ userId }, { cvId: cv.id });
+    await this.pruneCvs(userId);
+    return this.getProfile(userId);
+  }
+
+  async removeCv(userId: number) {
+    await this.profiles.update({ userId }, { cvId: null });
+    await this.pruneCvs(userId);
+    return this.getProfile(userId);
+  }
+
+  // Deletes the person's old CVs that no profile or application still points to.
+  private async pruneCvs(userId: number) {
+    const [profile, mine, used] = await Promise.all([
+      this.profiles.findOne({ where: { userId }, select: ['userId', 'cvId'] }),
+      this.cvs.find({ where: { userId }, select: ['id'] }),
+      this.applications.find({ where: { applicantId: userId }, select: ['id', 'cvId'] }),
+    ]);
+    const keep = new Set([profile?.cvId, ...used.map((a) => a.cvId)].filter(Boolean).map(Number));
+    const drop = mine.map((c) => Number(c.id)).filter((id) => !keep.has(id));
+    if (drop.length) await this.cvs.delete({ id: In(drop) });
+  }
+
+  // The CV file, for its owner or an employer it was sent to.
+  async downloadCv(viewerId: number, cvId: number) {
+    const cv = await this.cvs.findOne({ where: { id: cvId }, select: ['id', 'userId', 'fileName', 'sizeBytes', 'data'] });
+    if (!cv) throw new NotFoundException('CV not found');
+    const own = Number(cv.userId) === viewerId;
+    const sentToViewer = !own && (await this.applications.count({ where: { cvId, employerId: viewerId } })) > 0;
+    if (!own && !sentToViewer) throw new NotFoundException('CV not found');
+    return { fileName: cv.fileName, data: cv.data };
+  }
+
+  // ---- Applying ----
+
+  async apply(userId: number, listingId: number, coverNote: unknown) {
+    const listing = await this.listings.findOne({ where: { id: listingId }, select: ['id', 'userId', 'title', 'category', 'status'] });
+    if (!listing || listing.category !== 'jobs') throw new NotFoundException('Job ad not found');
+    if (listing.status !== 'active') throw new BadRequestException('This job is no longer taking applications.');
+    if (Number(listing.userId) === userId) throw new BadRequestException("You can't apply to your own job ad.");
+    const profile = await this.profiles.findOne({ where: { userId } });
+    if (!profile) throw new BadRequestException('Create your job profile first.');
+    if (!profile.cvId && !profile.summary) throw new BadRequestException('Add your CV or a short summary to your job profile first.');
+    const existing = await this.applications.findOne({ where: { listingId, applicantId: userId } });
+    if (existing && existing.status !== 'withdrawn') throw new ConflictException('You have already applied for this job.');
+
+    const snapshot = {
+      fullName: profile.fullName, headline: profile.headline, emirate: profile.emirate, experienceYears: profile.experienceYears,
+      visaStatus: profile.visaStatus, skills: profile.skills, summary: profile.summary,
+    };
+    const note = text(coverNote, 1000);
+    const saved = existing
+      ? await this.applications.save({ ...existing, status: 'submitted' as const, coverNote: note, profile: snapshot, cvId: profile.cvId, createdAt: new Date() })
+      : await this.applications.save(this.applications.create({ listingId, applicantId: userId, employerId: Number(listing.userId), status: 'submitted', coverNote: note, profile: snapshot, cvId: profile.cvId }));
+    await this.notify(Number(listing.userId), 'New job applicant', `${profile.fullName} applied for "${listing.title}". See applicants from My job applications.`);
+    return { id: Number(saved.id), status: saved.status };
+  }
+
+  async withdraw(userId: number, id: number) {
+    const app = await this.applications.findOne({ where: { id, applicantId: userId } });
+    if (!app) throw new NotFoundException('Application not found');
+    if (app.status === 'withdrawn') return { id, status: 'withdrawn' };
+    await this.applications.update(id, { status: 'withdrawn' });
+    return { id, status: 'withdrawn' };
+  }
+
+  async myApplicationFor(userId: number, listingId: number) {
+    const app = await this.applications.findOne({ where: { listingId, applicantId: userId }, select: ['id', 'status', 'createdAt'] });
+    return app ? { id: Number(app.id), status: app.status, appliedAt: app.createdAt } : null;
+  }
+
+  // The applicant's side: every job they applied for, newest first.
+  async mine(userId: number) {
+    const apps = await this.applications.find({ where: { applicantId: userId }, order: { createdAt: 'DESC' }, take: 200 });
+    const listings = apps.length
+      ? await this.listings.find({ where: { id: In(apps.map((a) => a.listingId)) }, select: ['id', 'title', 'status', 'emirate', 'price', 'currency', 'attributes'] })
+      : [];
+    const byId = new Map(listings.map((l) => [Number(l.id), l]));
+    return apps.map((a) => {
+      const l = byId.get(Number(a.listingId));
+      return {
+        id: Number(a.id), status: a.status, appliedAt: a.createdAt, updatedAt: a.updatedAt, coverNote: a.coverNote,
+        job: l ? { id: Number(l.id), title: l.title, company: (l.attributes as any)?.company ?? null, emirate: l.emirate, salary: l.price, currency: l.currency, open: l.status === 'active' } : null,
+      };
+    });
+  }
+
+  // The employer's side: applicants across their job ads (or one ad), newest first.
+  // Opening the list marks new applications as viewed, so applicants see their CV was seen.
+  async received(employerId: number, listingId?: number) {
+    const where: any = { employerId };
+    if (listingId) where.listingId = listingId;
+    const apps = await this.applications.find({ where, order: { createdAt: 'DESC' }, take: 500 });
+    const visible = apps.filter((a) => a.status !== 'withdrawn');
+    const fresh = visible.filter((a) => a.status === 'submitted').map((a) => a.id);
+    if (fresh.length) await this.applications.update({ id: In(fresh), status: 'submitted' }, { status: 'viewed' });
+
+    const [listings, cvs] = await Promise.all([
+      visible.length ? this.listings.find({ where: { id: In([...new Set(visible.map((a) => a.listingId))]) }, select: ['id', 'title', 'status'] }) : [],
+      visible.some((a) => a.cvId) ? this.cvs.find({ where: { id: In(visible.filter((a) => a.cvId).map((a) => a.cvId)) }, select: ['id', 'fileName', 'sizeBytes'] }) : [],
+    ]);
+    const listingById = new Map<number, Listing>((listings as Listing[]).map((l) => [Number(l.id), l] as const));
+    const cvById = new Map<number, JobCv>((cvs as JobCv[]).map((c) => [Number(c.id), c] as const));
+    return visible.map((a) => {
+      const l = listingById.get(Number(a.listingId));
+      const cv = a.cvId ? cvById.get(Number(a.cvId)) : undefined;
+      return {
+        id: Number(a.id), status: fresh.includes(a.id) ? 'viewed' : a.status, appliedAt: a.createdAt, coverNote: a.coverNote,
+        applicantId: Number(a.applicantId), profile: a.profile,
+        cv: cv ? { id: Number(cv.id), fileName: cv.fileName, sizeBytes: cv.sizeBytes } : null,
+        job: l ? { id: Number(l.id), title: l.title, open: l.status === 'active' } : null,
+      };
+    });
+  }
+
+  async setStatus(employerId: number, id: number, status: unknown) {
+    if (!EMPLOYER_STATUSES.includes(status as ApplicationStatus)) throw new BadRequestException(`Status must be one of: ${EMPLOYER_STATUSES.join(', ')}`);
+    const app = await this.applications.findOne({ where: { id } });
+    if (!app || Number(app.employerId) !== employerId) throw new NotFoundException('Application not found');
+    if (app.status === 'withdrawn') throw new BadRequestException('The applicant withdrew this application.');
+    if (app.status === status) return { id, status };
+    await this.applications.update(id, { status: status as ApplicationStatus });
+    if (status === 'shortlisted' || status === 'rejected') {
+      const l = await this.listings.findOne({ where: { id: app.listingId }, select: ['id', 'title'] });
+      const title = l?.title ?? 'a job';
+      await this.notify(
+        Number(app.applicantId),
+        status === 'shortlisted' ? "You've been shortlisted" : 'Application update',
+        status === 'shortlisted'
+          ? `Good news: you were shortlisted for "${title}". The employer may message you.`
+          : `The employer for "${title}" has moved forward with other candidates.`,
+      );
+    }
+    return { id, status };
+  }
+
+  // Applicant counts per job ad, for the owner's dashboard and ad page.
+  async counts(employerId: number, listingIds: number[]) {
+    if (!listingIds.length) return {};
+    const rows = await this.applications
+      .createQueryBuilder('a')
+      .select('a.listingId', 'listingId')
+      .addSelect('COUNT(*)', 'n')
+      .where('a.employerId = :employerId', { employerId })
+      .andWhere('a.listingId IN (:...listingIds)', { listingIds })
+      .andWhere("a.status <> 'withdrawn'")
+      .groupBy('a.listingId')
+      .getRawMany();
+    return Object.fromEntries(rows.map((r: any) => [Number(r.listingId), Number(r.n)]));
+  }
+
+  static readonly statuses = APPLICATION_STATUSES;
+}

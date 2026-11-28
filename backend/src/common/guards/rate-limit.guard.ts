@@ -27,6 +27,7 @@ export class RateLimitGuard implements CanActivate {
     '/referrals/claim': 5,
     '/video/start': 10,
     '/ai/draft': 5,
+    '/profile/cv': 5,
   };
 
   canActivate(context: ExecutionContext): boolean {

@@ -10,6 +10,7 @@ import { SavedSearch as ListingSavedSearch } from '../listings/saved-search.enti
 import { WishlistItem, WishlistShare } from '../listings/wishlist.entity';
 import { PushSubscription } from '../notifications/push-subscription.entity';
 import { Notification } from '../notifications/notification.entity';
+import { JobApplication, JobCv, JobProfile } from '../applications/job.entities';
 
 import { hasRealPassword, passwordProblem, PASSWORD_MIN } from '../auth/password-policy';
 export { PASSWORD_MIN };
@@ -89,6 +90,10 @@ export class AccountService {
       await m.delete(WishlistShare, { userId });
       await m.delete(PushSubscription, { userId });
       await m.delete(Notification, { userId });
+      // Job seeker data: profile and CVs go; applications they sent are withdrawn without the CV.
+      await m.update(JobApplication, { applicantId: userId }, { cvId: null, status: 'withdrawn' });
+      await m.delete(JobCv, { userId });
+      await m.delete(JobProfile, { userId });
     });
   }
 }

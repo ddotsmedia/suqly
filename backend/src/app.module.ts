@@ -17,6 +17,7 @@ import { UsersModule } from './users/users.module';
 import { ListingsModule } from './listings/listings.module';
 import { MessagesModule } from './messages/messages.module';
 import { ReviewsModule } from './reviews/reviews.module';
+import { JobApplicationsModule } from './applications/job-applications.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PaymentsModule } from './payments/payments.module';
@@ -77,6 +78,7 @@ import { SubscriptionTier, SellerSubscription, SavedSearch, AuditLog } from './s
     ListingsModule,
     MessagesModule,
     ReviewsModule,
+    JobApplicationsModule,
     ModerationModule,
     NotificationsModule,
     PaymentsModule,
