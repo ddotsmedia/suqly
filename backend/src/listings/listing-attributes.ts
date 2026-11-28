@@ -1,4 +1,4 @@
-import { isGoodsType } from './goods-taxonomy';
+import { isItemType, TAXONOMIES } from './goods-taxonomy';
 // Category-specific listing details (motors, property) stored in the listings.attributes jsonb
 // column. Only the keys below are accepted from sellers, and only these filters are searchable,
 // so the column never holds arbitrary client data and every query parameter is bound.
@@ -35,7 +35,9 @@ const RULES: Record<string, Record<string, Rule>> = {
   goods: {
     itemType: { kind: 'text', max: 40 },
   },
+  // Motors: itemType is used by motorcycles, parts, boats, heavy vehicles and plates; cars use make.
   motors: {
+    itemType: { kind: 'text', max: 40 },
     make: { kind: 'text', max: 40 },
     model: { kind: 'text', max: 60 },
     year: { kind: 'int', min: 1950, max: CURRENT_YEAR + 1 },
@@ -94,7 +96,7 @@ function clean(rule: Rule, value: unknown): string | number | boolean | undefine
 }
 
 // Keeps only the known keys for the category, with valid values. Other categories get {}.
-// For goods, the item type must belong to the sub-category, otherwise it is dropped.
+// For goods and motors, the item type must belong to the sub-category, otherwise it is dropped.
 export function sanitizeAttributes(category: string | undefined, input: unknown, subcategory?: string | null): Record<string, string | number | boolean> {
   const rules = category ? RULES[category] : undefined;
   if (!rules || !input || typeof input !== 'object' || Array.isArray(input)) return {};
@@ -103,7 +105,7 @@ export function sanitizeAttributes(category: string | undefined, input: unknown,
     const v = clean(rule, (input as Record<string, unknown>)[key]);
     if (v !== undefined) out[key] = v;
   }
-  if (category === 'goods' && out.itemType !== undefined && !isGoodsType(subcategory, String(out.itemType).toLowerCase())) delete out.itemType;
+  if (category && TAXONOMIES[category] && out.itemType !== undefined && !isItemType(category, subcategory, String(out.itemType).toLowerCase())) delete out.itemType;
   else if (out.itemType !== undefined) out.itemType = String(out.itemType).toLowerCase();
   return out;
 }
@@ -168,7 +170,7 @@ export function attributeFilterClauses(filters: Record<string, unknown>): Attrib
   }
   if (filters.visa === 'true') out.push({ sql: "listing.attributes->>'visa' = 'true'", params: {} });
   enumFilter('serviceType', SERVICE_TYPES, 'attrServiceType');
-  // Goods item type (used with a sub-category); only slug characters reach the query.
+  // Goods/motors item type (used with a sub-category); only slug characters reach the query.
   const itemType = typeof filters.itemType === 'string' ? filters.itemType.toLowerCase() : '';
   if (/^[a-z0-9-]{1,40}$/.test(itemType)) out.push({ sql: "listing.attributes->>'itemType' = :attrItemType", params: { attrItemType: itemType } });
   if (filters.licensed === 'true') out.push({ sql: "listing.attributes->>'licensed' = 'true'", params: {} });

@@ -166,9 +166,10 @@ export default function EditListingPage() {
                     {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                   </select>
                 </label>
-                {category === 'goods' ? (
+                {category === 'goods' || category === 'motors' ? (
                   <div className="md:col-span-2">
                     <GoodsTypePicker
+                      category={category}
                       subcategory={subcategory}
                       itemType={typeof attributes.itemType === 'string' ? attributes.itemType : ''}
                       onChange={(n) => {
@@ -215,7 +216,7 @@ export default function EditListingPage() {
                 </label>
               </div>
 
-              <VerticalDetailsFields category={category} value={attributes} onChange={setAttributes} />
+              <VerticalDetailsFields category={category} subcategory={subcategory} value={attributes} onChange={setAttributes} />
 
               {error && <p className="text-red-600 text-sm">{error}</p>}
               {message && <p className="text-green-700 text-sm">{message}</p>}

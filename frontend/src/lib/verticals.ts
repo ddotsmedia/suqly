@@ -1,4 +1,4 @@
-import { goodsTypeName } from './goods-taxonomy';
+import { goodsTypeName, itemTypeName } from './goods-taxonomy';
 // Motors and property details shared by the sell form, listing pages, cards and filters.
 // Keys and allowed values match backend/src/listings/listing-attributes.ts.
 
@@ -155,6 +155,7 @@ export function attributeRows(category: string | undefined, a: Attributes | unde
   if (category === 'goods') {
     add(subcategory === 'mobile-phones' || subcategory === 'tablets' ? 'Brand' : 'Type', goodsTypeName(subcategory, a.itemType));
   } else if (category === 'motors') {
+    add(subcategory === 'number-plates' ? 'Emirate' : 'Type', itemTypeName('motors', subcategory, a.itemType));
     add('Make', a.make ? String(a.make) : undefined);
     add('Model', a.model ? String(a.model) : undefined);
     add('Year', a.year ? String(a.year) : undefined);

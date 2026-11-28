@@ -1,5 +1,6 @@
-// Goods ("Classifieds") sub-categories and their item types, modelled on Dubizzle's menus.
-// The item type is stored on the listing as attributes.itemType.
+// Goods ("Classifieds") and Motors sub-categories and their item types, modelled on Dubizzle's menus.
+// The item type is stored on the listing as attributes.itemType. Car sub-categories have no types:
+// they use the make attribute instead.
 // SAME CONTENT as frontend/src/lib/goods-taxonomy.ts — a test checks the two files match.
 
 export type GoodsType = { slug: string; name: string };
@@ -119,3 +120,45 @@ export const goodsSub = (slug: string | undefined | null) => GOODS_TAXONOMY.find
 export const goodsTypes = (sub: string | undefined | null) => goodsSub(sub)?.types ?? [];
 export const isGoodsType = (sub: string | undefined | null, type: unknown) => typeof type === 'string' && goodsTypes(sub).some((x) => x.slug === type);
 export const goodsTypeName = (sub: string | undefined | null, type: unknown) => goodsTypes(sub).find((x) => x.slug === type)?.name;
+
+// Motors: cars (by make), plus motorcycles, parts, heavy vehicles, boats and number plates by type.
+export const MOTORS_TAXONOMY: GoodsSub[] = [
+  { slug: 'used-cars', name: 'Used cars', group: 'Cars', types: [] },
+  { slug: 'new-cars', name: 'New cars', group: 'Cars', types: [] },
+  { slug: 'export-cars', name: 'Export cars', group: 'Cars', types: [] },
+  { slug: 'rental-cars', name: 'Rental cars', group: 'Cars', types: [] },
+  {
+    slug: 'motorcycles', name: 'Motorcycles', group: 'More motors',
+    types: t(['sport', 'Sport bikes'], ['cruiser', 'Cruisers & choppers'], ['touring', 'Touring bikes'], ['off-road', 'Off-road & dirt bikes'],
+      ['scooters', 'Scooters'], ['quad', 'Quad bikes & ATVs'], ['buggies', 'Buggies'], ['gear', 'Helmets & riding gear'], ['other', 'Other']),
+  },
+  {
+    slug: 'auto-parts', name: 'Auto accessories & parts', group: 'More motors',
+    types: t(['car-parts', 'Car parts'], ['tyres-rims', 'Tyres & rims'], ['accessories', 'Car accessories'], ['car-electronics', 'Car electronics & audio'],
+      ['bike-parts', 'Motorcycle parts'], ['truck-parts', 'Truck & heavy vehicle parts'], ['tools', 'Tools & garage equipment'], ['other', 'Other']),
+  },
+  {
+    slug: 'heavy-vehicles', name: 'Heavy vehicles', group: 'More motors',
+    types: t(['trucks', 'Trucks'], ['buses', 'Buses'], ['vans', 'Vans'], ['forklifts', 'Forklifts'], ['trailers', 'Trailers'],
+      ['construction', 'Construction machinery'], ['cranes', 'Cranes'], ['other', 'Other']),
+  },
+  {
+    slug: 'boats', name: 'Boats', group: 'More motors',
+    types: t(['motor-boats', 'Motor boats'], ['yachts', 'Yachts'], ['jet-skis', 'Jet skis'], ['sailboats', 'Sailboats'], ['fishing', 'Fishing boats'],
+      ['kayaks', 'Kayaks & canoes'], ['parts', 'Boat parts & accessories'], ['other', 'Other']),
+  },
+  {
+    slug: 'number-plates', name: 'Number plates', group: 'More motors',
+    types: t(['dubai', 'Dubai'], ['abu-dhabi', 'Abu Dhabi'], ['sharjah', 'Sharjah'], ['ajman', 'Ajman'], ['umm-al-quwain', 'Umm Al Quwain'],
+      ['ras-al-khaimah', 'Ras Al Khaimah'], ['fujairah', 'Fujairah']),
+  },
+];
+
+// Categories whose sub-categories have item types.
+export const TAXONOMIES: Record<string, GoodsSub[]> = { goods: GOODS_TAXONOMY, motors: MOTORS_TAXONOMY };
+export const subTypes = (category: string | undefined | null, sub: string | undefined | null) =>
+  (TAXONOMIES[category ?? ''] ?? []).find((s) => s.slug === sub)?.types ?? [];
+export const isItemType = (category: string | undefined | null, sub: string | undefined | null, type: unknown) =>
+  typeof type === 'string' && subTypes(category, sub).some((x) => x.slug === type);
+export const itemTypeName = (category: string | undefined | null, sub: string | undefined | null, type: unknown) =>
+  subTypes(category, sub).find((x) => x.slug === type)?.name;

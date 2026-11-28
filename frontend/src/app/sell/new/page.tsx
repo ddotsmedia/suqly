@@ -497,8 +497,9 @@ export default function NewListingPage() {
                   </div>
                 </fieldset>
 
-                {category === 'goods' && (
+                {(category === 'goods' || category === 'motors') && (
                   <GoodsTypePicker
+                    category={category}
                     subcategory={subcategory}
                     itemType={typeof attributes.itemType === 'string' ? attributes.itemType : ''}
                     onChange={(n) => {
@@ -508,7 +509,7 @@ export default function NewListingPage() {
                   />
                 )}
 
-                {category !== 'goods' && subcategories.length > 0 && (
+                {category !== 'goods' && category !== 'motors' && subcategories.length > 0 && (
                   <fieldset>
                     <legend className="text-sm font-semibold text-gray-700">Subcategory <span className="font-normal text-gray-400">(optional)</span></legend>
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -566,7 +567,7 @@ export default function NewListingPage() {
                   </div>
                 </fieldset>}
 
-                <VerticalDetailsFields category={category} value={attributes} onChange={setAttributes} />
+                <VerticalDetailsFields category={category} subcategory={subcategory} value={attributes} onChange={setAttributes} />
               </div>
             )}
 
