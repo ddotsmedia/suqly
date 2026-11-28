@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { User } from './user.entity';
@@ -11,6 +11,7 @@ import { WishlistItem, WishlistShare } from '../listings/wishlist.entity';
 import { PushSubscription } from '../notifications/push-subscription.entity';
 import { Notification } from '../notifications/notification.entity';
 import { JobApplication, JobCv, JobProfile } from '../applications/job.entities';
+import { Booking } from '../bookings/booking.entity';
 
 import { hasRealPassword, passwordProblem, PASSWORD_MIN } from '../auth/password-policy';
 export { PASSWORD_MIN };
@@ -94,6 +95,8 @@ export class AccountService {
       await m.update(JobApplication, { applicantId: userId }, { cvId: null, status: 'withdrawn' });
       await m.delete(JobCv, { userId });
       await m.delete(JobProfile, { userId });
+      // Open bookings the person made are cancelled; providers keep the history.
+      await m.update(Booking, { customerId: userId, status: In(['requested', 'accepted']) }, { status: 'cancelled', area: null, note: null });
     });
   }
 }
