@@ -25,6 +25,7 @@ import { currentUserId } from '@/lib/messagesSocket';
 import { ApplyForJob, JobApplicantsLink } from '@/components/jobs/ApplyForJob';
 import { jobQuestions } from '@/lib/jobs';
 import VerifiedEmployer from '@/components/jobs/VerifiedEmployer';
+import JobAiPanel from '@/components/jobs/JobAiPanel';
 import { BookingRequestsLink, BookService } from '@/components/bookings/BookService';
 
 export default function ListingDetailContent() {
@@ -350,6 +351,7 @@ export default function ListingDetailContent() {
         <div className="md:col-span-3">
           <h2 className="text-xl font-semibold mb-3">Description</h2>
           <p className="text-gray-700 whitespace-pre-line">{listing.description || 'No description provided.'}</p>
+          {isJob && !isOwner && listing.status === 'active' && <JobAiPanel listingId={listing.id} />}
         </div>
         <ListingQuestions listingId={listing.id} live={listing.status === 'active' || listing.status === 'reserved'} />
       </div>

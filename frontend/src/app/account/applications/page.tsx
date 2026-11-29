@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, BriefcaseBusiness, Download, Inbox, Loader2, MessageCircle, Send, UserRound } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, Download, Inbox, Loader2, MessageCircle, Send, Sparkles, UserRound } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { EMIRATES, timeAgo } from '@/lib/site';
 import { APPLICATION_STATUS, downloadCv, kb, VISA_STATUSES } from '@/lib/jobs';
+import { aiJobs, useAiJobs } from '@/components/jobs/ai';
 
 type Sent = {
   id: number; status: string; appliedAt: string; coverNote: string | null;
@@ -19,7 +20,7 @@ type Received = {
   profile: { fullName?: string; headline?: string | null; emirate?: string | null; experienceYears?: number | null; visaStatus?: string | null; skills?: string | null; summary?: string | null };
   cv: { id: number; fileName: string; sizeBytes: number } | null;
   job: { id: number; title: string; open: boolean } | null;
-  answers?: { q: string; a: string }[]; note?: string;
+  answers?: { q: string; a: string }[]; note?: string; aiScore?: number | null; aiReason?: string | null;
 };
 
 // Hiring stages, in order. "New" covers sent and viewed applications.
@@ -52,6 +53,9 @@ function Applications() {
   const [bulk, setBulk] = useState<null | 'rejected' | 'shortlisted'>(null);
   const [bulkMsg, setBulkMsg] = useState(REJECT_TEMPLATE);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const ai = useAiJobs();
+  const [ranking, setRanking] = useState(false);
+  const [bestFirst, setBestFirst] = useState(false);
 
   useEffect(() => {
     if (!localStorage.getItem('auth_token')) {
@@ -73,7 +77,27 @@ function Applications() {
     return [...m.entries()];
   }, [received]);
   const forJob = (received ?? []).filter((r) => !job || r.job?.id === job);
-  const shownReceived = forJob.filter((r) => stage === 'all' || stageOf(r.status) === stage);
+  const shownReceived = forJob
+    .filter((r) => stage === 'all' || stageOf(r.status) === stage)
+    .sort((a, b) => (bestFirst ? (b.aiScore ?? -1) - (a.aiScore ?? -1) : 0));
+  // AI ranking works on one job at a time.
+  const rankJob = job ?? (jobs.length === 1 ? jobs[0][0] : null);
+
+  async function rank() {
+    if (!rankJob) return;
+    setRanking(true);
+    setError('');
+    try {
+      const r = await aiJobs<{ id: number; score: number; reason: string }[]>(`rank/${rankJob}`);
+      const byId = new Map(r.map((x) => [x.id, x]));
+      setReceived((list) => list?.map((a) => (byId.has(a.id) ? { ...a, aiScore: byId.get(a.id)!.score, aiReason: byId.get(a.id)!.reason } : a)) ?? null);
+      setBestFirst(true);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setRanking(false);
+    }
+  }
   const stageCount = (s: Stage) => (s === 'all' ? forJob.length : forJob.filter((r) => stageOf(r.status) === s).length);
 
   async function saveNote(id: number, note: string) {
@@ -240,6 +264,18 @@ function Applications() {
                   </button>
                 ))}
               </div>
+              {ai && rankJob && (
+                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-violet-50 px-4 py-3 text-sm ring-1 ring-violet-200">
+                  <button type="button" disabled={ranking} onClick={rank} className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 font-semibold text-white hover:bg-violet-700 disabled:opacity-50">
+                    {ranking ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />} Suggest best fit with AI
+                  </button>
+                  {forJob.some((r) => r.aiScore != null) && (
+                    <label className="flex items-center gap-2 text-violet-900"><input type="checkbox" checked={bestFirst} onChange={(e) => setBestFirst(e.target.checked)} className="h-4 w-4 rounded" /> Best fit first</label>
+                  )}
+                  <span className="text-xs text-violet-800">Compares skills, experience and answers with your ad. Names are not used. You decide.</span>
+                </div>
+              )}
+              {ai && !rankJob && jobs.length > 1 && <p className="mt-3 text-xs text-gray-500">Choose one job above to get AI suggestions on best fit.</p>}
               {picked.size > 0 && (
                 <div className="sticky top-2 z-10 mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-gray-900 px-4 py-3 text-sm text-white shadow-lg">
                   <span className="font-semibold">{picked.size} selected</span>
@@ -304,6 +340,12 @@ function Applications() {
                           </select>
                         </label>
                       </div>
+                      {a.aiScore != null && (
+                        <p className="mt-3 flex items-start gap-2 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
+                          <span className="shrink-0 rounded-full bg-violet-600 px-2 py-0.5 text-xs font-bold text-white">{a.aiScore}% fit</span>
+                          <span>{a.aiReason} <span className="text-xs text-violet-700">(AI suggestion)</span></span>
+                        </p>
+                      )}
                       {!!a.answers?.length && (
                         <dl className="mt-3 space-y-1 rounded-lg bg-sky-50 px-3 py-2 text-sm">
                           {a.answers.map((x) => (

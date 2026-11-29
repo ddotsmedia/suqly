@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { EMIRATES } from '@/lib/site';
 import { downloadCv, JobProfile, kb, uploadCv, VISA_STATUSES } from '@/lib/jobs';
+import AiCvTools from '@/components/jobs/AiCvTools';
 
 const input = 'mt-1.5 w-full rounded-lg border-2 border-gray-200 px-3 py-2.5 text-sm outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
 const label = 'block text-sm font-medium text-gray-800';
@@ -182,6 +183,21 @@ function JobProfileForm() {
                 >
                   {uploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />} Upload CV
                 </button>
+              )}
+              {profile?.cv && (
+                <AiCvTools
+                  onFill={(f) => {
+                    setForm((cur) => ({
+                      ...cur,
+                      fullName: f.fullName || cur.fullName,
+                      headline: f.headline || cur.headline,
+                      experienceYears: f.experienceYears != null ? String(f.experienceYears) : cur.experienceYears,
+                      skills: f.skills || cur.skills,
+                      summary: f.summary || cur.summary,
+                    }));
+                    setMsg({ ok: true, text: 'Filled from your CV. Check the details, then press Save profile.' });
+                  }}
+                />
               )}
               {!profile && <p className="mt-2 text-xs text-gray-500">Save your profile first, then add your CV.</p>}
               <p className="mt-2 text-xs text-gray-500">Your CV is private: only you and employers you apply to can download it.</p>

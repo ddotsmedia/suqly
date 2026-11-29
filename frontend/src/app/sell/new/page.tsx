@@ -14,6 +14,7 @@ import { formatBytes, prepareImage } from '@/lib/image-prep';
 import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
 import { ApiError, apiCall } from '@/lib/api';
 import AiPhotoDraft, { type AiDraft } from '@/components/AiPhotoDraft';
+import AiJobWriter from '@/components/jobs/AiJobWriter';
 import { CATEGORIES, CONDITION_LABELS, communitiesFor, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
 import GoodsTypePicker from '@/components/GoodsTypePicker';
@@ -694,6 +695,14 @@ export default function NewListingPage() {
                   </span>
                 </label>
 
+                {category === 'jobs' && (
+                  <AiJobWriter
+                    title={title}
+                    emirate={emirate}
+                    jobType={typeof attributes.jobType === 'string' ? attributes.jobType : undefined}
+                    onUse={(r) => { if (!title.trim()) setTitle(r.title); setDescription(r.description.slice(0, DESCRIPTION_MAX)); }}
+                  />
+                )}
                 <label className="block">
                   <span className="text-sm font-semibold text-gray-700">Description</span>
                   <textarea

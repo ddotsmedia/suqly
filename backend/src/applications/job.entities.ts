@@ -98,6 +98,13 @@ export class JobApplication {
   @Column({ type: 'jsonb', nullable: true })
   answers: { q: string; a: string }[] | null;
 
+  // AI fit suggestion for the employer (0–100 and one line). Never shown to the applicant.
+  @Column({ type: 'smallint', nullable: true })
+  aiScore: number | null;
+
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  aiReason: string | null;
+
   // The employer's private note on the applicant. Never shown to the applicant.
   @Column({ type: 'text', nullable: true })
   employerNote: string | null;

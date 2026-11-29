@@ -20,7 +20,7 @@ export class SettingsController {
   @ApiOperation({ summary: 'Which optional features are switched on (public)' })
   async features() {
     const { approveNewAds } = await this.settings.moderation();
-    return { success: true, data: { video: this.storage.usingR2, videoMaxMb: 50, videoMaxSeconds: 60, aiDraft: this.ai.enabled, adApproval: approveNewAds } };
+    return { success: true, data: { video: this.storage.usingR2, videoMaxMb: 50, videoMaxSeconds: 60, aiDraft: this.ai.enabled, aiJobs: this.ai.enabled, adApproval: approveNewAds } };
   }
 
   @Get('admin/settings/moderation')
