@@ -24,6 +24,7 @@ import { attributeRows, priceSuffix, noPriceLabel } from '@/lib/verticals';
 import { currentUserId } from '@/lib/messagesSocket';
 import { ApplyForJob, JobApplicantsLink } from '@/components/jobs/ApplyForJob';
 import { jobQuestions } from '@/lib/jobs';
+import VerifiedEmployer from '@/components/jobs/VerifiedEmployer';
 import { BookingRequestsLink, BookService } from '@/components/bookings/BookService';
 
 export default function ListingDetailContent() {
@@ -261,7 +262,7 @@ export default function ListingDetailContent() {
 
           {/* Seller */}
           <section className="mt-6 rounded-xl border border-gray-200 p-4" aria-labelledby="seller-heading">
-            <h2 id="seller-heading" className="text-sm text-gray-500 mb-1">Seller</h2>
+            <h2 id="seller-heading" className="text-sm text-gray-500 mb-1">{isJob ? 'Employer' : 'Seller'}</h2>
             <div className="flex items-center justify-between gap-2">
               <p className="font-semibold text-gray-900">{listing.user?.displayName || 'Suqly seller'}</p>
               <SellerRatingBadge sellerId={listing.userId} />
@@ -270,6 +271,7 @@ export default function ListingDetailContent() {
             <div className="mt-2">
               <SellerResponseBadge sellerId={listing.userId} />
             </div>
+            {isJob && listing.user?.employerVerified && <VerifiedEmployer userId={listing.userId} />}
             {listing.user?.phoneVerified ? (
               <div className="mt-3">
                 <PhoneVerifiedBadge />

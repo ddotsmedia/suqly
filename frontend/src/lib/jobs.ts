@@ -63,3 +63,19 @@ export const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixe
 // The screening questions on a job ad (attributes q1–q3).
 export const jobQuestions = (attrs: Record<string, unknown> | null | undefined): string[] =>
   ['q1', 'q2', 'q3'].map((k) => attrs?.[k]).filter((q): q is string => typeof q === 'string' && !!q.trim());
+
+export type EmployerProfile = {
+  slug: string; companyName: string; emirate: string | null; about: string | null; website: string | null; verified: boolean;
+  licenceNumber: string; status: 'pending' | 'approved' | 'rejected'; reviewNote: string | null; licenceFileName: string | null; updatedAt: string;
+};
+
+// Company profile with an optional trade licence file (multipart).
+export async function saveEmployer(fields: Record<string, string>, licence: File | null): Promise<EmployerProfile> {
+  const body = new FormData();
+  Object.entries(fields).forEach(([k, v]) => body.append(k, v));
+  if (licence) body.append('licence', licence);
+  const res = await fetch(`${API_URL}/employers/me`, { method: 'PUT', body, headers: { Authorization: `Bearer ${token() ?? ''}` } });
+  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status < 500 && typeof json?.error === 'string' ? json.error : 'Could not save. Try again.', res.status);
+  return json.data;
+}

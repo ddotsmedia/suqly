@@ -11,6 +11,7 @@ import { WishlistItem, WishlistShare } from '../listings/wishlist.entity';
 import { PushSubscription } from '../notifications/push-subscription.entity';
 import { Notification } from '../notifications/notification.entity';
 import { JobApplication, JobCv, JobProfile } from '../applications/job.entities';
+import { EmployerProfile } from '../applications/employer.entity';
 import { Booking } from '../bookings/booking.entity';
 
 import { hasRealPassword, passwordProblem, PASSWORD_MIN } from '../auth/password-policy';
@@ -80,6 +81,7 @@ export class AccountService {
         sellerBio: null,
         emailVerified: false,
         phoneVerified: false,
+        employerVerified: false,
         emailVerificationTokenHash: null,
         emailVerificationExpiresAt: null,
       } as any);
@@ -95,6 +97,8 @@ export class AccountService {
       await m.update(JobApplication, { applicantId: userId }, { cvId: null, status: 'withdrawn' });
       await m.delete(JobCv, { userId });
       await m.delete(JobProfile, { userId });
+      // Company profile and trade licence copy go too.
+      await m.delete(EmployerProfile, { userId });
       // Open bookings the person made are cancelled; providers keep the history.
       await m.update(Booking, { customerId: userId, status: In(['requested', 'accepted']) }, { status: 'cancelled', area: null, note: null });
     });
