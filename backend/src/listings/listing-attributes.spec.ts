@@ -98,3 +98,20 @@ describe('services attributes', () => {
     expect(attributeFilterClauses({ serviceType: 'spying' })).toEqual([]);
   });
 });
+
+describe('job walk-ins and nationals', () => {
+  it('keeps walk-in details only when walk-in is on, with a valid date', () => {
+    expect(sanitizeAttributes('jobs', { walkIn: true, walkInDate: '2026-12-03', walkInTime: '9am–1pm', walkInPlace: 'Al Quoz office', nationals: 'yes' })).toEqual({
+      walkIn: true, walkInDate: '2026-12-03', walkInTime: '9am–1pm', walkInPlace: 'Al Quoz office', nationals: true,
+    });
+    expect(sanitizeAttributes('jobs', { walkIn: true, walkInDate: '3rd Dec' })).toEqual({ walkIn: true });
+    expect(sanitizeAttributes('jobs', { walkIn: false, walkInDate: '2026-12-03', walkInPlace: 'x' })).toEqual({ walkIn: false });
+  });
+
+  it('filters walk-ins and nationals without user input in the SQL', () => {
+    const sql = attributeFilterClauses({ walkIn: 'true', nationals: 'true', verifiedEmployer: 'true' }).map((c) => c.sql).join(' ');
+    expect(sql).toContain("attributes->>'walkIn' = 'true'");
+    expect(sql).toContain("attributes->>'nationals' = 'true'");
+    expect(sql).toContain('employer_verified = true');
+  });
+});

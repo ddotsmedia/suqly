@@ -67,6 +67,13 @@ const RULES: Record<string, Record<string, Rule>> = {
     q1: { kind: 'text', max: 150 },
     q2: { kind: 'text', max: 150 },
     q3: { kind: 'text', max: 150 },
+    // "UAE nationals preferred" (Emiratisation roles).
+    nationals: { kind: 'bool' },
+    // Walk-in interview: date (YYYY-MM-DD), hours and place.
+    walkIn: { kind: 'bool' },
+    walkInDate: { kind: 'text', max: 10 },
+    walkInTime: { kind: 'text', max: 40 },
+    walkInPlace: { kind: 'text', max: 120 },
   },
   // Local services: the ad's price is the starting rate, per priceUnit.
   services: {
@@ -108,6 +115,14 @@ export function sanitizeAttributes(category: string | undefined, input: unknown,
   for (const [key, rule] of Object.entries(rules)) {
     const v = clean(rule, (input as Record<string, unknown>)[key]);
     if (v !== undefined) out[key] = v;
+  }
+  if (category === 'jobs') {
+    if (out.walkInDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(out.walkInDate))) delete out.walkInDate;
+    if (out.walkIn !== true) {
+      delete out.walkInDate;
+      delete out.walkInTime;
+      delete out.walkInPlace;
+    }
   }
   if (category && TAXONOMIES[category] && out.itemType !== undefined && !isItemType(category, subcategory, String(out.itemType).toLowerCase())) delete out.itemType;
   else if (out.itemType !== undefined) out.itemType = String(out.itemType).toLowerCase();
@@ -173,6 +188,11 @@ export function attributeFilterClauses(filters: Record<string, unknown>): Attrib
     });
   }
   if (filters.visa === 'true') out.push({ sql: "listing.attributes->>'visa' = 'true'", params: {} });
+  if (filters.nationals === 'true') out.push({ sql: "listing.attributes->>'nationals' = 'true'", params: {} });
+  // Walk-ins that have not happened yet (or have no date).
+  if (filters.walkIn === 'true') {
+    out.push({ sql: "listing.attributes->>'walkIn' = 'true' AND COALESCE(listing.attributes->>'walkInDate', '9999-12-31') >= to_char(now() AT TIME ZONE 'Asia/Dubai', 'YYYY-MM-DD')", params: {} });
+  }
   if (filters.verifiedEmployer === 'true') {
     out.push({ sql: 'EXISTS (SELECT 1 FROM users vu WHERE vu.id = listing."userId" AND vu.employer_verified = true)', params: {} });
   }
@@ -202,6 +222,6 @@ export function attributeFilterClauses(filters: Record<string, unknown>): Attrib
 export const ATTRIBUTE_FILTER_KEYS = [
   'make', 'model', 'yearMin', 'yearMax', 'mileageMax', 'transmission', 'fuel', 'bodyType',
   'purpose', 'propertyType', 'bedrooms', 'furnished',
-  'jobType', 'workMode', 'experience', 'sector', 'salaryFrom', 'visa', 'verifiedEmployer',
+  'jobType', 'workMode', 'experience', 'sector', 'salaryFrom', 'visa', 'verifiedEmployer', 'nationals', 'walkIn',
   'serviceType', 'licensed', 'sameDay', 'itemType',
 ] as const;

@@ -6,6 +6,8 @@ import { JobApplication, JobCv, JobProfile } from './job.entities';
 import { EmployerProfile } from './employer.entity';
 import { AdminEmployersController, EmployersController } from './employers.controller';
 import { EmployersService } from './employers.service';
+import { JobInsightsController } from './job-insights.controller';
+import { JobInsightsService } from './job-insights.service';
 import { User } from '../users/user.entity';
 import { AuditLog } from '../subscriptions/subscription.entity';
 import { JobApplicationsController } from './job-applications.controller';
@@ -13,7 +15,7 @@ import { JobApplicationsService } from './job-applications.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([JobProfile, JobCv, JobApplication, Listing, Notification, EmployerProfile, User, AuditLog])],
-  providers: [JobApplicationsService, EmployersService],
-  controllers: [JobApplicationsController, EmployersController, AdminEmployersController],
+  providers: [JobApplicationsService, EmployersService, JobInsightsService],
+  controllers: [JobApplicationsController, EmployersController, AdminEmployersController, JobInsightsController],
 })
 export class JobApplicationsModule {}

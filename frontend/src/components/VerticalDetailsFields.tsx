@@ -198,6 +198,34 @@ export default function VerticalDetailsFields({
           options={{ yes: 'Visa provided', no: 'No visa' }}
           onChange={(v) => set('visa', v === undefined ? undefined : v === 'yes')}
         />
+        <Chips
+          label="Candidates"
+          value={value.nationals === true ? 'yes' : undefined}
+          options={{ yes: 'UAE nationals preferred' }}
+          onChange={(v) => set('nationals', v === 'yes' ? true : undefined)}
+        />
+        <Chips
+          label="Walk-in interview"
+          value={value.walkIn === true ? 'yes' : undefined}
+          options={{ yes: 'Walk-in interview' }}
+          onChange={(v) => onChange(v === 'yes' ? { ...value, walkIn: true } : { ...value, walkIn: undefined, walkInDate: undefined, walkInTime: undefined, walkInPlace: undefined })}
+        />
+        {value.walkIn === true && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="block">
+              <span className="text-sm font-semibold text-gray-700">Date</span>
+              <input type="date" value={str('walkInDate')} onChange={(e) => set('walkInDate', e.target.value || undefined)} className={inputClass} />
+            </label>
+            <label className="block">
+              <span className="text-sm font-semibold text-gray-700">Time</span>
+              <input value={str('walkInTime')} maxLength={40} placeholder="e.g. 9am to 1pm" onChange={(e) => set('walkInTime', e.target.value || undefined)} className={inputClass} />
+            </label>
+            <label className="block">
+              <span className="text-sm font-semibold text-gray-700">Place</span>
+              <input value={str('walkInPlace')} maxLength={120} placeholder="e.g. Office 204, Al Quoz" onChange={(e) => set('walkInPlace', e.target.value || undefined)} className={inputClass} />
+            </label>
+          </div>
+        )}
         <fieldset>
           <legend className="text-sm font-semibold text-gray-700">Questions for applicants (optional)</legend>
           <p className="text-xs text-gray-500">Up to three short questions. Everyone who applies must answer them.</p>

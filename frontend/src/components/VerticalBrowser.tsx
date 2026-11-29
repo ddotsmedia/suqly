@@ -14,7 +14,7 @@ type Vertical = 'motors' | 'property' | 'jobs' | 'services';
 const KEYS: Record<Vertical, string[]> = {
   motors: ['emirate', 'make', 'model', 'yearMin', 'yearMax', 'mileageMax', 'transmission', 'fuel', 'bodyType', 'priceMin', 'priceMax', 'sort'],
   property: ['emirate', 'propertyType', 'bedrooms', 'furnished', 'priceMin', 'priceMax', 'sort'],
-  jobs: ['emirate', 'sector', 'jobType', 'workMode', 'experience', 'salaryFrom', 'visa', 'verifiedEmployer', 'sort'],
+  jobs: ['emirate', 'sector', 'jobType', 'workMode', 'experience', 'salaryFrom', 'visa', 'verifiedEmployer', 'walkIn', 'nationals', 'sort'],
   services: ['emirate', 'serviceType', 'licensed', 'sameDay', 'priceMin', 'priceMax', 'sort'],
 };
 
@@ -236,6 +236,14 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
           <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
             <input type="checkbox" checked={values.verifiedEmployer === 'true'} onChange={(e) => setValue('verifiedEmployer', e.target.checked ? 'true' : '')} className="h-4 w-4 rounded" />
             Verified employers only
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+            <input type="checkbox" checked={values.walkIn === 'true'} onChange={(e) => setValue('walkIn', e.target.checked ? 'true' : '')} className="h-4 w-4 rounded" />
+            Walk-in interviews
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+            <input type="checkbox" checked={values.nationals === 'true'} onChange={(e) => setValue('nationals', e.target.checked ? 'true' : '')} className="h-4 w-4 rounded" />
+            UAE nationals preferred
           </label>
         </>
       )}

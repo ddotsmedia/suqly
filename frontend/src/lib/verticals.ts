@@ -122,6 +122,13 @@ export function bedroomsLabel(v: unknown): string | undefined {
   return n === 0 ? 'Studio' : `${n} bed${n === 1 ? '' : 's'}`;
 }
 
+// "Wed 3 Dec" for a walk-in date stored as YYYY-MM-DD (read as a calendar day, not a time).
+export function walkInDay(ymd: string): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  if (!y || !m || !d) return ymd;
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
 // One short line for cards, e.g. "2019 · 85,000 km · Automatic" or "2 beds · 1,100 sqft · Furnished".
 export function attributeSummary(category: string | undefined, a: Attributes | undefined): string | undefined {
   if (!a) return undefined;
@@ -139,6 +146,8 @@ export function attributeSummary(category: string | undefined, a: Attributes | u
     if (a.jobType) parts.push(JOB_TYPES[a.jobType as keyof typeof JOB_TYPES] ?? String(a.jobType));
     if (a.workMode && a.workMode !== 'onsite') parts.push(WORK_MODES[a.workMode as keyof typeof WORK_MODES]);
     if (a.visa === true) parts.push('Visa provided');
+    if (a.walkIn === true) parts.push(a.walkInDate ? `Walk-in ${walkInDay(String(a.walkInDate))}` : 'Walk-in');
+    if (a.nationals === true) parts.push('UAE nationals');
   } else if (category === 'services') {
     if (a.serviceType) parts.push(SERVICE_TYPES[a.serviceType as keyof typeof SERVICE_TYPES] ?? String(a.serviceType));
     if (a.licensed === true) parts.push('Licensed');
@@ -178,6 +187,8 @@ export function attributeRows(category: string | undefined, a: Attributes | unde
     add('Experience', a.experience ? EXPERIENCE_LEVELS[a.experience as keyof typeof EXPERIENCE_LEVELS] : undefined);
     add('Salary up to', a.salaryMax ? `${aed(a.salaryMax)} / month` : undefined);
     add('Visa', a.visa === true ? 'Provided by employer' : a.visa === false ? 'Not provided' : undefined);
+    add('Candidates', a.nationals === true ? 'UAE nationals preferred' : undefined);
+    add('Walk-in interview', a.walkIn === true ? [a.walkInDate && walkInDay(String(a.walkInDate)), a.walkInTime, a.walkInPlace].filter(Boolean).join(' · ') || 'Yes' : undefined);
   } else if (category === 'services') {
     add('Service', a.serviceType ? SERVICE_TYPES[a.serviceType as keyof typeof SERVICE_TYPES] : undefined);
     add('Pricing', a.priceUnit ? PRICE_UNITS[a.priceUnit as keyof typeof PRICE_UNITS] : undefined);
