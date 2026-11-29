@@ -1,3 +1,4 @@
+import { ListingsModule } from '../listings/listings.module';
 import { AdminDigestService } from './admin-digest.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -29,7 +30,7 @@ import { AdminApprovalsController } from './admin-approvals.controller';
 import { AdminApprovalsService } from './admin-approvals.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Listing, Transaction, ModerationQueue, Notification, Review, Message, AuditLog, FeaturedListing, ListingImage]), UsersModule],
+  imports: [TypeOrmModule.forFeature([User, Listing, Transaction, ModerationQueue, Notification, Review, Message, AuditLog, FeaturedListing, ListingImage]), UsersModule, ListingsModule],
   controllers: [AdminApprovalsController, AdminController, AdminPanelController, AdminToolsController, AdminUsersController, AdminInsightsController, LiveController],
   providers: [AdminApprovalsService, AdminService, ModerationService, AdminPanelService, AdminAnalyticsService, AdminToolsService, AdminUsersService, AdminInsightsService, AdminDigestService],
 })

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, ExternalLink, ShieldX } from 'lucide-react';
+import { CheckCircle2, ExternalLink, ShieldX, Trash2 } from 'lucide-react';
 import { adminFetch, qs, type Paged } from '@/lib/admin/api';
 import { SITE_URL as SITE } from '@/lib/site';
 import { ago, label, money } from '@/lib/admin/format';
@@ -13,7 +13,7 @@ type Report = {
   listing: { id: number; title: string; status: string; price: string; currency: string; category: string; user?: { id: number; displayName: string | null; email: string } } | null;
   flaggedByUser: { id: number; displayName: string | null; email: string; phone?: string | null } | null;
 };
-type Pending = { ids: number[]; action: 'keep' | 'remove' } | null;
+type Pending = { ids: number[]; action: 'keep' | 'remove' | 'delete' } | null;
 
 
 export default function ReportsPage() {
@@ -47,6 +47,35 @@ export default function ReportsPage() {
     onError: (e) => setToast({ m: (e as Error).message, tone: 'error' }),
   });
 
+  const me = useQuery({ queryKey: ['admin', 'me'], queryFn: () => adminFetch<{ data: { id: number; role: string } }>('/admin/me').then((r) => r.data) });
+  const isAdmin = me.data?.role === 'admin';
+
+  // Delete one ad per selected report (several reports on the same ad delete it once).
+  const del = useMutation({
+    mutationFn: async (ids: number[]) => {
+      const seen = new Set<number>();
+      const picks = ids.map((id) => rows.find((r) => r.id === id)).filter((r): r is Report => !!r && !seen.has(r.listingId) && !!seen.add(r.listingId));
+      let done = 0;
+      const failed: string[] = [];
+      for (const r of picks) {
+        try {
+          await adminFetch(`/admin/reports/${r.id}/delete-ad`, { method: 'POST', body: JSON.stringify({ reason }) });
+          done++;
+        } catch (e) {
+          failed.push((e as Error).message);
+        }
+      }
+      return { done, failed };
+    },
+    onSuccess: (r) => {
+      setToast({ m: `${r.done} ad${r.done === 1 ? '' : 's'} deleted${r.failed.length ? ` · ${r.failed.length} failed: ${r.failed[0]}` : ''}`, tone: r.failed.length && !r.done ? 'error' : undefined });
+      setSelected([]);
+      setPending(null);
+      setReason('');
+      client.invalidateQueries({ queryKey: ['admin'] });
+    },
+  });
+
   const rows = q.data?.data ?? [];
   const allChecked = rows.length > 0 && rows.every((r) => selected.includes(r.id));
 
@@ -73,6 +102,7 @@ export default function ReportsPage() {
           <span className="text-sm font-semibold text-indigo-900">{selected.length} selected</span>
           <Btn size="sm" tone="success" onClick={() => setPending({ ids: selected, action: 'keep' })}><CheckCircle2 className="h-4 w-4" /> Keep live</Btn>
           <Btn size="sm" tone="danger" onClick={() => setPending({ ids: selected, action: 'remove' })}><ShieldX className="h-4 w-4" /> Put on hold</Btn>
+          {isAdmin && <Btn size="sm" tone="danger" onClick={() => setPending({ ids: selected, action: 'delete' })}><Trash2 className="h-4 w-4" /> Delete ads</Btn>}
           <Btn size="sm" tone="ghost" onClick={() => setSelected([])}>Clear</Btn>
         </div>
       )}
@@ -139,6 +169,11 @@ export default function ReportsPage() {
                           <div className="flex justify-end gap-2">
                             <Btn size="sm" tone="success" onClick={() => setPending({ ids: [r.id], action: 'keep' })}>Keep</Btn>
                             <Btn size="sm" tone="danger" onClick={() => setPending({ ids: [r.id], action: 'remove' })}>Hold</Btn>
+                            {isAdmin && r.listing && (
+                              <Btn size="sm" tone="ghost" onClick={() => setPending({ ids: [r.id], action: 'delete' })} aria-label={`Delete ad #${r.listingId}`} title="Delete the ad permanently">
+                                <Trash2 className="h-4 w-4 text-rose-600" />
+                              </Btn>
+                            )}
                           </div>
                         ) : (
                           <div className="text-xs text-slate-500">
@@ -158,13 +193,15 @@ export default function ReportsPage() {
         </div>
       </Card>
 
-      <Dialog open={!!pending} title={pending?.action === 'keep' ? 'Keep the ad live?' : 'Put the ad on hold?'} onClose={() => setPending(null)}>
+      <Dialog open={!!pending} title={pending?.action === 'keep' ? 'Keep the ad live?' : pending?.action === 'delete' ? `Delete ${pending.ids.length === 1 ? 'this ad' : 'these ads'} permanently?` : 'Put the ad on hold?'} onClose={() => setPending(null)}>
         <p className="text-sm text-slate-600">
-          {pending?.action === 'keep'
+          {pending?.action === 'delete'
+            ? `Deletes ${pending.ids.length === 1 ? 'the ad' : 'the selected ads'} with photos, chats and reports. This can't be undone and the owner can't appeal. Use Hold if you're not sure.`
+            : pending?.action === 'keep'
             ? `Closes ${pending?.ids.length === 1 ? 'this report' : `${pending?.ids.length} reports`}. The ad stays live and the reporter is thanked.`
             : `Takes ${pending?.ids.length === 1 ? 'the ad' : `${pending?.ids.length} ads`} off the site. The owner is told and can appeal.`}
         </p>
-        {pending?.action === 'remove' && (
+        {(pending?.action === 'remove' || pending?.action === 'delete') && (
           <label className="mt-4 block">
             <span className="text-sm font-medium text-slate-700">Reason shown to the owner</span>
             <textarea value={reason} onChange={(e) => setReason(e.target.value.slice(0, 500))} rows={3} placeholder="e.g. Prohibited item, misleading price, duplicate ad" className="mt-1.5 w-full rounded-lg border-0 text-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-indigo-500" />
@@ -174,11 +211,11 @@ export default function ReportsPage() {
           <Btn tone="ghost" onClick={() => setPending(null)}>Cancel</Btn>
           <Btn
             tone={pending?.action === 'keep' ? 'success' : 'danger'}
-            busy={resolve.isPending}
-            disabled={pending?.action === 'remove' && !reason.trim()}
-            onClick={() => pending && resolve.mutate(pending)}
+            busy={resolve.isPending || del.isPending}
+            disabled={(pending?.action === 'remove' || pending?.action === 'delete') && reason.trim().length < 3}
+            onClick={() => pending && (pending.action === 'delete' ? del.mutate(pending.ids) : resolve.mutate(pending))}
           >
-            {pending?.action === 'keep' ? 'Keep live' : 'Put on hold'}
+            {pending?.action === 'keep' ? 'Keep live' : pending?.action === 'delete' ? 'Delete permanently' : 'Put on hold'}
           </Btn>
         </div>
       </Dialog>
