@@ -173,6 +173,8 @@ export class JobApplicationsService {
       const l = byId.get(Number(a.listingId));
       return {
         id: Number(a.id), status: a.status, appliedAt: a.createdAt, updatedAt: a.updatedAt, coverNote: a.coverNote,
+        interview: a.interviewAt ? { at: a.interviewAt, place: a.interviewPlace, note: a.interviewNote, reply: a.interviewReply } : null,
+        myNote: a.applicantNote ?? '', followUpOn: a.followUpOn,
         job: l ? { id: Number(l.id), title: l.title, company: (l.attributes as any)?.company ?? null, emirate: l.emirate, salary: l.price, currency: l.currency, open: l.status === 'active' } : null,
       };
     });
@@ -200,6 +202,7 @@ export class JobApplicationsService {
       return {
         id: Number(a.id), status: fresh.includes(a.id) ? 'viewed' : a.status, appliedAt: a.createdAt, coverNote: a.coverNote,
         applicantId: Number(a.applicantId), profile: a.profile, answers: a.answers ?? [], note: a.employerNote ?? '', aiScore: a.aiScore, aiReason: a.aiReason,
+        interview: a.interviewAt ? { at: a.interviewAt, place: a.interviewPlace, note: a.interviewNote, reply: a.interviewReply } : null,
         cv: cv ? { id: Number(cv.id), fileName: cv.fileName, sizeBytes: cv.sizeBytes } : null,
         job: l ? { id: Number(l.id), title: l.title, open: l.status === 'active' } : null,
       };
@@ -238,6 +241,83 @@ export class JobApplicationsService {
       }
     }
     return { updated, skipped: list.length - updated };
+  }
+
+  // Employer sets (or moves) an interview: the applicant is told the time and place.
+  async scheduleInterview(employerId: number, id: number, body: { at?: unknown; place?: unknown; note?: unknown }) {
+    const app = await this.applications.findOne({ where: { id } });
+    if (!app || Number(app.employerId) !== employerId) throw new NotFoundException('Application not found');
+    if (app.status === 'withdrawn') throw new BadRequestException('The applicant withdrew this application.');
+    const at = typeof body?.at === 'string' ? new Date(body.at) : null;
+    if (!at || Number.isNaN(at.getTime())) throw new BadRequestException('Choose the interview date and time.');
+    if (at.getTime() < Date.now() - 60 * 60 * 1000 || at.getTime() > Date.now() + 180 * 86_400_000) throw new BadRequestException('Choose a date within the next 6 months.');
+    const place = text(body?.place, 200);
+    if (!place) throw new BadRequestException('Enter where the interview is (address, or "Phone" / "Video call").');
+    const note = text(body?.note, 500);
+    await this.applications.update(id, { status: 'interview', interviewAt: at, interviewPlace: place, interviewNote: note, interviewReply: null });
+    const l = await this.listings.findOne({ where: { id: app.listingId }, select: ['id', 'title'] });
+    const when = at.toLocaleString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    await this.notify(Number(app.applicantId), 'Interview invitation', `Interview for "${l?.title ?? 'a job'}": ${when} (UAE time), ${place}.${note ? ` ${note}` : ''} Confirm or ask to change it from My job applications.`);
+    return { id, status: 'interview', interview: { at, place, note, reply: null } };
+  }
+
+  // Applicant confirms the interview or asks for another time; the employer is told.
+  async replyInterview(userId: number, id: number, reply: unknown, note?: unknown) {
+    if (reply !== 'confirmed' && reply !== 'reschedule') throw new BadRequestException('Reply must be confirmed or reschedule.');
+    const app = await this.applications.findOne({ where: { id, applicantId: userId } });
+    if (!app?.interviewAt) throw new NotFoundException('Interview not found');
+    await this.applications.update(id, { interviewReply: reply });
+    const l = await this.listings.findOne({ where: { id: app.listingId }, select: ['id', 'title'] });
+    const name = String((app.profile as any)?.fullName ?? 'The applicant');
+    const extra = text(note, 300);
+    await this.notify(
+      Number(app.employerId),
+      reply === 'confirmed' ? 'Interview confirmed' : 'Interview: new time requested',
+      `${name} ${reply === 'confirmed' ? 'confirmed' : 'asked to change'} the interview for "${l?.title ?? 'your job'}".${extra ? ` "${extra}"` : ''}`,
+    );
+    return { id, reply };
+  }
+
+  // .ics calendar file for the interview, for the applicant or the employer.
+  async interviewIcs(userId: number, id: number) {
+    const app = await this.applications.findOne({ where: { id } });
+    if (!app?.interviewAt || (Number(app.applicantId) !== userId && Number(app.employerId) !== userId)) throw new NotFoundException('Interview not found');
+    const l = await this.listings.findOne({ where: { id: app.listingId }, select: ['id', 'title'] });
+    const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/[,;]/g, (c) => `\\${c}`).replace(/\r?\n/g, '\\n');
+    const start = new Date(app.interviewAt);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    return [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Suqly//Jobs//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+      `UID:interview-${app.id}@suqly.com`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+      `SUMMARY:${esc(`Interview: ${l?.title ?? 'job'}`)}`, `LOCATION:${esc(app.interviewPlace ?? '')}`,
+      `DESCRIPTION:${esc(`${app.interviewNote ?? ''}\nSuqly job ad: https://suqly.com/listings/${app.listingId}`.trim())}`,
+      'END:VEVENT', 'END:VCALENDAR', '',
+    ].join('\r\n');
+  }
+
+  // Applicant's own tracker note and follow-up date (YYYY-MM-DD or empty).
+  async setMyNote(userId: number, id: number, body: { note?: unknown; followUpOn?: unknown }) {
+    const app = await this.applications.findOne({ where: { id, applicantId: userId }, select: ['id'] });
+    if (!app) throw new NotFoundException('Application not found');
+    const raw = typeof body?.followUpOn === 'string' ? body.followUpOn : '';
+    if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new BadRequestException('Choose a valid follow-up date.');
+    const fields = { applicantNote: text(body?.note, 2000), followUpOn: raw || null };
+    await this.applications.update(id, fields);
+    return { id, myNote: fields.applicantNote ?? '', followUpOn: fields.followUpOn };
+  }
+
+  // Daily: remind applicants whose follow-up date is today (Dubai time), once.
+  async sendFollowUps() {
+    const today = new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 10);
+    const due = await this.applications.find({ where: { followUpOn: today }, take: 1000 });
+    for (const a of due) {
+      if (a.status === 'withdrawn' || a.status === 'rejected') continue;
+      const l = await this.listings.findOne({ where: { id: a.listingId }, select: ['id', 'title'] });
+      await this.notify(Number(a.applicantId), 'Follow-up reminder', `You planned to follow up on "${l?.title ?? 'a job'}" today. You can message the employer from the job ad.`);
+    }
+    if (due.length) await this.applications.update({ followUpOn: today }, { followUpOn: null });
+    return due.length;
   }
 
   async setNote(employerId: number, id: number, note: unknown) {

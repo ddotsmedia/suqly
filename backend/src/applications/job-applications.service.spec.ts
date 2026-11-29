@@ -148,3 +148,39 @@ describe('JobApplicationsService screening questions and pipeline', () => {
     expect(applications.update).toHaveBeenCalledWith(5, { employerNote: 'Strong Excel' });
   });
 });
+
+describe('JobApplicationsService interviews and tracker', () => {
+  const app = { id: 5, employerId: '7', applicantId: '3', listingId: 10, status: 'shortlisted', profile: { fullName: 'Asha' } };
+
+  it('schedules an interview, moves the stage and tells the applicant the UAE time and place', async () => {
+    const { service, applications, notifications } = setup({ existing: app, listing: job });
+    const at = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    await expect(service.scheduleInterview(7, 5, { at, place: '' })).rejects.toThrow(BadRequestException);
+    await expect(service.scheduleInterview(8, 5, { at, place: 'Office' })).rejects.toThrow(NotFoundException);
+    await service.scheduleInterview(7, 5, { at, place: 'Office 204, Al Quoz', note: 'Bring your Emirates ID' });
+    expect(applications.update).toHaveBeenCalledWith(5, expect.objectContaining({ status: 'interview', interviewPlace: 'Office 204, Al Quoz', interviewReply: null }));
+    expect(notifications.create).toHaveBeenCalledWith(expect.objectContaining({ userId: 3, body: expect.stringContaining('Office 204, Al Quoz') }));
+  });
+
+  it('only the applicant or employer can download the calendar file', async () => {
+    const { service } = setup({ existing: { ...app, interviewAt: new Date('2026-12-03T06:00:00Z'), interviewPlace: 'Al Quoz; gate 2' }, listing: job });
+    const ics = await service.interviewIcs(3, 5);
+    expect(ics).toContain('DTSTART:20261203T060000Z');
+    expect(ics).toContain('LOCATION:Al Quoz\\; gate 2');
+    await expect(service.interviewIcs(99, 5)).rejects.toThrow(NotFoundException);
+  });
+
+  it('the applicant can confirm, and the employer is told', async () => {
+    const { service, notifications } = setup({ existing: { ...app, interviewAt: new Date() }, listing: job });
+    await service.replyInterview(3, 5, 'confirmed');
+    expect(notifications.create).toHaveBeenCalledWith(expect.objectContaining({ userId: 7, title: 'Interview confirmed' }));
+    await expect(service.replyInterview(3, 5, 'maybe')).rejects.toThrow(BadRequestException);
+  });
+
+  it('saves the applicant’s own note and checks the follow-up date', async () => {
+    const { service, applications } = setup({ existing: { id: 5 } });
+    await expect(service.setMyNote(3, 5, { followUpOn: 'next week' })).rejects.toThrow(BadRequestException);
+    expect(await service.setMyNote(3, 5, { note: 'Called HR', followUpOn: '2026-12-05' })).toEqual({ id: 5, myNote: 'Called HR', followUpOn: '2026-12-05' });
+    expect(applications.update).toHaveBeenCalledWith(5, { applicantNote: 'Called HR', followUpOn: '2026-12-05' });
+  });
+});

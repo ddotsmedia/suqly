@@ -8,11 +8,12 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { EMIRATES, timeAgo } from '@/lib/site';
-import { APPLICATION_STATUS, downloadCv, kb, VISA_STATUSES } from '@/lib/jobs';
+import { APPLICATION_STATUS, downloadCv, downloadInterview, Interview, interviewWhen, kb, VISA_STATUSES } from '@/lib/jobs';
 import { aiJobs, useAiJobs } from '@/components/jobs/ai';
 
 type Sent = {
   id: number; status: string; appliedAt: string; coverNote: string | null;
+  interview?: Interview | null; myNote?: string; followUpOn?: string | null;
   job: { id: number; title: string; company: string | null; emirate: string; open: boolean } | null;
 };
 type Received = {
@@ -20,7 +21,7 @@ type Received = {
   profile: { fullName?: string; headline?: string | null; emirate?: string | null; experienceYears?: number | null; visaStatus?: string | null; skills?: string | null; summary?: string | null };
   cv: { id: number; fileName: string; sizeBytes: number } | null;
   job: { id: number; title: string; open: boolean } | null;
-  answers?: { q: string; a: string }[]; note?: string; aiScore?: number | null; aiReason?: string | null;
+  answers?: { q: string; a: string }[]; note?: string; aiScore?: number | null; aiReason?: string | null; interview?: Interview | null;
 };
 
 // Hiring stages, in order. "New" covers sent and viewed applications.
@@ -54,6 +55,9 @@ function Applications() {
   const [bulkMsg, setBulkMsg] = useState(REJECT_TEMPLATE);
   const [bulkBusy, setBulkBusy] = useState(false);
   const ai = useAiJobs();
+  const [inviting, setInviting] = useState<Received | null>(null);
+  const [invite, setInvite] = useState({ date: '', time: '10:00', place: '', note: '' });
+  const [inviteBusy, setInviteBusy] = useState(false);
   const [ranking, setRanking] = useState(false);
   const [bestFirst, setBestFirst] = useState(false);
 
@@ -99,6 +103,42 @@ function Applications() {
     }
   }
   const stageCount = (s: Stage) => (s === 'all' ? forJob.length : forJob.filter((r) => stageOf(r.status) === s).length);
+
+  async function sendInvite() {
+    if (!inviting) return;
+    setInviteBusy(true);
+    setError('');
+    try {
+      // Times are entered in UAE time (UTC+4, no daylight saving).
+      const at = new Date(`${invite.date}T${invite.time || '10:00'}:00+04:00`).toISOString();
+      const r = await apiCall(`/job-applications/${inviting.id}/interview`, { method: 'POST', body: JSON.stringify({ at, place: invite.place, note: invite.note }) });
+      setReceived((list) => list?.map((a) => (a.id === inviting.id ? { ...a, status: 'interview', interview: r.data.interview } : a)) ?? null);
+      setInviting(null);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
+  async function replyInterview(id: number, reply: 'confirmed' | 'reschedule') {
+    const note = reply === 'reschedule' ? prompt('Which days or times suit you better? (optional)') ?? '' : '';
+    try {
+      await apiCall(`/job-applications/${id}/interview-reply`, { method: 'POST', body: JSON.stringify({ reply, note }) });
+      setSent((list) => list?.map((a) => (a.id === id && a.interview ? { ...a, interview: { ...a.interview, reply } } : a)) ?? null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function saveMyNote(id: number, myNote: string, followUpOn: string) {
+    try {
+      await apiCall(`/job-applications/${id}/my-note`, { method: 'POST', body: JSON.stringify({ note: myNote, followUpOn }) });
+      setSent((list) => list?.map((a) => (a.id === id ? { ...a, myNote, followUpOn: followUpOn || null } : a)) ?? null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   async function saveNote(id: number, note: string) {
     try {
@@ -212,7 +252,8 @@ function Applications() {
           ) : (
             <ul className="mt-6 space-y-3">
               {sent.map((a) => (
-                <li key={a.id} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-gray-100 sm:flex-row sm:items-center sm:justify-between">
+                <li key={a.id} className="rounded-2xl bg-white p-4 shadow-xs ring-1 ring-gray-100">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     {a.job ? (
                       <Link href={`/listings/${a.job.id}`} className="font-semibold text-gray-900 hover:underline">{a.job.title}</Link>
@@ -230,6 +271,33 @@ function Applications() {
                       <button type="button" disabled={busy === a.id} onClick={() => withdraw(a.id)} className="text-sm font-medium text-gray-500 hover:text-red-600 disabled:opacity-50">Withdraw</button>
                     )}
                   </div>
+                  </div>
+                  {a.interview && a.status === 'interview' && (
+                    <div className="mt-3 rounded-xl bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-100">
+                      <p className="font-semibold">Interview: {interviewWhen(a.interview.at)} (UAE time)</p>
+                      <p>{a.interview.place}</p>
+                      {a.interview.note && <p className="mt-1 text-violet-800">{a.interview.note}</p>}
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {a.interview.reply === 'confirmed' ? (
+                          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">You confirmed</span>
+                        ) : (
+                          <button type="button" onClick={() => replyInterview(a.id, 'confirmed')} className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700">Confirm</button>
+                        )}
+                        {a.interview.reply !== 'reschedule' && <button type="button" onClick={() => replyInterview(a.id, 'reschedule')} className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-violet-800 ring-1 ring-violet-200">Ask for another time</button>}
+                        {a.interview.reply === 'reschedule' && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">You asked for another time</span>}
+                        <button type="button" onClick={() => downloadInterview(a.id).catch((e) => setError(e.message))} className="text-xs font-semibold underline">Add to calendar</button>
+                      </div>
+                    </div>
+                  )}
+                  <details className="mt-3 text-sm">
+                    <summary className="cursor-pointer font-medium text-gray-600 hover:text-gray-900">{a.myNote || a.followUpOn ? `My notes${a.followUpOn ? ` · follow up ${a.followUpOn}` : ''}` : 'Add a note or follow-up reminder'}</summary>
+                    <form className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto_auto]" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const str = (k: string) => { const v = f.get(k); return typeof v === 'string' ? v : ''; }; saveMyNote(a.id, str('note'), str('followUpOn')); }}>
+                      <input name="note" defaultValue={a.myNote ?? ''} maxLength={2000} placeholder="e.g. Spoke to HR on Tuesday" className="rounded-lg border-2 border-gray-200 px-3 py-1.5" aria-label="My note" />
+                      <input name="followUpOn" type="date" defaultValue={a.followUpOn ?? ''} className="rounded-lg border-2 border-gray-200 px-3 py-1.5" aria-label="Remind me on" />
+                      <button type="submit" className="rounded-lg bg-gray-900 px-3 py-1.5 font-semibold text-white">Save</button>
+                    </form>
+                    <p className="mt-1 text-xs text-gray-500">Only you see this. We remind you on the follow-up date.</p>
+                  </details>
                 </li>
               ))}
             </ul>
@@ -304,6 +372,26 @@ function Applications() {
                   </div>
                 </div>
               )}
+              {inviting && (
+                <div role="dialog" aria-modal="true" aria-labelledby="invite-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+                  <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                    <h2 id="invite-title" className="text-lg font-bold text-gray-900">Interview with {inviting.profile?.fullName ?? 'the applicant'}</h2>
+                    <p className="mt-1 text-sm text-gray-600">They get a notification with the time and place, and can confirm or ask for another time.</p>
+                    <div className="mt-4 grid grid-cols-2 gap-3">
+                      <label className="text-sm font-medium text-gray-800">Date<input type="date" value={invite.date} onChange={(e) => setInvite((v) => ({ ...v, date: e.target.value }))} className="mt-1 w-full rounded-lg border-2 border-gray-200 px-3 py-2 text-sm" /></label>
+                      <label className="text-sm font-medium text-gray-800">Time (UAE)<input type="time" value={invite.time} onChange={(e) => setInvite((v) => ({ ...v, time: e.target.value }))} className="mt-1 w-full rounded-lg border-2 border-gray-200 px-3 py-2 text-sm" /></label>
+                    </div>
+                    <label className="mt-3 block text-sm font-medium text-gray-800">Where<input value={invite.place} maxLength={200} placeholder="Office address, or Phone / Video call" onChange={(e) => setInvite((v) => ({ ...v, place: e.target.value }))} className="mt-1 w-full rounded-lg border-2 border-gray-200 px-3 py-2 text-sm" /></label>
+                    <label className="mt-3 block text-sm font-medium text-gray-800">Note (optional)<textarea value={invite.note} maxLength={500} rows={2} placeholder="e.g. Ask for Sara at reception. Bring your Emirates ID." onChange={(e) => setInvite((v) => ({ ...v, note: e.target.value }))} className="mt-1 w-full rounded-lg border-2 border-gray-200 px-3 py-2 text-sm" /></label>
+                    <div className="mt-5 flex justify-end gap-2">
+                      <button type="button" onClick={() => setInviting(null)} className="rounded-xl px-4 py-2.5 font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                      <button type="button" disabled={inviteBusy || !invite.date || !invite.place.trim()} onClick={sendInvite} className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 font-semibold text-white hover:bg-violet-700 disabled:opacity-50">
+                        {inviteBusy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Send invitation
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
               {!shownReceived.length && <p className="mt-6 rounded-2xl bg-white p-8 text-center text-sm text-gray-500 ring-1 ring-gray-100">No applicants at this stage.</p>}
               <ul className="mt-5 space-y-4">
                 {shownReceived.map((a) => {
@@ -331,7 +419,7 @@ function Applications() {
                         </div>
                         <label className="flex shrink-0 items-center gap-2 text-sm text-gray-600">
                           <span className="sr-only">Stage</span>
-                          <select value={a.status === 'submitted' ? 'viewed' : a.status} disabled={busy === a.id} onChange={(e) => decide(a.id, e.target.value)} className="rounded-lg border-2 border-gray-200 px-2.5 py-1.5 text-sm font-semibold">
+                          <select value={a.status === 'submitted' ? 'viewed' : a.status} disabled={busy === a.id} onChange={(e) => { if (e.target.value === 'interview') { setInvite({ date: '', time: '10:00', place: '', note: '' }); setInviting(a); } else decide(a.id, e.target.value); }} className="rounded-lg border-2 border-gray-200 px-2.5 py-1.5 text-sm font-semibold">
                             <option value="viewed">New</option>
                             <option value="shortlisted">Shortlisted</option>
                             <option value="interview">Interview</option>
@@ -340,6 +428,17 @@ function Applications() {
                           </select>
                         </label>
                       </div>
+                      {a.interview && (
+                        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
+                          <span className="font-semibold">Interview: {interviewWhen(a.interview.at)}</span>
+                          <span>{a.interview.place}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${a.interview.reply === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : a.interview.reply === 'reschedule' ? 'bg-amber-100 text-amber-800' : 'bg-white text-violet-700'}`}>
+                            {a.interview.reply === 'confirmed' ? 'Confirmed' : a.interview.reply === 'reschedule' ? 'Asked for another time' : 'Waiting for reply'}
+                          </span>
+                          <button type="button" onClick={() => downloadInterview(a.id).catch((e) => setError(e.message))} className="text-xs font-semibold underline">Add to calendar</button>
+                          <button type="button" onClick={() => { setInvite({ date: a.interview!.at.slice(0, 10), time: '10:00', place: a.interview!.place ?? '', note: a.interview!.note ?? '' }); setInviting(a); }} className="text-xs font-semibold underline">Change</button>
+                        </div>
+                      )}
                       {a.aiScore != null && (
                         <p className="mt-3 flex items-start gap-2 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
                           <span className="shrink-0 rounded-full bg-violet-600 px-2 py-0.5 text-xs font-bold text-white">{a.aiScore}% fit</span>

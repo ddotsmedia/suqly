@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, SlidersHorizontal, X } from 'lucide-react';
 import ListingCards from '@/components/ListingCards';
+import JobAlertButton from '@/components/jobs/JobAlertButton';
 import { apiCall } from '@/lib/api';
 import { EMIRATES, ListingSummary, readListingsBody } from '@/lib/site';
 import { SERVICE_TYPES, EXPERIENCE_LEVELS, JOB_SECTORS, JOB_TYPES, SALARY_FLOORS, WORK_MODES, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CURRENT_YEAR, FUELS, PROPERTY_TYPES, TRANSMISSIONS } from '@/lib/verticals';
@@ -302,7 +303,8 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
           <p className="text-sm text-gray-600" aria-live="polite">
             {items === null ? 'Loading…' : `${total.toLocaleString('en-US')} ${vertical === 'jobs' ? (total === 1 ? 'job' : 'jobs') : vertical === 'services' ? (total === 1 ? 'provider' : 'providers') : total === 1 ? 'listing' : 'listings'}`}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {vertical === 'jobs' && <JobAlertButton filters={{ ...fixed, ...values }} />}
             <button
               type="button"
               onClick={() => setShowFilters((s) => !s)}

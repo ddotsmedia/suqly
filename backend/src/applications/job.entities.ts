@@ -98,6 +98,26 @@ export class JobApplication {
   @Column({ type: 'jsonb', nullable: true })
   answers: { q: string; a: string }[] | null;
 
+  // Interview set by the employer (stage "interview"): when, where, and the applicant's reply.
+  @Column({ type: 'timestamptz', nullable: true })
+  interviewAt: Date | null;
+
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  interviewPlace: string | null;
+
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  interviewNote: string | null;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  interviewReply: 'confirmed' | 'reschedule' | null;
+
+  // The applicant's own tracker: a private note and a follow-up reminder date.
+  @Column({ type: 'text', nullable: true })
+  applicantNote: string | null;
+
+  @Column({ type: 'date', nullable: true })
+  followUpOn: string | null;
+
   // AI fit suggestion for the employer (0–100 and one line). Never shown to the applicant.
   @Column({ type: 'smallint', nullable: true })
   aiScore: number | null;
