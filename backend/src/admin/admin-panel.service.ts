@@ -1,3 +1,6 @@
+import { ListingsService } from '../listings/listings.service';
+import { StorageService } from '../storage/storage.service';
+import { Notification } from '../notifications/notification.entity';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, In, Repository } from 'typeorm';
@@ -51,6 +54,9 @@ export class AdminPanelService {
     @InjectRepository(Message) private messages: Repository<Message>,
     @InjectRepository(AuditLog) private audit: Repository<AuditLog>,
     private moderation: ModerationService,
+    private listingsService: ListingsService,
+    private storage: StorageService,
+    @InjectRepository(Notification) private notifications: Repository<Notification>,
   ) {}
 
   private async log(actor: Actor, action: string, tableName: string, recordId: number, oldValues: unknown, newValues: unknown) {
@@ -238,6 +244,25 @@ export class AdminPanelService {
     else await this.moderation.rejectFlag(id, actor.id, (reason ?? '').slice(0, 500));
     await this.log(actor, `report.${action}`, 'moderation_queue', id, { status: 'pending' }, { action, listingId: report.listingId, reason: reason?.slice(0, 300) || null });
     return { id, action };
+  }
+
+  // Permanently delete a reported ad (admins only). Its reports, photos, messages and saves go
+  // with it; the owner is told why and the audit log keeps what was deleted.
+  async deleteReportedAd(actor: Actor, reportId: number, reason?: string) {
+    if (actor.role !== 'admin') throw new ForbiddenException('Only admins can delete ads');
+    const why = (reason ?? '').trim().slice(0, 300);
+    if (why.length < 3) throw new BadRequestException('Give a reason (shown to the seller).');
+    const report = await this.reports.findOne({ where: { id: reportId }, select: ['id', 'listingId', 'reason'] });
+    if (!report) throw new NotFoundException('Report not found');
+    const listing = await this.listings.findOne({ where: { id: report.listingId }, select: ['id', 'title', 'userId', 'status', 'category', 'price'] });
+    if (!listing) throw new NotFoundException('This ad was already deleted');
+    const photos = await this.listingsService.delete(listing.id, actor.id, { asAdmin: true });
+    void Promise.all(photos.map((url) => this.storage.remove(url)));
+    await this.notifications.save(
+      this.notifications.create({ userId: listing.userId, title: 'Your ad was removed', body: `Your ad "${listing.title}" was removed by Suqly. Reason: ${why}`, topic: 'announcement' }),
+    );
+    await this.log(actor, 'listing.delete', 'listings', listing.id, { title: listing.title, userId: listing.userId, status: listing.status, category: listing.category, price: listing.price, report: report.reason }, { deleted: true, reason: why });
+    return { listingId: listing.id, deleted: true };
   }
 
   async resolveReports(actor: Actor, ids: unknown, action: string, reason?: string) {

@@ -401,10 +401,11 @@ export class ListingsService {
   }
 
   // Returns the ad's photo URLs so the caller can remove the files once the rows are gone.
-  async delete(id: number, userId: number): Promise<string[]> {
+  // asAdmin: Suqly staff removing someone else's ad (e.g. from Reports); the owner check is skipped.
+  async delete(id: number, userId: number, opts: { asAdmin?: boolean } = {}): Promise<string[]> {
     const listing = await this.findById(id);
 
-    if (listing.userId !== userId) {
+    if (!opts.asAdmin && listing.userId !== userId) {
       throw new ForbiddenException('Cannot delete other user\'s listing');
     }
 

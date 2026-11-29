@@ -17,8 +17,11 @@ function make() {
   const reviews = repo();
   const audit = repo();
   const moderation = { approveFlag: jest.fn(async () => ({})), rejectFlag: jest.fn(async () => ({})) };
-  const service = new AdminPanelService(users as any, listings as any, reports as any, reviews as any, repo() as any, audit as any, moderation as any);
-  return { service, users, listings, reports, reviews, audit, moderation };
+  const listingsService = { delete: jest.fn(async () => ['/uploads/a.webp']) };
+  const storage = { remove: jest.fn(async () => undefined) };
+  const notifications = repo();
+  const service = new AdminPanelService(users as any, listings as any, reports as any, reviews as any, repo() as any, audit as any, moderation as any, listingsService as any, storage as any, notifications as any);
+  return { service, users, listings, reports, reviews, audit, moderation, listingsService, storage, notifications };
 }
 
 const admin = { id: 1, role: 'admin' };
@@ -114,5 +117,24 @@ describe('AdminPanelService', () => {
     await service.deleteReview(admin, 7);
     expect(reviews.delete).toHaveBeenCalledWith({ id: 7 });
     expect(audit.save).toHaveBeenCalledWith(expect.objectContaining({ action: 'review.delete', oldValues: expect.objectContaining({ comment: 'spam' }) }));
+  });
+});
+
+describe('AdminPanelService.deleteReportedAd', () => {
+  it('only admins can delete, and a reason is required', async () => {
+    const { service } = make();
+    await expect(service.deleteReportedAd(moderator as any, 7, 'spam ad')).rejects.toThrow('Only admins');
+    await expect(service.deleteReportedAd(admin as any, 7, ' ')).rejects.toThrow('reason');
+  });
+
+  it('deletes the ad as admin, removes photos, tells the owner and logs it', async () => {
+    const { service, reports, listings, listingsService, storage, notifications, audit } = make();
+    reports.findOne.mockResolvedValue({ id: 7, listingId: 63, reason: 'Suspiciously low price' });
+    listings.findOne.mockResolvedValue({ id: 63, title: 'Test bike', userId: 4, status: 'active', category: 'goods', price: '1' });
+    await expect(service.deleteReportedAd(admin as any, 7, 'Fake listing')).resolves.toEqual({ listingId: 63, deleted: true });
+    expect(listingsService.delete).toHaveBeenCalledWith(63, 1, { asAdmin: true });
+    expect(storage.remove).toHaveBeenCalledWith('/uploads/a.webp');
+    expect(notifications.save).toHaveBeenCalled();
+    expect(audit.save).toHaveBeenCalled();
   });
 });

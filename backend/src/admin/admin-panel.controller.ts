@@ -70,6 +70,12 @@ export class AdminPanelController {
     return { success: true, data: await this.panel.resolveReports(this.actor(req), body?.ids, String(body?.action ?? ''), body?.reason) };
   }
 
+  @Post('reports/:id/delete-ad')
+  @ApiOperation({ summary: 'Permanently delete the reported ad (admins only; reason is sent to the seller)' })
+  async deleteReportedAd(@Param('id', ParseIntPipe) id: number, @Body() body: { reason?: string }, @Request() req: any) {
+    return { success: true, data: await this.panel.deleteReportedAd(this.actor(req), id, body?.reason) };
+  }
+
   @Post('reports/:id/resolve')
   @ApiOperation({ summary: 'Resolve a report: keep (listing stays live) or remove (listing on hold)' })
   async resolve(@Param('id', ParseIntPipe) id: number, @Body() body: { action?: string; reason?: string }, @Request() req: any) {
