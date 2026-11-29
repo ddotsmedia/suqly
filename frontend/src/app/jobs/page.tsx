@@ -41,6 +41,13 @@ export default function JobsHub() {
             ))}
           </ul>
         </nav>
+        <nav aria-label="Job tools">
+          <ul className="flex flex-wrap gap-2">
+            {[['/jobs?walkIn=true', 'Walk-in interviews'], ['/jobs/salaries', 'Salary guide'], ['/jobs/guides', 'Visa, notice and gratuity guide'], ['/companies', 'Verified employers']].map(([href, text]) => (
+              <li key={href}><Link href={href} className="inline-block rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100">{text}</Link></li>
+            ))}
+          </ul>
+        </nav>
         <nav aria-label="Jobs by sector">
           <ul className="flex flex-wrap gap-2">
             {Object.entries(JOB_SECTORS).filter(([k]) => k !== 'other').map(([k, name]) => (

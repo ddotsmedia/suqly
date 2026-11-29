@@ -28,6 +28,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/property/sale',
     '/jobs',
     '/companies',
+    '/jobs/salaries',
+    '/jobs/guides',
     '/services',
     '/deals',
     '/tools',
