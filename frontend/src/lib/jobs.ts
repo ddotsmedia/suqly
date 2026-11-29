@@ -14,6 +14,8 @@ export const APPLICATION_STATUS: Record<string, { label: string; tone: string }>
   submitted: { label: 'Sent', tone: 'bg-gray-100 text-gray-700' },
   viewed: { label: 'Viewed by employer', tone: 'bg-sky-100 text-sky-800' },
   shortlisted: { label: 'Shortlisted', tone: 'bg-emerald-100 text-emerald-800' },
+  interview: { label: 'Interview', tone: 'bg-violet-100 text-violet-800' },
+  offer: { label: 'Offer made', tone: 'bg-amber-100 text-amber-800' },
   rejected: { label: 'Not selected', tone: 'bg-rose-100 text-rose-800' },
   withdrawn: { label: 'Withdrawn', tone: 'bg-gray-100 text-gray-500' },
 };
@@ -57,3 +59,7 @@ export async function downloadCv(id: number, fileName: string) {
 }
 
 export const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+// The screening questions on a job ad (attributes q1–q3).
+export const jobQuestions = (attrs: Record<string, unknown> | null | undefined): string[] =>
+  ['q1', 'q2', 'q3'].map((k) => attrs?.[k]).filter((q): q is string => typeof q === 'string' && !!q.trim());

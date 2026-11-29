@@ -1,7 +1,7 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryColumn, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
 export const VISA_STATUSES = ['own_visa', 'visit_visa', 'need_sponsorship', 'uae_national', 'other'] as const;
-export const APPLICATION_STATUSES = ['submitted', 'viewed', 'shortlisted', 'rejected', 'withdrawn'] as const;
+export const APPLICATION_STATUSES = ['submitted', 'viewed', 'shortlisted', 'interview', 'offer', 'rejected', 'withdrawn'] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 // A job seeker's reusable profile: filled once, sent with every application.
@@ -93,6 +93,14 @@ export class JobApplication {
 
   @Column({ type: 'bigint', nullable: true })
   cvId: number | null;
+
+  // Answers to the ad's screening questions, as asked when the person applied.
+  @Column({ type: 'jsonb', nullable: true })
+  answers: { q: string; a: string }[] | null;
+
+  // The employer's private note on the applicant. Never shown to the applicant.
+  @Column({ type: 'text', nullable: true })
+  employerNote: string | null;
 
   @CreateDateColumn()
   createdAt: Date;

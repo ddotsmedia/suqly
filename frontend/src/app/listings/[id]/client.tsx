@@ -23,6 +23,7 @@ import ListingQuestions from '@/components/ListingQuestions';
 import { attributeRows, priceSuffix, noPriceLabel } from '@/lib/verticals';
 import { currentUserId } from '@/lib/messagesSocket';
 import { ApplyForJob, JobApplicantsLink } from '@/components/jobs/ApplyForJob';
+import { jobQuestions } from '@/lib/jobs';
 import { BookingRequestsLink, BookService } from '@/components/bookings/BookService';
 
 export default function ListingDetailContent() {
@@ -158,7 +159,7 @@ export default function ListingDetailContent() {
     </div>
   ) : isJob && listing.status === 'active' ? (
     <div className="space-y-2">
-      <ApplyForJob listingId={listing.id} title={listing.title} />
+      <ApplyForJob listingId={listing.id} title={listing.title} questions={jobQuestions(listing.attributes)} />
       <Link href={chatHref} className="block w-full rounded-xl border border-gray-300 px-5 py-3 text-center font-semibold text-gray-800 hover:bg-gray-50">
         Ask the employer
       </Link>

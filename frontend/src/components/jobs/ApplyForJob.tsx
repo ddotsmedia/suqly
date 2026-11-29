@@ -7,12 +7,13 @@ import { apiCall } from '@/lib/api';
 import { APPLICATION_STATUS, JobProfile } from '@/lib/jobs';
 
 // "Apply now" on a job ad: sends the person's job profile (and CV) with an optional note.
-export function ApplyForJob({ listingId, title }: { listingId: number; title: string }) {
+export function ApplyForJob({ listingId, title, questions = [] }: { listingId: number; title: string; questions?: string[] }) {
   const [state, setState] = useState<'loading' | 'signed-out' | 'ready'>('loading');
   const [profile, setProfile] = useState<JobProfile | null>(null);
   const [applied, setApplied] = useState<{ status: string } | null>(null);
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
+  const [answers, setAnswers] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const back = `/listings/${listingId}`;
@@ -29,10 +30,11 @@ export function ApplyForJob({ listingId, title }: { listingId: number; title: st
   }, [listingId]);
 
   async function submit() {
+    if (questions.some((_, i) => !answers[i]?.trim())) return setError('Answer every question from the employer.');
     setBusy(true);
     setError('');
     try {
-      await apiCall(`/job-applications/apply/${listingId}`, { method: 'POST', body: JSON.stringify({ coverNote: note }) });
+      await apiCall(`/job-applications/apply/${listingId}`, { method: 'POST', body: JSON.stringify({ coverNote: note, answers }) });
       setApplied({ status: 'submitted' });
       setOpen(false);
     } catch (err) {
@@ -81,6 +83,12 @@ export function ApplyForJob({ listingId, title }: { listingId: number; title: st
           {' · '}<Link href={`/account/job-profile?next=${encodeURIComponent(back)}`} className="text-blue-600 hover:underline">Edit profile</Link>
         </p>
       </div>
+      {questions.map((q, i) => (
+        <label key={q} className="block">
+          <span className="text-sm font-medium text-gray-800">{q} *</span>
+          <input value={answers[i] ?? ''} maxLength={500} onChange={(e) => setAnswers((a) => { const n = [...a]; n[i] = e.target.value; return n; })} className="mt-1.5 w-full rounded-lg border-2 border-gray-200 px-3 py-2 text-sm outline-hidden focus:border-blue-500" />
+        </label>
+      ))}
       <label className="block">
         <span className="text-sm font-medium text-gray-800">Note to the employer (optional)</span>
         <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 1000))} rows={3} placeholder="Why you're a good fit, and when you can start." className="mt-1.5 w-full rounded-lg border-2 border-gray-200 px-3 py-2 text-sm outline-hidden focus:border-blue-500" />

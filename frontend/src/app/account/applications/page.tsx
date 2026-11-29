@@ -19,7 +19,16 @@ type Received = {
   profile: { fullName?: string; headline?: string | null; emirate?: string | null; experienceYears?: number | null; visaStatus?: string | null; skills?: string | null; summary?: string | null };
   cv: { id: number; fileName: string; sizeBytes: number } | null;
   job: { id: number; title: string; open: boolean } | null;
+  answers?: { q: string; a: string }[]; note?: string;
 };
+
+// Hiring stages, in order. "New" covers sent and viewed applications.
+const STAGES = [
+  ['all', 'All'], ['new', 'New'], ['shortlisted', 'Shortlisted'], ['interview', 'Interview'], ['offer', 'Offer'], ['rejected', 'Not selected'],
+] as const;
+type Stage = (typeof STAGES)[number][0];
+const stageOf = (status: string): Stage => (status === 'submitted' || status === 'viewed' ? 'new' : (status as Stage));
+const REJECT_TEMPLATE = 'Thank you for applying. We have chosen other candidates for this role and wish you the best in your job search.';
 
 const emirateName = (slug?: string | null) => EMIRATES.find((e) => e.slug === slug)?.name ?? null;
 
@@ -38,6 +47,11 @@ function Applications() {
   const [job, setJob] = useState<number | null>(listingFilter);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<number | null>(null);
+  const [stage, setStage] = useState<Stage>('all');
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [bulk, setBulk] = useState<null | 'rejected' | 'shortlisted'>(null);
+  const [bulkMsg, setBulkMsg] = useState(REJECT_TEMPLATE);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   useEffect(() => {
     if (!localStorage.getItem('auth_token')) {
@@ -58,7 +72,34 @@ function Applications() {
     received?.forEach((r) => r.job && m.set(r.job.id, r.job.title));
     return [...m.entries()];
   }, [received]);
-  const shownReceived = (received ?? []).filter((r) => !job || r.job?.id === job);
+  const forJob = (received ?? []).filter((r) => !job || r.job?.id === job);
+  const shownReceived = forJob.filter((r) => stage === 'all' || stageOf(r.status) === stage);
+  const stageCount = (s: Stage) => (s === 'all' ? forJob.length : forJob.filter((r) => stageOf(r.status) === s).length);
+
+  async function saveNote(id: number, note: string) {
+    try {
+      await apiCall(`/job-applications/${id}/note`, { method: 'POST', body: JSON.stringify({ note }) });
+      setReceived((list) => list?.map((a) => (a.id === id ? { ...a, note } : a)) ?? null);
+    } catch {
+      setError('Could not save the note. Try again.');
+    }
+  }
+
+  async function runBulk() {
+    if (!bulk || !picked.size) return;
+    setBulkBusy(true);
+    try {
+      const ids = [...picked];
+      await apiCall('/job-applications/bulk-status', { method: 'POST', body: JSON.stringify({ ids, status: bulk, message: bulk === 'rejected' ? bulkMsg : '' }) });
+      setReceived((list) => list?.map((a) => (picked.has(a.id) ? { ...a, status: bulk } : a)) ?? null);
+      setPicked(new Set());
+      setBulk(null);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   async function withdraw(id: number) {
     if (!confirm('Withdraw this application? The employer will no longer see it.')) return;
@@ -73,7 +114,7 @@ function Applications() {
     }
   }
 
-  async function decide(id: number, status: 'shortlisted' | 'rejected') {
+  async function decide(id: number, status: string) {
     setBusy(id);
     try {
       await apiCall(`/job-applications/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) });
@@ -191,12 +232,53 @@ function Applications() {
                   </select>
                 </label>
               )}
+              <div className="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Hiring stage">
+                {STAGES.map(([key, label]) => (
+                  <button key={key} type="button" role="tab" aria-selected={stage === key} onClick={() => { setStage(key); setPicked(new Set()); }}
+                    className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${stage === key ? 'bg-gray-900 text-white ring-gray-900' : 'bg-white text-gray-700 ring-gray-200 hover:ring-gray-400'}`}>
+                    {label} <span className={stage === key ? 'text-gray-300' : 'text-gray-400'}>{stageCount(key)}</span>
+                  </button>
+                ))}
+              </div>
+              {picked.size > 0 && (
+                <div className="sticky top-2 z-10 mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-gray-900 px-4 py-3 text-sm text-white shadow-lg">
+                  <span className="font-semibold">{picked.size} selected</span>
+                  <button type="button" onClick={() => setBulk('shortlisted')} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold hover:bg-emerald-500">Shortlist</button>
+                  <button type="button" onClick={() => { setBulkMsg(REJECT_TEMPLATE); setBulk('rejected'); }} className="rounded-lg bg-white/10 px-3 py-1.5 font-semibold hover:bg-white/20">Not suitable</button>
+                  <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-gray-300 hover:text-white">Clear</button>
+                </div>
+              )}
+              {bulk && (
+                <div role="dialog" aria-modal="true" aria-labelledby="bulk-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+                  <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                    <h2 id="bulk-title" className="text-lg font-bold text-gray-900">{bulk === 'rejected' ? `Tell ${picked.size} applicant${picked.size === 1 ? '' : 's'} they were not selected?` : `Shortlist ${picked.size} applicant${picked.size === 1 ? '' : 's'}?`}</h2>
+                    <p className="mt-1 text-sm text-gray-600">Each applicant gets a notification.</p>
+                    {bulk === 'rejected' && (
+                      <label className="mt-4 block text-sm font-medium text-gray-800">
+                        Message (optional)
+                        <textarea value={bulkMsg} onChange={(e) => setBulkMsg(e.target.value.slice(0, 500))} rows={4} className="mt-1.5 w-full rounded-lg border-2 border-gray-200 px-3 py-2 text-sm outline-hidden focus:border-blue-500" />
+                      </label>
+                    )}
+                    <div className="mt-5 flex justify-end gap-2">
+                      <button type="button" onClick={() => setBulk(null)} className="rounded-xl px-4 py-2.5 font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                      <button type="button" disabled={bulkBusy} onClick={runBulk} className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 font-semibold text-white hover:bg-gray-800 disabled:opacity-60">
+                        {bulkBusy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Confirm
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {!shownReceived.length && <p className="mt-6 rounded-2xl bg-white p-8 text-center text-sm text-gray-500 ring-1 ring-gray-100">No applicants at this stage.</p>}
               <ul className="mt-5 space-y-4">
                 {shownReceived.map((a) => {
                   const p = a.profile ?? {};
                   return (
-                    <li key={a.id} className="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-gray-100">
+                    <li key={a.id} className={`rounded-2xl bg-white p-5 shadow-xs ring-1 ${picked.has(a.id) ? 'ring-2 ring-blue-500' : 'ring-gray-100'}`}>
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="flex min-w-0 gap-3">
+                          <input type="checkbox" checked={picked.has(a.id)} aria-label={`Select ${p.fullName ?? 'applicant'}`}
+                            onChange={(e) => setPicked((cur) => { const n = new Set(cur); if (e.target.checked) n.add(a.id); else n.delete(a.id); return n; })}
+                            className="mt-1.5 h-4 w-4 shrink-0 rounded border-gray-300" />
                         <div className="min-w-0">
                           <p className="text-lg font-semibold text-gray-900">{p.fullName ?? 'Applicant'}</p>
                           {p.headline && <p className="text-sm text-gray-700">{p.headline}</p>}
@@ -210,14 +292,37 @@ function Applications() {
                           </p>
                           {a.job && <p className="mt-1 text-xs text-gray-500">For: <Link href={`/listings/${a.job.id}`} className="font-medium text-blue-600 hover:underline">{a.job.title}</Link></p>}
                         </div>
-                        <Status status={a.status} />
+                        </div>
+                        <label className="flex shrink-0 items-center gap-2 text-sm text-gray-600">
+                          <span className="sr-only">Stage</span>
+                          <select value={a.status === 'submitted' ? 'viewed' : a.status} disabled={busy === a.id} onChange={(e) => decide(a.id, e.target.value)} className="rounded-lg border-2 border-gray-200 px-2.5 py-1.5 text-sm font-semibold">
+                            <option value="viewed">New</option>
+                            <option value="shortlisted">Shortlisted</option>
+                            <option value="interview">Interview</option>
+                            <option value="offer">Offer</option>
+                            <option value="rejected">Not selected</option>
+                          </select>
+                        </label>
                       </div>
+                      {!!a.answers?.length && (
+                        <dl className="mt-3 space-y-1 rounded-lg bg-sky-50 px-3 py-2 text-sm">
+                          {a.answers.map((x) => (
+                            <div key={x.q}><dt className="font-medium text-sky-900">{x.q}</dt><dd className="text-gray-800">{x.a}</dd></div>
+                          ))}
+                        </dl>
+                      )}
                       {p.skills && <p className="mt-3 text-sm text-gray-700"><span className="font-medium">Skills:</span> {p.skills}</p>}
                       {p.summary && <p className="mt-2 line-clamp-5 whitespace-pre-line text-sm text-gray-700">{p.summary}</p>}
                       {a.coverNote && (
                         <blockquote className="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm italic text-gray-700">&ldquo;{a.coverNote}&rdquo;</blockquote>
                       )}
-                      <div className="mt-4 flex flex-wrap items-center gap-2">
+                      <label className="mt-3 block">
+                        <span className="text-xs font-medium text-gray-500">Private note (only you see this)</span>
+                        <textarea defaultValue={a.note ?? ''} rows={2} maxLength={2000} placeholder="e.g. Good English, call after 5pm"
+                          onBlur={(e) => e.target.value !== (a.note ?? '') && saveNote(a.id, e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-hidden focus:border-blue-500" />
+                      </label>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
                         {a.cv && (
                           <button type="button" onClick={() => downloadCv(a.cv!.id, a.cv!.fileName).catch(() => setError('Could not download the CV.'))} className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-sm font-semibold text-white hover:bg-gray-800">
                             <Download className="h-4 w-4" aria-hidden="true" /> CV ({kb(a.cv.sizeBytes)})
@@ -227,12 +332,6 @@ function Applications() {
                           <Link href={`/messages/${a.applicantId}?listing=${a.job.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50">
                             <MessageCircle className="h-4 w-4" aria-hidden="true" /> Message
                           </Link>
-                        )}
-                        {a.status !== 'shortlisted' && (
-                          <button type="button" disabled={busy === a.id} onClick={() => decide(a.id, 'shortlisted')} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">Shortlist</button>
-                        )}
-                        {a.status !== 'rejected' && (
-                          <button type="button" disabled={busy === a.id} onClick={() => decide(a.id, 'rejected')} className="rounded-lg px-3 py-2 text-sm font-semibold text-gray-500 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50">Not suitable</button>
                         )}
                       </div>
                     </li>

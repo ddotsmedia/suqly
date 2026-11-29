@@ -116,3 +116,35 @@ describe('JobApplicationsService.downloadCv', () => {
     await expect(service.uploadCv(3, { buffer: Buffer.alloc(3 * 1024 * 1024, 1) })).rejects.toThrow(/2 MB/);
   });
 });
+
+describe('JobApplicationsService screening questions and pipeline', () => {
+  const withQs = { ...job, attributes: { q1: 'Do you have a UAE driving licence?', q2: 'Notice period?' } };
+
+  it('needs an answer to every screening question and stores them with the question', async () => {
+    const { service, applications } = setup({ profile, listing: withQs });
+    await expect(service.apply(3, 10, '', ['Yes'])).rejects.toThrow(BadRequestException);
+    await service.apply(3, 10, '', ['Yes', '1 month']);
+    expect(applications.save).toHaveBeenCalledWith(expect.objectContaining({
+      answers: [{ q: 'Do you have a UAE driving licence?', a: 'Yes' }, { q: 'Notice period?', a: '1 month' }],
+    }));
+  });
+
+  it('interview and offer stages notify the applicant, with the employer message', async () => {
+    const { service, notifications } = setup({ existing: { id: 5, employerId: '7', applicantId: '3', listingId: 10, status: 'shortlisted' }, listing: job });
+    await service.setStatus(7, 5, 'interview', 'Tuesday 10am at our office');
+    expect(notifications.create).toHaveBeenCalledWith(expect.objectContaining({ userId: 3, title: 'Interview invitation', body: expect.stringContaining('Tuesday 10am') }));
+  });
+
+  it('bulk status skips applications that are not the employer’s', async () => {
+    const { service, applications } = setup({ listing: job });
+    (applications.findOne as jest.Mock).mockImplementation(async ({ where }: any) => (where.id === 1 ? { id: 1, employerId: '7', applicantId: '3', listingId: 10, status: 'viewed' } : { id: 2, employerId: '99', status: 'viewed' }));
+    expect(await service.bulkStatus(7, [1, 2], 'rejected', 'Thank you for applying')).toEqual({ updated: 1, skipped: 1 });
+  });
+
+  it('only the employer can write a private note', async () => {
+    const { service, applications } = setup({ existing: { id: 5, employerId: '7' } });
+    await expect(service.setNote(8, 5, 'x')).rejects.toThrow(NotFoundException);
+    expect(await service.setNote(7, 5, '  Strong Excel  ')).toEqual({ id: 5, note: 'Strong Excel' });
+    expect(applications.update).toHaveBeenCalledWith(5, { employerNote: 'Strong Excel' });
+  });
+});

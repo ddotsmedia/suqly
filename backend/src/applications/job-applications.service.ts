@@ -9,7 +9,19 @@ export const CV_MAX_BYTES = 2 * 1024 * 1024;
 // Same slugs as the site's emirate list (frontend lib/site.ts).
 const EMIRATES = ['dubai', 'abudhabi', 'sharjah', 'ajman', 'umm_al_quwain', 'ras_al_khaimah', 'fujairah', 'al_ain'];
 // Statuses the employer can set; "withdrawn" belongs to the applicant, "submitted" to the system.
-const EMPLOYER_STATUSES: ApplicationStatus[] = ['viewed', 'shortlisted', 'rejected'];
+const EMPLOYER_STATUSES: ApplicationStatus[] = ['viewed', 'shortlisted', 'interview', 'offer', 'rejected'];
+
+// What the applicant is told when the employer moves them to a stage. Other stages send nothing.
+const STAGE_NOTICE: Partial<Record<ApplicationStatus, { title: string; body: (job: string) => string }>> = {
+  shortlisted: { title: "You've been shortlisted", body: (j) => `Good news: you were shortlisted for "${j}". The employer may message you.` },
+  interview: { title: 'Interview invitation', body: (j) => `The employer for "${j}" would like to interview you. Check your messages for the details.` },
+  offer: { title: 'Job offer', body: (j) => `The employer for "${j}" wants to make you an offer. Check your messages. Real employers never ask you to pay for a job or visa.` },
+  rejected: { title: 'Application update', body: (j) => `The employer for "${j}" has moved forward with other candidates.` },
+};
+
+// The screening questions set on a job ad (attributes q1–q3).
+export const jobQuestions = (attrs: unknown): string[] =>
+  ['q1', 'q2', 'q3'].map((k) => (attrs as Record<string, unknown> | null)?.[k]).filter((q): q is string => typeof q === 'string' && !!q.trim());
 
 const text = (v: unknown, max: number): string | null => {
   if (typeof v !== 'string') return null;
@@ -109,8 +121,8 @@ export class JobApplicationsService {
 
   // ---- Applying ----
 
-  async apply(userId: number, listingId: number, coverNote: unknown) {
-    const listing = await this.listings.findOne({ where: { id: listingId }, select: ['id', 'userId', 'title', 'category', 'status'] });
+  async apply(userId: number, listingId: number, coverNote: unknown, answersInput?: unknown) {
+    const listing = await this.listings.findOne({ where: { id: listingId }, select: ['id', 'userId', 'title', 'category', 'status', 'attributes'] });
     if (!listing || listing.category !== 'jobs') throw new NotFoundException('Job ad not found');
     if (listing.status !== 'active') throw new BadRequestException('This job is no longer taking applications.');
     if (Number(listing.userId) === userId) throw new BadRequestException("You can't apply to your own job ad.");
@@ -124,10 +136,15 @@ export class JobApplicationsService {
       fullName: profile.fullName, headline: profile.headline, emirate: profile.emirate, experienceYears: profile.experienceYears,
       visaStatus: profile.visaStatus, skills: profile.skills, summary: profile.summary,
     };
+    const questions = jobQuestions(listing.attributes);
+    const given = Array.isArray(answersInput) ? answersInput : [];
+    const answers = questions.map((q, i) => ({ q, a: text(given[i], 500) ?? '' }));
+    if (answers.some((x) => !x.a)) throw new BadRequestException('Answer every question from the employer.');
     const note = text(coverNote, 1000);
+    const fields = { status: 'submitted' as const, coverNote: note, profile: snapshot, cvId: profile.cvId, answers: answers.length ? answers : null };
     const saved = existing
-      ? await this.applications.save({ ...existing, status: 'submitted' as const, coverNote: note, profile: snapshot, cvId: profile.cvId, createdAt: new Date() })
-      : await this.applications.save(this.applications.create({ listingId, applicantId: userId, employerId: Number(listing.userId), status: 'submitted', coverNote: note, profile: snapshot, cvId: profile.cvId }));
+      ? await this.applications.save({ ...existing, ...fields, createdAt: new Date() })
+      : await this.applications.save(this.applications.create({ listingId, applicantId: userId, employerId: Number(listing.userId), ...fields }));
     await this.notify(Number(listing.userId), 'New job applicant', `${profile.fullName} applied for "${listing.title}". See applicants from My job applications.`);
     return { id: Number(saved.id), status: saved.status };
   }
@@ -182,32 +199,53 @@ export class JobApplicationsService {
       const cv = a.cvId ? cvById.get(Number(a.cvId)) : undefined;
       return {
         id: Number(a.id), status: fresh.includes(a.id) ? 'viewed' : a.status, appliedAt: a.createdAt, coverNote: a.coverNote,
-        applicantId: Number(a.applicantId), profile: a.profile,
+        applicantId: Number(a.applicantId), profile: a.profile, answers: a.answers ?? [], note: a.employerNote ?? '',
         cv: cv ? { id: Number(cv.id), fileName: cv.fileName, sizeBytes: cv.sizeBytes } : null,
         job: l ? { id: Number(l.id), title: l.title, open: l.status === 'active' } : null,
       };
     });
   }
 
-  async setStatus(employerId: number, id: number, status: unknown) {
+  // message: optional words from the employer, added to the applicant's notification.
+  async setStatus(employerId: number, id: number, status: unknown, message?: unknown) {
     if (!EMPLOYER_STATUSES.includes(status as ApplicationStatus)) throw new BadRequestException(`Status must be one of: ${EMPLOYER_STATUSES.join(', ')}`);
     const app = await this.applications.findOne({ where: { id } });
     if (!app || Number(app.employerId) !== employerId) throw new NotFoundException('Application not found');
     if (app.status === 'withdrawn') throw new BadRequestException('The applicant withdrew this application.');
     if (app.status === status) return { id, status };
     await this.applications.update(id, { status: status as ApplicationStatus });
-    if (status === 'shortlisted' || status === 'rejected') {
+    const notice = STAGE_NOTICE[status as ApplicationStatus];
+    if (notice) {
       const l = await this.listings.findOne({ where: { id: app.listingId }, select: ['id', 'title'] });
-      const title = l?.title ?? 'a job';
-      await this.notify(
-        Number(app.applicantId),
-        status === 'shortlisted' ? "You've been shortlisted" : 'Application update',
-        status === 'shortlisted'
-          ? `Good news: you were shortlisted for "${title}". The employer may message you.`
-          : `The employer for "${title}" has moved forward with other candidates.`,
-      );
+      const extra = text(message, 500);
+      await this.notify(Number(app.applicantId), notice.title, `${notice.body(l?.title ?? 'a job')}${extra ? `\n\nMessage from the employer: ${extra}` : ''}`);
     }
     return { id, status };
+  }
+
+  // The same stage for several applicants at once (for example, a polite "not selected" to all).
+  async bulkStatus(employerId: number, ids: unknown, status: unknown, message?: unknown) {
+    const list = Array.isArray(ids) ? [...new Set(ids.map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 200) : [];
+    if (!list.length) throw new BadRequestException('Choose at least one applicant.');
+    if (!EMPLOYER_STATUSES.includes(status as ApplicationStatus)) throw new BadRequestException(`Status must be one of: ${EMPLOYER_STATUSES.join(', ')}`);
+    let updated = 0;
+    for (const id of list) {
+      try {
+        await this.setStatus(employerId, id, status, message);
+        updated++;
+      } catch {
+        // Withdrawn or someone else's application: skipped.
+      }
+    }
+    return { updated, skipped: list.length - updated };
+  }
+
+  async setNote(employerId: number, id: number, note: unknown) {
+    const app = await this.applications.findOne({ where: { id }, select: ['id', 'employerId'] });
+    if (!app || Number(app.employerId) !== employerId) throw new NotFoundException('Application not found');
+    const value = text(note, 2000);
+    await this.applications.update(id, { employerNote: value });
+    return { id, note: value ?? '' };
   }
 
   // Applicant counts per job ad, for the owner's dashboard and ad page.
