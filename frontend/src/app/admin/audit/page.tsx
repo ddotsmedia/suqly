@@ -19,6 +19,7 @@ const ACTIONS: Record<string, string> = {
 
 const target = (r: Row) =>
   r.tableName === 'users' ? <AdminLink href={`/users/${r.recordId}`} className="text-indigo-600 hover:underline">User #{r.recordId}</AdminLink>
+    : r.tableName === 'listings' && !Number(r.recordId) ? <span>Several ads</span>
     : r.tableName === 'listings' ? <AdminLink href={`/listings?q=${r.recordId}`} className="text-indigo-600 hover:underline">Ad #{r.recordId}</AdminLink>
       : <span>{r.tableName} #{r.recordId}</span>;
 
