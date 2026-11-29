@@ -203,10 +203,10 @@ export class AdminPanelService {
     return { id, status };
   }
 
-  async listReports(q: { status?: string; page?: unknown; limit?: unknown }) {
+  async listReports(q: { status?: string; source?: string; page?: unknown; limit?: unknown }) {
     const { page, limit } = clampPage(q.page, q.limit);
     const status = ['pending', 'approved', 'rejected'].includes(q.status ?? '') ? q.status! : 'pending';
-    const [data, total] = await this.reports
+    const qb = this.reports
       .createQueryBuilder('r')
       .leftJoin('r.listing', 'l')
       .leftJoin('l.user', 'owner')
@@ -214,9 +214,13 @@ export class AdminPanelService {
       .select([
         'r.id', 'r.listingId', 'r.reason', 'r.status', 'r.flaggedAt', 'r.reviewedAt', 'r.rejectionReason', 'r.appealStatus',
         'l.id', 'l.title', 'l.status', 'l.price', 'l.currency', 'l.category',
-        'owner.id', 'owner.displayName', 'owner.email', 'by.id', 'by.displayName', 'by.email',
+        'owner.id', 'owner.displayName', 'owner.email', 'by.id', 'by.displayName', 'by.email', 'by.phone',
       ])
-      .where('r.status = :status', { status })
+      .where('r.status = :status', { status });
+    // source=user: reported by a signed-in person; source=auto: raised by the automatic price/keyword check.
+    if (q.source === 'user') qb.andWhere('r.flaggedByUserId IS NOT NULL');
+    if (q.source === 'auto') qb.andWhere('r.flaggedByUserId IS NULL');
+    const [data, total] = await qb
       .orderBy('r.flaggedAt', status === 'pending' ? 'ASC' : 'DESC')
       .skip((page - 1) * limit)
       .take(limit)
