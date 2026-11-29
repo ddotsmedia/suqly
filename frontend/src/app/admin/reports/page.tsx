@@ -11,7 +11,7 @@ import { AdminLink, Badge, Btn, Card, Dialog, Empty, ErrorNote, Loading, PageHea
 type Report = {
   id: number; listingId: number; reason: string | null; status: string; flaggedAt: string; reviewedAt: string | null; rejectionReason: string | null; appealStatus: string | null;
   listing: { id: number; title: string; status: string; price: string; currency: string; category: string; user?: { id: number; displayName: string | null; email: string } } | null;
-  flaggedByUser: { id: number; displayName: string | null; email: string } | null;
+  flaggedByUser: { id: number; displayName: string | null; email: string; phone?: string | null } | null;
 };
 type Pending = { ids: number[]; action: 'keep' | 'remove' } | null;
 
@@ -19,6 +19,7 @@ type Pending = { ids: number[]; action: 'keep' | 'remove' } | null;
 export default function ReportsPage() {
   const client = useQueryClient();
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
+  const [source, setSource] = useState<'' | 'user' | 'auto'>('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number[]>([]);
   const [pending, setPending] = useState<Pending>(null);
@@ -26,8 +27,8 @@ export default function ReportsPage() {
   const [toast, setToast] = useState<{ m: string; tone?: 'error' } | null>(null);
 
   const q = useQuery({
-    queryKey: ['admin', 'reports', status, page],
-    queryFn: () => adminFetch<Paged<Report>>(`/admin/reports${qs({ status, page, limit: 20 })}`),
+    queryKey: ['admin', 'reports', status, source, page],
+    queryFn: () => adminFetch<Paged<Report>>(`/admin/reports${qs({ status, source: source || undefined, page, limit: 20 })}`),
     placeholderData: (prev) => prev,
   });
 
@@ -51,11 +52,18 @@ export default function ReportsPage() {
 
   return (
     <>
-      <PageHeader title="Reports" description="Ads reported by users. Keep the ad live, or put it on hold (the owner is told and can appeal)." />
+      <PageHeader title="Reports" description="Ads reported by users or flagged by the automatic check. Keep the ad live, or put it on hold (the owner is told and can appeal)." />
       <div className="mb-4 inline-flex rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200" role="tablist" aria-label="Report status">
         {(['pending', 'approved', 'rejected'] as const).map((s) => (
           <button key={s} type="button" role="tab" aria-selected={status === s} onClick={() => { setStatus(s); setPage(1); setSelected([]); }} className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${status === s ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
             {s === 'pending' ? 'Open' : s === 'approved' ? 'Kept live' : 'Put on hold'}
+          </button>
+        ))}
+      </div>
+      <div className="mb-4 ml-0 inline-flex rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200 sm:ml-3" role="tablist" aria-label="Reported by">
+        {([['', 'Everyone'], ['user', 'Reported by people'], ['auto', 'Automatic check']] as const).map(([v, l]) => (
+          <button key={v || 'all'} type="button" role="tab" aria-selected={source === v} onClick={() => { setSource(v); setPage(1); setSelected([]); }} className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${source === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
+            {l}
           </button>
         ))}
       </div>
@@ -116,7 +124,14 @@ export default function ReportsPage() {
                       </td>
                       <td className="max-w-xs px-4 py-4 text-slate-700">{r.reason || <span className="text-slate-400">No reason given</span>}</td>
                       <td className="px-4 py-4 text-slate-600">
-                        {r.flaggedByUser ? <AdminLink href={`/users/${r.flaggedByUser.id}`} className="hover:underline">{r.flaggedByUser.displayName || r.flaggedByUser.email}</AdminLink> : '—'}
+                        {r.flaggedByUser ? (
+                          <>
+                            <AdminLink href={`/users/${r.flaggedByUser.id}`} className="font-medium text-indigo-600 hover:underline">{r.flaggedByUser.displayName || r.flaggedByUser.email}</AdminLink>
+                            <span className="block text-xs text-slate-500">{[r.flaggedByUser.email, r.flaggedByUser.phone].filter(Boolean).join(' · ')}</span>
+                          </>
+                        ) : (
+                          <span title="Raised by Suqly's automatic check (price, banned words or suspicious patterns), not by a person" className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Automatic check</span>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-4 text-slate-500">{ago(r.flaggedAt)}</td>
                       <td className="px-4 py-4 text-right">
