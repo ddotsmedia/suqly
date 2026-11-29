@@ -198,6 +198,17 @@ export default function VerticalDetailsFields({
           options={{ yes: 'Visa provided', no: 'No visa' }}
           onChange={(v) => set('visa', v === undefined ? undefined : v === 'yes')}
         />
+        <fieldset>
+          <legend className="text-sm font-semibold text-gray-700">Questions for applicants (optional)</legend>
+          <p className="text-xs text-gray-500">Up to three short questions. Everyone who applies must answer them.</p>
+          <div className="mt-2 space-y-2">
+            {(['q1', 'q2', 'q3'] as const).map((k, i) => (
+              (i === 0 || str(`q${i}`) || str(k)) && (
+                <input key={k} value={str(k)} maxLength={150} placeholder={['e.g. Do you have a UAE driving licence?', 'e.g. What is your notice period?', 'e.g. Expected salary?'][i]} onChange={(e) => set(k, e.target.value || undefined)} className={inputClass} aria-label={`Question ${i + 1}`} />
+              )
+            ))}
+          </div>
+        </fieldset>
         <p className="text-xs text-sky-900">Enter the starting monthly salary as the price. Never ask candidates to pay for a job or a visa.</p>
       </div>
     );

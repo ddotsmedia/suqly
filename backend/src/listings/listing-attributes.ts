@@ -63,6 +63,10 @@ const RULES: Record<string, Record<string, Rule>> = {
     experience: { kind: 'enum', values: EXPERIENCE_LEVELS },
     salaryMax: { kind: 'int', min: 0, max: 500_000 },
     visa: { kind: 'bool' },
+    // Up to three screening questions the applicant answers when applying.
+    q1: { kind: 'text', max: 150 },
+    q2: { kind: 'text', max: 150 },
+    q3: { kind: 'text', max: 150 },
   },
   // Local services: the ad's price is the starting rate, per priceUnit.
   services: {

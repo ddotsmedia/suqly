@@ -57,8 +57,8 @@ export class JobApplicationsController {
 
   @Post('apply/:listingId')
   @ApiOperation({ summary: 'Apply for a job ad with my profile' })
-  async apply(@Param('listingId', ParseIntPipe) listingId: number, @Body() body: { coverNote?: unknown }, @Request() req: any) {
-    return { success: true, data: await this.jobs.apply(this.uid(req), listingId, body?.coverNote) };
+  async apply(@Param('listingId', ParseIntPipe) listingId: number, @Body() body: { coverNote?: unknown; answers?: unknown }, @Request() req: any) {
+    return { success: true, data: await this.jobs.apply(this.uid(req), listingId, body?.coverNote, body?.answers) };
   }
 
   @Get('for/:listingId')
@@ -87,9 +87,21 @@ export class JobApplicationsController {
   }
 
   @Post(':id/status')
-  @ApiOperation({ summary: 'Mark an applicant viewed, shortlisted or rejected (employer)' })
-  async status(@Param('id', ParseIntPipe) id: number, @Body() body: { status?: unknown }, @Request() req: any) {
-    return { success: true, data: await this.jobs.setStatus(this.uid(req), id, body?.status) };
+  @ApiOperation({ summary: 'Move an applicant to a stage: viewed, shortlisted, interview, offer or rejected (employer)' })
+  async status(@Param('id', ParseIntPipe) id: number, @Body() body: { status?: unknown; message?: unknown }, @Request() req: any) {
+    return { success: true, data: await this.jobs.setStatus(this.uid(req), id, body?.status, body?.message) };
+  }
+
+  @Post('bulk-status')
+  @ApiOperation({ summary: 'Move several applicants to one stage (employer)' })
+  async bulkStatus(@Body() body: { ids?: unknown; status?: unknown; message?: unknown }, @Request() req: any) {
+    return { success: true, data: await this.jobs.bulkStatus(this.uid(req), body?.ids, body?.status, body?.message) };
+  }
+
+  @Post(':id/note')
+  @ApiOperation({ summary: 'Private employer note on an applicant' })
+  async note(@Param('id', ParseIntPipe) id: number, @Body() body: { note?: unknown }, @Request() req: any) {
+    return { success: true, data: await this.jobs.setNote(this.uid(req), id, body?.note) };
   }
 
   @Post('counts')
