@@ -8,7 +8,7 @@ import { AdminApiError, adminFetch, clearAdminToken, getAdminToken } from '@/lib
 import { adminPath } from '@/lib/admin/host';
 import { AdminBase, AdminLink } from './ui';
 import CommandPalette from './CommandPalette';
-import { navFor } from './nav';
+import { NAV, navFor } from './nav';
 
 
 type Me = { id: number; email: string; role: string };
@@ -209,7 +209,19 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
             )}
           </div>
         </header>
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+          {/* Admin-only pages are hidden from moderators' menu; a direct link shows this instead of a form they can't save. */}
+          {me.data.role !== 'admin' && NAV.some((n) => n.adminOnly && active(n.href)) ? (
+            <div className="rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200/70">
+              <ShieldCheck className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
+              <h1 className="mt-3 text-lg font-bold text-slate-900">Admins only</h1>
+              <p className="mt-1 text-sm text-slate-600">This page is for admins. Ask an admin if something here needs changing.</p>
+              <AdminLink href="/" className="mt-4 inline-block text-sm font-semibold text-indigo-600 hover:underline">Back to overview</AdminLink>
+            </div>
+          ) : (
+            children
+          )}
+        </main>
       </div>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
