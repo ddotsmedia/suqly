@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { BriefcaseBusiness, CheckCircle2, FileText, Loader2, Users } from 'lucide-react';
+import { BriefcaseBusiness, CheckCircle2, FileText, Loader2, Sparkles, Users } from 'lucide-react';
 import { apiCall } from '@/lib/api';
 import { APPLICATION_STATUS, JobProfile } from '@/lib/jobs';
+import { aiJobs, useAiJobs } from './ai';
 
 // "Apply now" on a job ad: sends the person's job profile (and CV) with an optional note.
 export function ApplyForJob({ listingId, title, questions = [] }: { listingId: number; title: string; questions?: string[] }) {
@@ -14,6 +15,19 @@ export function ApplyForJob({ listingId, title, questions = [] }: { listingId: n
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
   const [answers, setAnswers] = useState<string[]>([]);
+  const ai = useAiJobs();
+  const [drafting, setDrafting] = useState(false);
+  async function draftNote() {
+    setDrafting(true);
+    setError('');
+    try {
+      setNote((await aiJobs<{ note: string }>(`cover-note/${listingId}`)).note.slice(0, 1000));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setDrafting(false);
+    }
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const back = `/listings/${listingId}`;
@@ -90,7 +104,14 @@ export function ApplyForJob({ listingId, title, questions = [] }: { listingId: n
         </label>
       ))}
       <label className="block">
-        <span className="text-sm font-medium text-gray-800">Note to the employer (optional)</span>
+        <span className="flex items-center justify-between gap-2 text-sm font-medium text-gray-800">
+          Note to the employer (optional)
+          {ai && (
+            <button type="button" disabled={drafting} onClick={draftNote} className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:underline disabled:opacity-50">
+              {drafting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />} Draft with AI
+            </button>
+          )}
+        </span>
         <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 1000))} rows={3} placeholder="Why you're a good fit, and when you can start." className="mt-1.5 w-full rounded-lg border-2 border-gray-200 px-3 py-2 text-sm outline-hidden focus:border-blue-500" />
       </label>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}

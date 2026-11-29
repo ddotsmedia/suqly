@@ -199,7 +199,7 @@ export class JobApplicationsService {
       const cv = a.cvId ? cvById.get(Number(a.cvId)) : undefined;
       return {
         id: Number(a.id), status: fresh.includes(a.id) ? 'viewed' : a.status, appliedAt: a.createdAt, coverNote: a.coverNote,
-        applicantId: Number(a.applicantId), profile: a.profile, answers: a.answers ?? [], note: a.employerNote ?? '',
+        applicantId: Number(a.applicantId), profile: a.profile, answers: a.answers ?? [], note: a.employerNote ?? '', aiScore: a.aiScore, aiReason: a.aiReason,
         cv: cv ? { id: Number(cv.id), fileName: cv.fileName, sizeBytes: cv.sizeBytes } : null,
         job: l ? { id: Number(l.id), title: l.title, open: l.status === 'active' } : null,
       };
