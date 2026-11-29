@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ModerationQueue } from './moderation-queue.entity';
 import { Listing } from '../listings/listing.entity';
-import { BANNED_KEYWORDS, SUSPICIOUS_PATTERNS } from '../config/banned-keywords.config';
+import { BANNED_KEYWORDS, jobScamSigns, SUSPICIOUS_PATTERNS } from '../config/banned-keywords.config';
 import { Notification } from '../notifications/notification.entity';
 
 @Injectable()
@@ -266,6 +266,11 @@ export class ModerationService {
       if (text.includes(pattern)) {
         return `Suspicious pattern detected: ${pattern}`;
       }
+    }
+
+    if (listing.category === 'jobs') {
+      const signs = jobScamSigns(`${listing.title} ${listing.description ?? ''}`);
+      if (signs.length) return `Job scam warning sign: ${signs[0]}`;
     }
 
     if (listing.price && listing.price < 10) {

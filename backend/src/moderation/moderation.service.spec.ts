@@ -26,3 +26,26 @@ describe('ModerationService.rejectFlag', () => {
     expect(listings.save).not.toHaveBeenCalled();
   });
 });
+
+describe('ModerationService job scam check', () => {
+  const { service } = make('active');
+  const job = (description: string) => ({ id: 1, title: 'Driver needed', description, category: 'jobs', price: 3000 }) as any;
+
+  it.each([
+    'Pay visa fee of AED 2000 before joining',
+    'You must open a bank account in your name',
+    'Receive money into your account and forward it',
+    'Contact on WhatsApp only',
+    'ادفع رسوم التأشيرة قبل البدء',
+  ])('flags "%s"', async (d) => {
+    expect(await service.checkListingForAutoFlag(job(d))).toMatch(/Job scam warning sign|whatsapp only/i);
+  });
+
+  it('leaves a normal job ad alone', async () => {
+    expect(await service.checkListingForAutoFlag(job('Light vehicle licence, 2 years UAE experience. Visa and accommodation provided.'))).toBeNull();
+  });
+
+  it('only applies the job rules to job ads', async () => {
+    expect(await service.checkListingForAutoFlag({ ...job('Open a bank account'), category: 'goods' })).toBeNull();
+  });
+});

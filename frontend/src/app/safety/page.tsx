@@ -39,6 +39,14 @@ const TIPS = [
 ];
 
 // Patterns seen on classifieds sites in the UAE and elsewhere. Kept general on purpose.
+const JOB_FLAGS = [
+  'asks you to pay a fee to get the job, a visa, training or a medical test',
+  'asks you to open a bank account in your name as part of hiring',
+  'asks for your bank account or card details',
+  'asks you to receive money in your account or pass it on to other accounts',
+  'only talks to you on WhatsApp or another messaging app and will not give an official address or phone number',
+];
+
 const SCAMS = [
   {
     title: 'Deposit before viewing',
@@ -125,6 +133,20 @@ export default function SafetyPage() {
                 <p className="text-sm text-gray-600">{scam.text}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="jobs" className="scroll-mt-20 py-14 px-4">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Job offers: five warning signs</h2>
+          <p className="text-gray-700 mb-6">The UAE Ministry of Human Resources and Emiratisation (MoHRE) says to stop and check the employer if a recruiter:</p>
+          <ol className="list-decimal space-y-2 pl-5 text-gray-700">
+            {JOB_FLAGS.map((f) => <li key={f}>{f}</li>)}
+          </ol>
+          <div className="mt-6 rounded-xl bg-sky-50 p-5 text-sm text-sky-900 ring-1 ring-sky-100">
+            <p className="font-semibold">How to check a job offer</p>
+            <p className="mt-1">Real offers issued through MoHRE have a serial number and barcode. Check them on the MoHRE website or the MOHRE UAE app, or call MoHRE on <a href="tel:600590000" className="font-semibold underline">600 590000</a>. On Suqly, report the ad or the chat.</p>
           </div>
         </div>
       </section>
