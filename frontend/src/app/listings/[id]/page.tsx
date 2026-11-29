@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { absoluteUrl, API_URL, findCategory, findEmirate } from '@/lib/site';
-import { breadcrumbJsonLd, jsonLdHtml, keywordsFor, listingImageUrls, productJsonLd } from '@/lib/seo';
+import { breadcrumbJsonLd, jobPostingJsonLd, jsonLdHtml, keywordsFor, listingImageUrls, productJsonLd } from '@/lib/seo';
 import Header from '@/components/Header';
 import { bilingualAlternates } from '@/i18n/meta';
 import Footer from '@/components/Footer';
@@ -32,9 +32,14 @@ export async function generateMetadata({
   const emirateName = listing.emirate ? findEmirate(listing.emirate)?.name ?? listing.emirate : 'UAE';
   const priceText =
     listing.price !== null && listing.price !== undefined
-      ? ` Price AED ${Number(listing.price).toLocaleString('en-US')}.`
+      ? listing.category === 'jobs'
+        ? ` Salary AED ${Number(listing.price).toLocaleString('en-US')} / month.`
+        : ` Price AED ${Number(listing.price).toLocaleString('en-US')}.`
       : '';
-  const fallback = `${listing.title}: ${categoryName} for sale in ${emirateName}, UAE.${priceText} Buy and sell locally on Suqly.`;
+  const isJob = listing.category === 'jobs';
+  const fallback = isJob
+    ? `${listing.title}: job in ${emirateName}, UAE. Apply for free on Suqly.`
+    : `${listing.title}: ${categoryName} for sale in ${emirateName}, UAE.${priceText} Buy and sell locally on Suqly.`;
   const description = (listing.description ? `${listing.description} ${priceText}`.trim() : fallback)
     .toString()
     .slice(0, 160);
@@ -45,7 +50,7 @@ export async function generateMetadata({
     description,
     keywords: keywordsFor(
       listing.title,
-      `${categoryName} for sale ${emirateName}`,
+      isJob ? `jobs in ${emirateName}` : `${categoryName} for sale ${emirateName}`,
       `${categoryName} ${emirateName} UAE`,
     ),
     alternates: bilingualAlternates(`/listings/${id}`, 'en'),
@@ -67,8 +72,8 @@ export default async function ListingDetailPage({
   const { id } = await params;
   const listing = await loadListing(id);
 
-  // Product structured data is only added for real listings, and only with a price.
-  const product = listing ? productJsonLd(listing, `/listings/${id}`) : null;
+  // Jobs get JobPosting data (Google job search); other ads get Product data, only with a price.
+  const product = !listing ? null : listing.category === 'jobs' ? jobPostingJsonLd(listing, `/listings/${id}`) : productJsonLd(listing, `/listings/${id}`);
 
   const categoryName = listing ? findCategory(listing.category)?.name ?? listing.category : null;
   const breadcrumbs = listing

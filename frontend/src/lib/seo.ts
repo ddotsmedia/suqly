@@ -1,4 +1,4 @@
-import { absoluteUrl, findCategory } from './site';
+import { absoluteUrl, findCategory, findEmirate } from './site';
 
 // Keywords used across every page. Google ignores the meta keywords tag, so these
 // mainly guide our own copy; titles and descriptions carry the search value.
@@ -63,6 +63,11 @@ const CONDITION_SCHEMA: Record<string, string> = {
 
 interface ListingForSchema {
   title: string;
+  emirate?: string | null;
+  attributes?: Record<string, unknown> | null;
+  createdAt?: string | null;
+  publishedAt?: string | null;
+  expiresAt?: string | null;
   description?: string | null;
   price?: number | string | null;
   currency?: string;
@@ -106,5 +111,52 @@ export function productJsonLd(listing: ListingForSchema, path: string) {
       ...(listing.user?.displayName ? { seller: { '@type': 'Person', name: listing.user.displayName } } : {}),
       url,
     },
+  };
+}
+
+const EMPLOYMENT_TYPE: Record<string, string> = {
+  full_time: 'FULL_TIME', part_time: 'PART_TIME', contract: 'CONTRACTOR', temporary: 'TEMPORARY', internship: 'INTERN', freelance: 'CONTRACTOR',
+};
+
+// schema.org JobPosting for a live job ad, so Google can show it in its job search.
+// Returns null for ads that are not live: Google asks for expired jobs to be removed.
+export function jobPostingJsonLd(listing: ListingForSchema, path: string) {
+  if (listing.category !== 'jobs' || listing.status !== 'active' || !listing.description) return null;
+  const a = (listing.attributes ?? {}) as Record<string, unknown>;
+  const emirate = listing.emirate ? findEmirate(listing.emirate)?.name ?? listing.emirate : undefined;
+  const salary = Number(listing.price);
+  const salaryMax = Number(a.salaryMax);
+  const company = typeof a.company === 'string' && a.company.trim() ? a.company.trim() : listing.user?.displayName || 'Private employer';
+  const remote = a.workMode === 'remote';
+  const employmentType = typeof a.jobType === 'string' ? EMPLOYMENT_TYPE[a.jobType] : undefined;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'JobPosting',
+    title: listing.title,
+    description: listing.description.slice(0, 5000).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!).replace(/\n/g, '<br>'),
+    datePosted: listing.publishedAt || listing.createdAt || undefined,
+    ...(listing.expiresAt ? { validThrough: listing.expiresAt } : {}),
+    ...(employmentType ? { employmentType } : {}),
+    hiringOrganization: { '@type': 'Organization', name: company },
+    jobLocation: {
+      '@type': 'Place',
+      address: { '@type': 'PostalAddress', ...(emirate ? { addressLocality: emirate, addressRegion: emirate } : {}), addressCountry: 'AE' },
+    },
+    ...(remote ? { jobLocationType: 'TELECOMMUTE', applicantLocationRequirements: { '@type': 'Country', name: 'United Arab Emirates' } } : {}),
+    ...(salary > 0
+      ? {
+          baseSalary: {
+            '@type': 'MonetaryAmount',
+            currency: listing.currency || 'AED',
+            value: {
+              '@type': 'QuantitativeValue',
+              ...(salaryMax > salary ? { minValue: salary, maxValue: salaryMax } : { value: salary }),
+              unitText: 'MONTH',
+            },
+          },
+        }
+      : {}),
+    directApply: true,
+    url: absoluteUrl(path),
   };
 }

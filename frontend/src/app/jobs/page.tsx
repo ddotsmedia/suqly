@@ -52,7 +52,7 @@ export default function JobsHub() {
         </nav>
         <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Real employers never ask you to pay for a job, visa or training. <Link href="/safety#scams" className="font-semibold underline">How to spot job scams</Link></span>
+          <span>Real employers never ask you to pay for a job, visa or training. <Link href="/safety#jobs" className="font-semibold underline">How to spot job scams</Link></span>
         </p>
         <p className="text-sm text-gray-600">Hiring? <Link href="/sell/new?category=jobs" className="font-semibold text-sky-700 hover:underline">Post a job for free</Link></p>
       </section>

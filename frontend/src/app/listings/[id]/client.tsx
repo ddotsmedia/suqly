@@ -162,6 +162,7 @@ export default function ListingDetailContent() {
       <Link href={chatHref} className="block w-full rounded-xl border border-gray-300 px-5 py-3 text-center font-semibold text-gray-800 hover:bg-gray-50">
         Ask the employer
       </Link>
+      <p className="text-xs text-gray-500">Real employers never ask you to pay a fee, open a bank account or move money. <Link href="/safety#jobs" className="font-semibold text-sky-700 hover:underline">Job safety tips</Link></p>
     </div>
   ) : (
     <Link href={chatHref} className="block w-full rounded-xl bg-blue-600 px-5 py-3 text-center font-semibold text-white hover:bg-blue-700">
