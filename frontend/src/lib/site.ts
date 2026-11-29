@@ -100,7 +100,7 @@ export interface ListingSummary {
   status?: string;
   attributes?: Record<string, string | number | boolean | undefined>;
   previousPrice?: number; // set on price-drop results
-  user?: { displayName?: string; phoneVerified?: boolean };
+  user?: { displayName?: string; phoneVerified?: boolean; employerVerified?: boolean };
   images?: { thumbnailUrl?: string; fullUrl?: string; imageUrl?: string }[];
 }
 

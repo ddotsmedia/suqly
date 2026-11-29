@@ -173,6 +173,9 @@ export function attributeFilterClauses(filters: Record<string, unknown>): Attrib
     });
   }
   if (filters.visa === 'true') out.push({ sql: "listing.attributes->>'visa' = 'true'", params: {} });
+  if (filters.verifiedEmployer === 'true') {
+    out.push({ sql: 'EXISTS (SELECT 1 FROM users vu WHERE vu.id = listing."userId" AND vu.employer_verified = true)', params: {} });
+  }
   enumFilter('serviceType', SERVICE_TYPES, 'attrServiceType');
   // Goods/motors item type (used with a sub-category); only slug characters reach the query.
   const itemType = typeof filters.itemType === 'string' ? filters.itemType.toLowerCase() : '';
@@ -199,6 +202,6 @@ export function attributeFilterClauses(filters: Record<string, unknown>): Attrib
 export const ATTRIBUTE_FILTER_KEYS = [
   'make', 'model', 'yearMin', 'yearMax', 'mileageMax', 'transmission', 'fuel', 'bodyType',
   'purpose', 'propertyType', 'bedrooms', 'furnished',
-  'jobType', 'workMode', 'experience', 'sector', 'salaryFrom', 'visa',
+  'jobType', 'workMode', 'experience', 'sector', 'salaryFrom', 'visa', 'verifiedEmployer',
   'serviceType', 'licensed', 'sameDay', 'itemType',
 ] as const;

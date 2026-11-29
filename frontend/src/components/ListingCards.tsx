@@ -74,7 +74,9 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
           <span className="truncate">{place}</span>
           {posted && <span className="shrink-0">{posted}</span>}
         </div>
-        {listing.user?.phoneVerified && (
+        {listing.category === 'jobs' && listing.user?.employerVerified ? (
+          <p className="mt-2 text-xs font-medium text-emerald-700">✓ Verified employer</p>
+        ) : listing.user?.phoneVerified && (
           <p className="mt-2 text-xs font-medium text-green-700">✓ Phone-verified seller</p>
         )}
       </div>

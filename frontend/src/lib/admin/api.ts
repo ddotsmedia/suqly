@@ -92,3 +92,13 @@ export function qs(params: Record<string, string | number | undefined | null>): 
   const s = p.toString();
   return s ? `?${s}` : '';
 }
+
+// Opens a private file (e.g. a trade licence) in a new tab using the admin token.
+export async function adminOpenFile(path: string) {
+  const token = getAdminToken();
+  const res = await fetch(`${API}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new AdminApiError(`Could not open the file (${res.status})`, res.status);
+  const url = URL.createObjectURL(await res.blob());
+  window.open(url, '_blank', 'noopener');
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

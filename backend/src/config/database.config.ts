@@ -19,6 +19,7 @@ import { Block } from '../blocks/block.entity';
 import { SiteSetting } from '../settings/site-setting.entity';
 import { ListingQuestion, Referral, WantedPost } from '../community/community.entities';
 import { JobApplication, JobCv, JobProfile } from '../applications/job.entities';
+import { EmployerProfile } from '../applications/employer.entity';
 import { Booking } from '../bookings/booking.entity';
 import { ListingViewDay, TrafficDay, TrafficPage } from '../analytics/traffic.entities';
 import { AiUsage } from '../ai/ai-usage.entity';
@@ -71,6 +72,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
     JobProfile,
     JobCv,
     JobApplication,
+    EmployerProfile,
     // Added 28 Nov 2026 (owner request): service bookings (new table only).
     Booking,
   ],

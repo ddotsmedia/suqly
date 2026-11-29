@@ -100,6 +100,10 @@ export class User {
   @Column({ type: 'boolean', default: false, name: 'profile_verified' })
   profileVerified: boolean;
 
+  // Trade licence checked by staff (employer_profiles). Shows "Verified employer" on job ads.
+  @Column({ type: 'boolean', default: false, name: 'employer_verified' })
+  employerVerified: boolean;
+
   @Column({ type: 'timestamp', nullable: true, name: 'featured_until' })
   featuredUntil: Date;
 

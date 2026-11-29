@@ -1,4 +1,4 @@
-import { BadgeCheck, BadgeDollarSign, ClipboardList, CreditCard, Flag, House, LayoutDashboard, Lightbulb, ListChecks, Megaphone, Radio, Repeat, Scale, Server, Share2, ShieldAlert, Sparkles, Star, TrendingUp, Users, UserX } from 'lucide-react';
+import { BadgeCheck, BadgeDollarSign, Building2, ClipboardList, CreditCard, Flag, House, LayoutDashboard, Lightbulb, ListChecks, Megaphone, Radio, Repeat, Scale, Server, Share2, ShieldAlert, Sparkles, Star, TrendingUp, Users, UserX } from 'lucide-react';
 
 export type NavItem = {
   href: string;
@@ -22,6 +22,7 @@ export const NAV: NavItem[] = [
   { href: '/user-reports', label: 'Reported people', icon: UserX, badge: 'userReports', section: 'Moderate' },
   { href: '/quality', label: 'Ad quality', icon: ShieldAlert, section: 'Moderate' },
   { href: '/reviews', label: 'Reviews', icon: Star, section: 'Moderate' },
+  { href: '/employers', label: 'Employers', icon: Building2, section: 'Moderate' },
   { href: '/listings', label: 'Listings', icon: ListChecks, section: 'Manage' },
   { href: '/featured', label: 'Featured ads', icon: Sparkles, section: 'Manage' },
   { href: '/users', label: 'Users', icon: Users, section: 'Manage' },
