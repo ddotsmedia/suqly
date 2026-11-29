@@ -79,3 +79,22 @@ export async function saveEmployer(fields: Record<string, string>, licence: File
   if (!res.ok) throw new ApiError(res.status < 500 && typeof json?.error === 'string' ? json.error : 'Could not save. Try again.', res.status);
   return json.data;
 }
+
+export type Interview = { at: string; place: string | null; note: string | null; reply: 'confirmed' | 'reschedule' | null };
+
+export const interviewWhen = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+// The interview as a calendar file (.ics), fetched with the sign-in token.
+export async function downloadInterview(id: number) {
+  const res = await fetch(`${API_URL}/job-applications/${id}/interview.ics`, { headers: { Authorization: `Bearer ${token() ?? ''}` } });
+  if (!res.ok) throw new Error('Could not download the calendar file.');
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `suqly-interview-${id}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

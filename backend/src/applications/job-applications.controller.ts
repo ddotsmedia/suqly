@@ -98,6 +98,32 @@ export class JobApplicationsController {
     return { success: true, data: await this.jobs.bulkStatus(this.uid(req), body?.ids, body?.status, body?.message) };
   }
 
+  @Post(':id/interview')
+  @ApiOperation({ summary: 'Set the interview time and place (employer); tells the applicant' })
+  async interview(@Param('id', ParseIntPipe) id: number, @Body() body: { at?: unknown; place?: unknown; note?: unknown }, @Request() req: any) {
+    return { success: true, data: await this.jobs.scheduleInterview(this.uid(req), id, body ?? {}) };
+  }
+
+  @Post(':id/interview-reply')
+  @ApiOperation({ summary: 'Confirm the interview or ask for another time (applicant)' })
+  async interviewReply(@Param('id', ParseIntPipe) id: number, @Body() body: { reply?: unknown; note?: unknown }, @Request() req: any) {
+    return { success: true, data: await this.jobs.replyInterview(this.uid(req), id, body?.reply, body?.note) };
+  }
+
+  @Get(':id/interview.ics')
+  @ApiOperation({ summary: 'Interview as a calendar file (applicant or employer)' })
+  async interviewIcs(@Param('id', ParseIntPipe) id: number, @Request() req: any, @Res() res: Response) {
+    const ics = await this.jobs.interviewIcs(this.uid(req), id);
+    res.set({ 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `attachment; filename="suqly-interview-${id}.ics"`, 'Cache-Control': 'private, no-store' });
+    res.send(ics);
+  }
+
+  @Post(':id/my-note')
+  @ApiOperation({ summary: 'My private note and follow-up date on an application (applicant)' })
+  async myNote(@Param('id', ParseIntPipe) id: number, @Body() body: { note?: unknown; followUpOn?: unknown }, @Request() req: any) {
+    return { success: true, data: await this.jobs.setMyNote(this.uid(req), id, body ?? {}) };
+  }
+
   @Post(':id/note')
   @ApiOperation({ summary: 'Private employer note on an applicant' })
   async note(@Param('id', ParseIntPipe) id: number, @Body() body: { note?: unknown }, @Request() req: any) {
