@@ -10,6 +10,7 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { RateLimitGuard } from './common/guards/rate-limit.guard';
 import { securityHeaders } from './common/security-headers.middleware';
 import { liveMetricsMiddleware } from './admin/live-metrics';
+import compression from 'compression';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -23,15 +24,20 @@ async function bootstrap() {
   app.use(securityHeaders);
   app.use(liveMetricsMiddleware); // in-memory counters for the admin Live page
 
-  // Compressed listing photos written by ImageUploadService.saveImages
-  app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads' });
+  // gzip/brotli-free compression of API responses (JSON lists shrink ~80%); tiny bodies are skipped.
+  app.use(compression({ threshold: 1024 }));
+
+  // Compressed listing photos written by ImageUploadService.saveImages. Names are unique per
+  // upload, so browsers and the CDN may keep them for a year.
+  app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads', maxAge: '365d', immutable: true });
 
   // Sentry initialization (optional if SENTRY_DSN is set)
   if (process.env.SENTRY_DSN) {
     Sentry.init({
       dsn: process.env.SENTRY_DSN,
       environment: process.env.NODE_ENV || 'development',
-      tracesSampleRate: 1.0,
+      // Tracing every request is costly; sample 10% unless SENTRY_TRACES_SAMPLE_RATE says otherwise.
+      tracesSampleRate: Math.min(Math.max(Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? 0.1) || 0, 0), 1),
     });
     // Sentry 8+: request isolation is automatic; this adds the Express error handler.
     Sentry.setupExpressErrorHandler(app.getHttpAdapter().getInstance());

@@ -95,7 +95,8 @@ export default function ListingsPage() {
           </Link>
         </div>
       </section>
-      <Suspense fallback={<p className="max-w-7xl mx-auto px-4 py-12 text-gray-600">Loading listings…</p>}>
+      {/* Reserve a screen of space while results load so the footer does not jump (CLS). */}
+      <Suspense fallback={<p className="max-w-7xl mx-auto min-h-screen px-4 py-12 text-gray-600">Loading listings…</p>}>
         <ListingsContent />
       </Suspense>
       <Footer />
@@ -190,7 +191,7 @@ function ListingsContent() {
   const selectClass = 'w-full px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm';
 
   return (
-    <section className="max-w-7xl mx-auto px-4 py-8">
+    <section className="max-w-7xl mx-auto min-h-screen px-4 py-8">
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <label className="sr-only" htmlFor="listing-search">Search listings</label>
         <input

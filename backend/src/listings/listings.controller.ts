@@ -32,6 +32,16 @@ import { ListingVideoService } from './listing-video.service';
 import { AiDraftService } from '../ai/ai-draft.service';
 import { JwtGuard } from '../auth/jwt.guard';
 
+// Seller fields a listing card needs. Account details (terms flags, bio, suspension notes, settings)
+// are left out of public list responses, which also keeps each page of results small.
+const PUBLIC_USER_FIELDS = ['id', 'username', 'displayName', 'avatarUrl', 'phoneVerified', 'idVerified', 'profileVerified', 'employerVerified', 'premiumTier', 'sellerScore', 'responseRate', 'avgResponseTimeMinutes', 'createdAt'] as const;
+export function publicListing<T extends { user?: Record<string, unknown> | null }>(listing: T): T {
+  if (!listing?.user) return listing;
+  const user: Record<string, unknown> = {};
+  for (const k of PUBLIC_USER_FIELDS) if (k in listing.user) user[k] = listing.user[k];
+  return { ...listing, user };
+}
+
 @ApiTags('Listings')
 @Controller('listings')
 export class ListingsController {
@@ -92,7 +102,7 @@ export class ListingsController {
 
     return {
       success: true,
-      data: result.data,
+      data: (result.data as any[]).map(publicListing),
       pagination: {
         page: result.page,
         limit: result.limit,
