@@ -5,10 +5,13 @@ import {
   CreateDateColumn,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { Listing } from './listing.entity';
 
 @Entity('listing_images')
+// Every listing card and ad page loads photos by listing.
+@Index('idx_listing_images_listing', ['listingId'])
 export class ListingImage {
   @PrimaryGeneratedColumn('increment')
   id: number;
