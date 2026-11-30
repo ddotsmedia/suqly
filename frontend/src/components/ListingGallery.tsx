@@ -1,6 +1,16 @@
 'use client';
 
 import { KeyboardEvent, TouchEvent, useRef, useState } from 'react';
+import { Briefcase, Building2, Camera, Car, Home, ShoppingBag, Wrench, type LucideIcon } from 'lucide-react';
+
+const ART: Record<string, [LucideIcon, string, string]> = {
+  goods: [ShoppingBag, 'from-fuchsia-100 to-pink-50', 'text-fuchsia-500'],
+  property: [Home, 'from-emerald-100 to-teal-50', 'text-emerald-500'],
+  motors: [Car, 'from-sky-100 to-blue-50', 'text-sky-500'],
+  jobs: [Briefcase, 'from-indigo-100 to-violet-50', 'text-indigo-500'],
+  services: [Wrench, 'from-amber-100 to-orange-50', 'text-amber-500'],
+  businesses: [Building2, 'from-slate-200 to-slate-50', 'text-slate-500'],
+};
 
 export interface GalleryImage {
   imageUrl?: string;
@@ -17,16 +27,18 @@ function thumbSrc(img: GalleryImage) {
 }
 
 // Photo gallery for a listing: arrows, keyboard, swipe and thumbnails.
-export default function ListingGallery({ images, title }: { images: GalleryImage[]; title: string }) {
+export default function ListingGallery({ images, title, category }: { images: GalleryImage[]; title: string; category?: string }) {
   const photos = images.filter((img) => fullSrc(img));
   const [index, setIndex] = useState(0);
   const touchX = useRef<number | null>(null);
   const count = photos.length;
 
   if (count === 0) {
+    const [Icon, bg, fg] = ART[category ?? ''] ?? [Camera, 'from-gray-100 to-gray-50', 'text-gray-400'];
     return (
-      <div className="aspect-4/3 w-full rounded-xl bg-gray-100 flex items-center justify-center text-gray-400">
-        No photos yet
+      <div className={`flex aspect-4/3 w-full flex-col items-center justify-center gap-2 rounded-2xl bg-linear-to-br ${bg}`}>
+        <Icon className={`h-20 w-20 ${fg} opacity-70`} aria-hidden="true" />
+        <span className="text-sm font-medium text-gray-500">{category === 'jobs' ? 'Job ad' : 'No photos yet'}</span>
       </div>
     );
   }

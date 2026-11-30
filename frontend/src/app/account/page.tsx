@@ -8,6 +8,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { isPlaceholderEmail, passwordProblem } from '@/lib/account';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 interface Me {
   id: number;
@@ -192,7 +193,8 @@ export default function AccountPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
-      <section className="bg-linear-to-br from-slate-800 via-indigo-800 to-purple-800 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-slate-800 via-indigo-800 to-purple-800 text-white">
+        <HeroBackdrop />
         <div className="max-w-3xl mx-auto px-4 py-10">
           <p className="text-sm text-indigo-200">Account</p>
           <h1 className="mt-1 text-3xl font-bold">Account settings</h1>

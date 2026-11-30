@@ -27,6 +27,7 @@ import {
   photoProblem,
   stepProblem,
 } from '@/lib/sell-validation';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -416,7 +417,8 @@ export default function NewListingPage() {
     <main className="min-h-screen bg-gray-50">
       <Header />
 
-      <section className="relative overflow-hidden bg-linear-to-br from-blue-700 via-indigo-700 to-purple-700 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-blue-700 via-indigo-700 to-purple-700 text-white">
+        <HeroBackdrop />
         <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
         <div className="relative max-w-5xl mx-auto px-4 pt-6 pb-20 md:pt-10 md:pb-24">
           <h1 className="text-2xl md:text-4xl font-bold">Post your ad</h1>

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { RotateCcw } from 'lucide-react';
 import StaticPage from '@/components/StaticPage';
 import { absoluteUrl } from '@/lib/site';
 import { keywordsFor } from '@/lib/seo';
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RefundsPage() {
   return (
-    <StaticPage title="Refund and Dispute Policy">
+    <StaticPage title="Refund and Dispute Policy" subtitle="How refunds and disputes are handled." icon={RotateCcw} gradient="from-emerald-900 via-emerald-700 to-teal-500">
       <p>
         Suqly is a marketplace. Buyers and sellers complete sales directly with each other, and Suqly is not a party to
         those sales. Refunds for goods or services bought from a seller are agreed between buyer and seller.

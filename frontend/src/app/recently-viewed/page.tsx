@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
 import { clearRecent, readRecent, RecentListing } from '@/lib/recent';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 export default function RecentlyViewedPage() {
   const [items, setItems] = useState<RecentListing[] | null>(null);
@@ -18,7 +19,8 @@ export default function RecentlyViewedPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
-      <section className="bg-linear-to-br from-sky-600 via-blue-700 to-indigo-700 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-sky-600 via-blue-700 to-indigo-700 text-white">
+        <HeroBackdrop />
         <div className="max-w-7xl mx-auto px-4 py-10 flex flex-wrap items-end justify-between gap-4">
           <div className="flex items-center gap-4">
             <span className="hidden sm:flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">

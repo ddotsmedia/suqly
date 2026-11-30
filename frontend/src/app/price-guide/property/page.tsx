@@ -8,6 +8,7 @@ import { absoluteUrl, EMIRATES, findEmirate } from '@/lib/site';
 import { keywordsFor } from '@/lib/seo';
 import { fetchPriceGuide } from '@/lib/price-guide';
 import { BEDROOM_OPTIONS, PROPERTY_TYPES } from '@/lib/verticals';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 type SP = Promise<{ purpose?: string; emirate?: string; bedrooms?: string; propertyType?: string }>;
 type Filters = { purpose: 'rent' | 'sale'; emirate?: string; bedrooms?: string; propertyType?: string };
@@ -54,7 +55,8 @@ export default async function PropertyPriceGuide({ searchParams }: { searchParam
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
-      <section className="bg-linear-to-br from-emerald-600 to-teal-700 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-emerald-600 to-teal-700 text-white">
+        <HeroBackdrop />
         <div className="max-w-5xl mx-auto px-4 py-10">
           <nav aria-label="Breadcrumb">
             <ol className="flex flex-wrap items-center gap-1 text-sm text-white/80">

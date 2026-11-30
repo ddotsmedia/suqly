@@ -98,6 +98,7 @@ export default async function CategoryPage({
         gradient={(CATEGORY_STYLE[category.slug] ?? CATEGORY_FALLBACK).tile}
         scope={{ category: category.slug }}
         searchLabel={`Search ${category.name.toLowerCase()}`}
+        chips={subcategoriesFor(category.slug).slice(0, 7).map((sc) => ({ label: sc.name, href: `/categories/${category.slug}?sub=${sc.slug}` }))}
       />
 
       <section className="max-w-6xl mx-auto px-4 pt-8">

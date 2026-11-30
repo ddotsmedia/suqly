@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Users } from 'lucide-react';
 import StaticPage from '@/components/StaticPage';
 import { absoluteUrl } from '@/lib/site';
 import { keywordsFor } from '@/lib/seo';
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function CommunityGuidelinesPage() {
   return (
-    <StaticPage title="Community Guidelines">
+    <StaticPage title="Community Guidelines" subtitle="How to buy, sell and talk respectfully on Suqly." icon={Users} gradient="from-violet-900 via-purple-700 to-fuchsia-600">
       <p>Suqly works when buyers and sellers treat each other with honesty and respect. All users must:</p>
       <ul className="list-disc ps-6 space-y-2">
         <li>Post accurate listings, with real photos and a truthful price and description.</li>

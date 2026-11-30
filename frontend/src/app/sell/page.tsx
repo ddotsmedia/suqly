@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 export const metadata = {
   alternates: { canonical: '/sell' },
@@ -25,7 +26,8 @@ export default function SellPage() {
     <main className="min-h-screen bg-white">
       <Header />
 
-      <section className="bg-linear-to-br from-blue-600 to-purple-600 text-white py-20 px-4">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-blue-600 to-purple-600 text-white py-20 px-4">
+        <HeroBackdrop />
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-4xl md:text-5xl font-bold mb-6">Sell on Suqly</h1>
           <p className="text-lg md:text-xl text-blue-100 mb-10 max-w-2xl mx-auto">

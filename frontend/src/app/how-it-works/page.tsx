@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Sparkles } from 'lucide-react';
 import StaticPage from '@/components/StaticPage';
 import { absoluteUrl } from '@/lib/site';
 import { keywordsFor } from '@/lib/seo';
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function HowItWorksPage() {
   return (
-    <StaticPage title="How It Works">
+    <StaticPage title="How It Works" subtitle="Buy, sell and hire on Suqly in a few simple steps." icon={Sparkles} gradient="from-indigo-950 via-blue-800 to-sky-600">
       <h2 className="text-2xl font-semibold text-gray-900 pt-4">Buying</h2>
       <ol className="list-decimal ps-6 space-y-2">
         <li>Browse listings or search by category and emirate.</li>

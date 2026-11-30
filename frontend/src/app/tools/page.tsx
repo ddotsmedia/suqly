@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Calculator, Car, Home, LineChart, MapPin, BadgeCheck } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import PageHero from '@/components/PageHero';
 import { absoluteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -23,9 +24,8 @@ export default function ToolsPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
+      <PageHero title="Free tools" subtitle="Quick answers before you buy, sell or rent." icon={Calculator} gradient="from-indigo-950 via-violet-800 to-fuchsia-600" crumbs={[{ name: 'Home', href: '/' }, { name: 'Tools' }]} />
       <section className="mx-auto max-w-5xl px-4 py-10">
-        <h1 className="flex items-center gap-2 text-3xl font-bold text-gray-900"><Calculator className="h-7 w-7 text-indigo-600" aria-hidden="true" /> Free tools</h1>
-        <p className="mt-2 text-gray-600">Quick answers before you buy, sell or rent.</p>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2">
           {TOOLS.map((t) => (
             <li key={t.href}>

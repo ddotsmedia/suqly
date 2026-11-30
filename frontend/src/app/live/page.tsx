@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Radio } from 'lucide-react';
 import LiveSessionCard from '@/components/LiveSessionCard';
+import PageHero from '@/components/PageHero';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 
 // Live selling has no backend yet (there is no /live-sessions API), so keep it out of search.
 export const metadata: Metadata = { title: 'Live selling', robots: { index: false, follow: true } };
@@ -39,16 +42,9 @@ export default async function LivePage() {
   const scheduledSessions = sessions.filter((s) => s.status === 'scheduled');
 
   return (
-    <div className="min-h-screen bg-linear-to-b from-gray-50 to-white">
-      {/* Header */}
-      <div className="bg-linear-to-r from-red-600 to-red-700 text-white py-12">
-        <div className="max-w-7xl mx-auto px-4">
-          <h1 className="text-4xl font-bold mb-4">Live Selling</h1>
-          <p className="text-red-100 text-lg">
-            Join sellers in real-time livestreams and shop exclusive deals
-          </p>
-        </div>
-      </div>
+    <main className="min-h-screen bg-linear-to-b from-gray-50 to-white">
+      <Header />
+      <PageHero title="Live selling" subtitle="Join sellers in real-time livestreams and shop exclusive deals." icon={Radio} gradient="from-rose-900 via-red-700 to-orange-500" crumbs={[{ name: 'Home', href: '/' }, { name: 'Live' }]} />
 
       <div className="max-w-7xl mx-auto px-4 py-12">
         {/* Live Now Section */}
@@ -80,13 +76,14 @@ export default async function LivePage() {
 
         {/* Empty State */}
         {sessions.length === 0 && (
-          <div className="text-center py-20">
-            <Radio className="w-12 h-12 text-gray-400 mx-auto mb-4" aria-hidden="true" />
+          <div className="rounded-3xl bg-white py-16 text-center ring-1 ring-gray-100">
+            <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-rose-100 to-orange-100 text-rose-500"><Radio className="h-8 w-8" aria-hidden="true" /></span>
             <p className="text-gray-900 text-lg font-semibold">No live sessions right now</p>
             <p className="mt-1 text-gray-600">Check back later, or <Link href="/listings" className="font-semibold text-blue-700 hover:underline">browse all listings</Link>.</p>
           </div>
         )}
       </div>
-    </div>
+      <Footer />
+    </main>
   );
 }

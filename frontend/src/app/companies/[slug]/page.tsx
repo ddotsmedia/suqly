@@ -7,6 +7,7 @@ import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
 import { absoluteUrl, API_URL, EMIRATES, type ListingSummary } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml } from '@/lib/seo';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 export const revalidate = 600;
 
@@ -46,7 +47,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(org) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Companies', path: '/companies' }, { name: c.companyName, path: `/companies/${c.slug}` }])) }} />
       <Header />
-      <section className="bg-linear-to-br from-sky-700 via-blue-600 to-indigo-600 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-sky-700 via-blue-600 to-indigo-600 text-white">
+        <HeroBackdrop />
         <div className="max-w-6xl mx-auto px-4 py-10">
           <nav aria-label="Breadcrumb" className="text-sm text-blue-100"><Link href="/companies" className="hover:underline">Companies</Link> / {c.companyName}</nav>
           <div className="mt-4 flex items-center gap-4">

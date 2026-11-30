@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { timeAgo } from '@/lib/site';
 import { BOOKING_STATUS, prettyDay, SLOTS } from '@/lib/bookings';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 type Booking = {
   id: number; status: string; day: string; slot: string; area: string | null; note: string | null; providerNote: string | null;
@@ -80,7 +81,8 @@ function Bookings() {
 
   return (
     <>
-      <section className="bg-linear-to-br from-emerald-600 via-teal-600 to-cyan-600 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-emerald-600 via-teal-600 to-cyan-600 text-white">
+        <HeroBackdrop />
         <div className="max-w-5xl mx-auto px-4 py-10 flex items-center gap-4">
           <span className="hidden sm:flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">
             <CalendarDays className="h-7 w-7" aria-hidden="true" />

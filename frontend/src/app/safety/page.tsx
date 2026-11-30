@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import PageHero from '@/components/PageHero';
+import { ShieldCheck } from 'lucide-react';
 import { keywordsFor } from '@/lib/seo';
 import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
@@ -93,20 +95,16 @@ const MEETING = [
 
 export default function SafetyPage() {
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-gray-50">
       <Header />
 
-      <section className="bg-linear-to-br from-blue-50 to-purple-50 py-16 px-4">
-        <div className="max-w-3xl mx-auto text-center">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">Safety centre</h1>
-          <p className="text-lg text-gray-700">How to spot scams, meet safely, and what to do if something goes wrong.</p>
-          <nav className="mt-6 flex flex-wrap justify-center gap-2 text-sm font-semibold" aria-label="On this page">
-            {[['#tips', 'Basics'], ['#scams', 'Common scams'], ['#meeting', 'Meeting and paying'], ['#help', 'If something goes wrong']].map(([href, label]) => (
-              <a key={href} href={href} className="rounded-full bg-white px-4 py-2 text-blue-700 shadow-xs ring-1 ring-blue-100 hover:bg-blue-50">{label}</a>
-            ))}
-          </nav>
-        </div>
-      </section>
+      <PageHero title="Safety centre" subtitle="How to spot scams, meet safely, and what to do if something goes wrong." icon={ShieldCheck} gradient="from-emerald-900 via-emerald-700 to-teal-500" crumbs={[{ name: 'Home', href: '/' }, { name: 'Safety' }]}>
+        <nav className="flex flex-wrap gap-2 text-sm font-semibold" aria-label="On this page">
+          {[['#tips', 'Basics'], ['#scams', 'Common scams'], ['#jobs', 'Job offers'], ['#meeting', 'Meeting and paying'], ['#help', 'If something goes wrong']].map(([href, label]) => (
+            <a key={href} href={href} className="rounded-full bg-white/15 px-4 py-2 text-white ring-1 ring-white/25 hover:bg-white/25">{label}</a>
+          ))}
+        </nav>
+      </PageHero>
 
       <section id="tips" className="scroll-mt-20 py-14 px-4">
         <div className="max-w-6xl mx-auto">

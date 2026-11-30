@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { CATEGORIES, EMIRATES, findEmirate, timeAgo } from '@/lib/site';
 import { aed, attributeSummary, Attributes } from '@/lib/verticals';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 type Item = { id: number; title: string; price: number; category: string; emirate: string | null; soldAt: string; thumbnail: string | null; attributes: Attributes };
 type Result = { count: number; median: number | null; low: number | null; high: number | null; items: Item[] };
@@ -53,7 +54,8 @@ function SoldPrices() {
 
   return (
     <>
-      <section className="bg-linear-to-br from-emerald-600 to-teal-700 px-4 py-10 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-emerald-600 to-teal-700 px-4 py-10 text-white">
+        <HeroBackdrop />
         <div className="mx-auto max-w-5xl">
           <h1 className="flex items-center gap-2 text-3xl font-bold"><BadgeCheck className="h-7 w-7" aria-hidden="true" /> Sold prices</h1>
           <p className="mt-2 max-w-2xl text-emerald-50">What similar things sold for on Suqly in the past 12 months. Use it to price your ad or check a deal.</p>

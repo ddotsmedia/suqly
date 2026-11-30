@@ -8,6 +8,7 @@ import { absoluteUrl, EMIRATES, findEmirate } from '@/lib/site';
 import { keywordsFor } from '@/lib/seo';
 import { fetchPriceGuide } from '@/lib/price-guide';
 import { CAR_MAKES } from '@/lib/verticals';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 type SP = Promise<{ make?: string; model?: string; emirate?: string }>;
 
@@ -56,7 +57,8 @@ export default async function MotorsPriceGuide({ searchParams }: { searchParams:
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
-      <section className="bg-linear-to-br from-blue-600 to-indigo-700 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-blue-600 to-indigo-700 text-white">
+        <HeroBackdrop />
         <div className="max-w-5xl mx-auto px-4 py-10">
           <nav aria-label="Breadcrumb">
             <ol className="flex flex-wrap items-center gap-1 text-sm text-white/80">

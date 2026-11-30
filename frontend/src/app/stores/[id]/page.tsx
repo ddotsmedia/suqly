@@ -8,6 +8,7 @@ import ListingCards from '@/components/ListingCards';
 import { absoluteUrl, findCategory } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml } from '@/lib/seo';
 import { categoryCounts, fetchStore, initials } from '@/lib/stores';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 export const revalidate = 300;
 
@@ -55,7 +56,8 @@ export default async function StorefrontPage({ params, searchParams }: Props) {
     <main className="min-h-screen bg-gray-50">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(breadcrumbJsonLd(crumbs)) }} />
       <Header />
-      <section className="relative overflow-hidden bg-linear-to-br from-fuchsia-600 via-purple-700 to-indigo-800 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-fuchsia-600 via-purple-700 to-indigo-800 text-white">
+        <HeroBackdrop />
         <Store className="pointer-events-none absolute -right-10 -top-10 h-72 w-72 text-white/10" aria-hidden="true" />
         <div className="relative max-w-6xl mx-auto px-4 py-10 md:py-14">
           <nav aria-label="Breadcrumb" className="mb-6">

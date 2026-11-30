@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Ban } from 'lucide-react';
 import StaticPage from '@/components/StaticPage';
 import { keywordsFor } from '@/lib/seo';
 import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function ProhibitedItemsPage() {
   return (
-    <StaticPage title="Prohibited Items">
+    <StaticPage title="Prohibited Items" subtitle="Things that cannot be listed on Suqly." icon={Ban} gradient="from-rose-900 via-rose-700 to-orange-600">
       <p>
         Some items cannot be listed on Suqly. Listings for these items will be removed, and repeat breaches may lead
         to account suspension.

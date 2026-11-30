@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { CATEGORIES, EMIRATES, findEmirate, timeAgo } from '@/lib/site';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 type Wanted = { id: number; title: string; description: string | null; category: string; emirate: string; budget: number | null; replies: number; createdAt: string; poster: string };
 const select = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
@@ -35,7 +36,8 @@ export default function WantedPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
-      <section className="bg-linear-to-br from-fuchsia-600 to-indigo-700 px-4 py-10 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-fuchsia-600 to-indigo-700 px-4 py-10 text-white">
+        <HeroBackdrop />
         <div className="mx-auto max-w-5xl">
           <h1 className="flex items-center gap-2 text-3xl font-bold"><Megaphone className="h-7 w-7" aria-hidden="true" /> Wanted</h1>
           <p className="mt-2 max-w-2xl text-fuchsia-50">People say what they are looking for. Have it? Reply with your ad and start a chat.</p>
