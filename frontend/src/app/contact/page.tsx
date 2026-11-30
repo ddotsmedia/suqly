@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { MessageCircle } from 'lucide-react';
 import StaticPage from '@/components/StaticPage';
 import { absoluteUrl, SUPPORT_WHATSAPP, supportWhatsAppUrl } from '@/lib/site';
 import { keywordsFor } from '@/lib/seo';
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <StaticPage title="Contact Suqly support">
+    <StaticPage title="Contact Suqly support" subtitle="We usually reply within one working day." icon={MessageCircle} gradient="from-amber-700 via-orange-600 to-rose-500">
       <p>
         Message our support team on WhatsApp for help with your account, a listing, or a safety concern.
       </p>

@@ -10,6 +10,7 @@ import { apiCall } from '@/lib/api';
 import { EMIRATES, timeAgo } from '@/lib/site';
 import { APPLICATION_STATUS, downloadCv, downloadInterview, Interview, interviewWhen, kb, VISA_STATUSES } from '@/lib/jobs';
 import { aiJobs, useAiJobs } from '@/components/jobs/ai';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 type Sent = {
   id: number; status: string; appliedAt: string; coverNote: string | null;
@@ -203,7 +204,8 @@ function Applications() {
 
   return (
     <>
-      <section className="bg-linear-to-br from-indigo-600 via-blue-600 to-cyan-500 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-indigo-600 via-blue-600 to-cyan-500 text-white">
+        <HeroBackdrop />
         <div className="max-w-5xl mx-auto px-4 py-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <span className="hidden sm:flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">

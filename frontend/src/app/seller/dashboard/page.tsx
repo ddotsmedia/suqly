@@ -37,6 +37,7 @@ import {
   daysLeft,
   RENEW_WINDOW_DAYS,
 } from '@/lib/seller-dashboard';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 interface Stats {
   averageRating?: number;
@@ -178,7 +179,8 @@ export default function SellerDashboard() {
     <main className="min-h-screen bg-gray-50">
       <Header />
 
-      <section className="relative overflow-hidden bg-linear-to-br from-blue-700 via-indigo-700 to-purple-700 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-blue-700 via-indigo-700 to-purple-700 text-white">
+        <HeroBackdrop />
         <div className="absolute -left-20 -bottom-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
         <div className="relative max-w-6xl mx-auto px-4 pt-10 pb-28 flex flex-wrap items-end justify-between gap-6">
           <div>

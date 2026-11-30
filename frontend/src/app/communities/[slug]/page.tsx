@@ -10,6 +10,7 @@ import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
 import { communitySeo } from '@/lib/seo-keywords';
 import { AREA_INFO } from '@/lib/area-guides';
 import { aed, fetchPriceGuide, groupLabel } from '@/lib/price-guide';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 export function generateStaticParams() {
   return COMMUNITIES.map((c) => ({ slug: c.slug }));
@@ -44,7 +45,8 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
     <main className="min-h-screen bg-gray-50">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: emirateName, path: `/emirates/${area.emirate}` }, { name: area.name, path: `/communities/${slug}` }])) }} />
       <Header />
-      <section className="bg-linear-to-br from-blue-600 to-indigo-700 px-4 py-12 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-blue-600 to-indigo-700 px-4 py-12 text-white">
+        <HeroBackdrop />
         <div className="mx-auto max-w-6xl">
           <p className="mb-2 text-sm text-blue-100"><Link href={`/emirates/${area.emirate}`} className="hover:underline">{emirateName}</Link> / {area.name}</p>
           <h1 className="flex items-center gap-2 text-3xl font-bold sm:text-4xl"><MapPin className="h-8 w-8 shrink-0" aria-hidden="true" /> Living in {area.name}</h1>

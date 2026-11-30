@@ -208,7 +208,7 @@ export default function ListingDetailContent() {
       <div className="grid md:grid-cols-5 gap-8">
         {/* Photos */}
         <div className="md:col-span-3">
-          <ListingGallery images={listing.images ?? []} title={listing.title} />
+          <ListingGallery images={listing.images ?? []} title={listing.title} category={listing.category} />
           {listing.videoUrl && (
             <video
               src={listing.videoUrl}

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Briefcase, Building2, Car, Home, PackageSearch, ShoppingBag, Wrench, type LucideIcon } from 'lucide-react';
 import { CONDITION_LABELS, ListingSummary, findEmirate, primaryImage, timeAgo } from '@/lib/site';
 import { attributeSummary, noPriceLabel, priceSuffix } from '@/lib/verticals';
 
@@ -17,6 +18,17 @@ function placeLabel(listing: ListingSummary) {
   return [listing.community, emirate].filter(Boolean).join(', ');
 }
 
+// Placeholder art for ads without a photo: a category colour and icon instead of grey "No photo".
+const CATEGORY_ART: Record<string, [LucideIcon, string, string]> = {
+  goods: [ShoppingBag, 'from-fuchsia-100 to-pink-50', 'text-fuchsia-500'],
+  property: [Home, 'from-emerald-100 to-teal-50', 'text-emerald-500'],
+  motors: [Car, 'from-sky-100 to-blue-50', 'text-sky-500'],
+  jobs: [Briefcase, 'from-indigo-100 to-violet-50', 'text-indigo-500'],
+  services: [Wrench, 'from-amber-100 to-orange-50', 'text-amber-500'],
+  businesses: [Building2, 'from-slate-200 to-slate-50', 'text-slate-500'],
+};
+const CATEGORY_NAME: Record<string, string> = { goods: 'Goods', property: 'Property', motors: 'Motors', jobs: 'Job', services: 'Service', businesses: 'Business' };
+
 export function ListingCard({ listing, priority = false }: { listing: ListingSummary; priority?: boolean }) {
   const image = primaryImage(listing);
   const photos = listing.images?.length ?? 0;
@@ -24,13 +36,14 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
   const posted = timeAgo(listing.publishedAt ?? listing.createdAt);
   const place = placeLabel(listing);
   const summary = attributeSummary(listing.category, listing.attributes);
+  const cat = listing.category ?? '';
 
   return (
     <Link
       href={`/listings/${listing.id}`}
-      className="group flex w-full flex-col rounded-xl border border-gray-200 overflow-hidden bg-white hover:shadow-lg hover:border-blue-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-blue-600 transition"
+      className="group flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-gray-200/70 transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:ring-blue-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-blue-600"
     >
-      <div className="relative aspect-4/3 bg-gray-100">
+      <div className="relative aspect-4/3 overflow-hidden bg-gray-100">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -38,12 +51,21 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
             alt={listing.title}
             loading={priority ? 'eager' : 'lazy'}
             decoding="async"
-            className="absolute inset-0 h-full w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm" aria-hidden="true">
-            No photo
-          </div>
+          (() => {
+            const [Icon, bg, fg] = CATEGORY_ART[cat] ?? [PackageSearch, 'from-gray-100 to-gray-50', 'text-gray-400'];
+            return (
+              <div className={`absolute inset-0 flex items-center justify-center bg-linear-to-br ${bg}`} aria-hidden="true">
+                <Icon className={`h-14 w-14 ${fg} opacity-70 transition-transform duration-500 group-hover:scale-110`} />
+              </div>
+            );
+          })()
+        )}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-black/35 to-transparent opacity-0 transition group-hover:opacity-100" aria-hidden="true" />
+        {CATEGORY_NAME[cat] && (
+          <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gray-700 shadow-xs backdrop-blur">{CATEGORY_NAME[cat]}</span>
         )}
         {condition && (
           <span className="absolute left-2 top-2 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-gray-800 shadow-xs">
@@ -93,7 +115,13 @@ export default function ListingCards({
   emptyText?: string;
 }) {
   if (listings.length === 0) {
-    return <p className="text-gray-600">{emptyText}</p>;
+    return (
+      <div className="flex flex-col items-center rounded-3xl bg-white px-6 py-14 text-center ring-1 ring-gray-100">
+        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-sky-100 to-indigo-100 text-indigo-500"><PackageSearch className="h-8 w-8" aria-hidden="true" /></span>
+        <p className="mt-4 max-w-md text-gray-600">{emptyText}</p>
+        <Link href="/sell/new" className="mt-5 rounded-xl bg-linear-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:opacity-95">Post an ad</Link>
+      </div>
+    );
   }
 
   return (

@@ -10,6 +10,7 @@ import { apiCall } from '@/lib/api';
 import { EMIRATES } from '@/lib/site';
 import { downloadCv, JobProfile, kb, uploadCv, VISA_STATUSES } from '@/lib/jobs';
 import AiCvTools from '@/components/jobs/AiCvTools';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 const input = 'mt-1.5 w-full rounded-lg border-2 border-gray-200 px-3 py-2.5 text-sm outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
 const label = 'block text-sm font-medium text-gray-800';
@@ -106,7 +107,8 @@ function JobProfileForm() {
 
   return (
     <>
-      <section className="bg-linear-to-br from-indigo-600 via-blue-600 to-cyan-500 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-indigo-600 via-blue-600 to-cyan-500 text-white">
+        <HeroBackdrop />
         <div className="max-w-3xl mx-auto px-4 py-10 flex items-center gap-4">
           <span className="hidden sm:flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">
             <BriefcaseBusiness className="h-7 w-7" aria-hidden="true" />

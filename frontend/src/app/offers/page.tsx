@@ -8,6 +8,7 @@ import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { formatAed } from '@/lib/offers';
 import { timeAgo } from '@/lib/site';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 interface Offer {
   id: number;
@@ -77,7 +78,8 @@ export default function OffersPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
-      <section className="bg-linear-to-br from-amber-500 via-orange-500 to-rose-500 text-white">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-amber-500 via-orange-500 to-rose-500 text-white">
+        <HeroBackdrop />
         <div className="max-w-5xl mx-auto px-4 py-10 flex items-center gap-4">
           <span className="hidden sm:flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">
             <HandCoins className="h-7 w-7" aria-hidden="true" />

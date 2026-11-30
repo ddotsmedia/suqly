@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CircleAlert } from 'lucide-react';
 import StaticPage from '@/components/StaticPage';
 import { keywordsFor } from '@/lib/seo';
 import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function DisclaimerPage() {
   return (
-    <StaticPage title="Classifieds Disclaimer">
+    <StaticPage title="Classifieds Disclaimer" subtitle="Suqly is a platform; ads are posted by members." icon={CircleAlert} gradient="from-slate-900 via-slate-700 to-slate-500">
       <p>
         Suqly is an online marketplace that connects buyers and sellers. Suqly is not a party to any sale or
         agreement between users.

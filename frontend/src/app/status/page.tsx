@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Activity } from 'lucide-react';
 import StaticPage from '@/components/StaticPage';
 
 type Check = 'checking' | 'up' | 'down';
@@ -28,7 +29,7 @@ export default function StatusPage() {
   const color = api === 'up' ? 'text-green-700' : api === 'down' ? 'text-red-700' : 'text-gray-600';
 
   return (
-    <StaticPage title="System Status">
+    <StaticPage title="System Status" subtitle="Live status of Suqly services." icon={Activity} gradient="from-emerald-900 via-emerald-700 to-teal-500">
       <p>
         API status: <span className={`font-semibold ${color}`}>{label}</span>
       </p>

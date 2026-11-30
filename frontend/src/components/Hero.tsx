@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, CirclePlus, MessageCircle, ShieldCheck, MapPin } from 'lucide-react';
+import { Search, CirclePlus, MessageCircle, ShieldCheck, MapPin, Car, Home, Briefcase, Smartphone, TrendingDown, BadgeCheck } from 'lucide-react';
 import { CATEGORIES } from '@/lib/site';
 
 const POPULAR = ['iPhone', 'Sofa', 'Bicycle', 'PlayStation', 'Dining table', 'Laptop'];
@@ -42,7 +42,8 @@ export default function Hero({ content }: { content?: { title?: string; highligh
       <div aria-hidden="true" className="absolute -top-32 -right-24 h-96 w-96 rounded-full bg-fuchsia-400/30 blur-3xl" />
       <div aria-hidden="true" className="absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-cyan-400/25 blur-3xl" />
 
-      <div className="relative max-w-7xl mx-auto px-4 pt-14 pb-16 md:pt-20 md:pb-24">
+      <div className="relative max-w-7xl mx-auto grid gap-10 px-4 pt-14 pb-16 md:pt-20 md:pb-24 lg:grid-cols-[1.35fr_1fr]">
+        <div>
         <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium backdrop-blur-sm">
           <MapPin className="h-4 w-4" aria-hidden="true" /> Across all seven emirates
         </p>
@@ -135,6 +136,33 @@ export default function Hero({ content }: { content?: { title?: string; highligh
             <MapPin className="h-5 w-5 text-pink-200" aria-hidden="true" /> Filter by emirate and area
           </li>
         </ul>
+        </div>
+
+        {/* Decorative collage of example ads (desktop only) */}
+        <div aria-hidden="true" className="relative hidden min-h-[30rem] lg:block">
+          <div className="absolute right-4 top-0 w-72 rotate-3 rounded-2xl bg-white p-3 text-gray-900 shadow-2xl">
+            <div className="flex h-32 items-center justify-center rounded-xl bg-linear-to-br from-sky-100 to-blue-50"><Car className="h-14 w-14 text-sky-500" /></div>
+            <p className="mt-3 text-lg font-bold">AED 89,000</p>
+            <p className="text-sm text-gray-700">Toyota Land Cruiser 2019, GCC</p>
+            <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-emerald-700"><BadgeCheck className="h-3.5 w-3.5" /> Phone-verified seller</p>
+          </div>
+          <div className="absolute left-0 top-56 w-64 -rotate-3 rounded-2xl bg-white p-3 text-gray-900 shadow-2xl">
+            <div className="flex h-28 items-center justify-center rounded-xl bg-linear-to-br from-emerald-100 to-teal-50"><Home className="h-12 w-12 text-emerald-500" /></div>
+            <p className="mt-3 text-lg font-bold">AED 95,000 / year</p>
+            <p className="text-sm text-gray-700">2BR apartment, Dubai Marina</p>
+          </div>
+          <div className="absolute bottom-2 right-0 w-64 rotate-2 rounded-2xl bg-white p-4 text-gray-900 shadow-2xl">
+            <p className="flex items-center gap-2 text-sm font-semibold text-rose-600"><TrendingDown className="h-4 w-4" /> Price dropped 15%</p>
+            <div className="mt-2 flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-fuchsia-100 text-fuchsia-600"><Smartphone className="h-6 w-6" /></span>
+              <span><span className="block font-semibold">iPhone 15 Pro</span><span className="text-sm text-gray-500"><s>AED 3,400</s> AED 2,900</span></span>
+            </div>
+          </div>
+          <div className="absolute bottom-16 left-10 w-56 -rotate-2 rounded-2xl bg-white/95 p-4 text-gray-900 shadow-2xl">
+            <p className="flex items-center gap-2 text-sm font-semibold text-indigo-700"><Briefcase className="h-4 w-4" /> New job near you</p>
+            <p className="mt-1 text-sm">Sales executive · Sharjah</p>
+          </div>
+        </div>
       </div>
     </section>
   );

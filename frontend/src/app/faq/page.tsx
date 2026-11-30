@@ -1,5 +1,7 @@
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import PageHero from '@/components/PageHero';
+import { CircleHelp } from 'lucide-react';
 import { jsonLdHtml } from '@/lib/seo';
 import { keywordsFor } from '@/lib/seo';
 import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
@@ -58,22 +60,17 @@ const faqJsonLd = {
 
 export default function FaqPage() {
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-gray-50">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(faqJsonLd) }}
       />
       <Header />
 
-      <section className="bg-linear-to-br from-blue-50 to-purple-50 py-16 px-4">
-        <div className="max-w-3xl mx-auto text-center">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">Frequently asked questions</h1>
-          <p className="text-lg text-gray-700">Quick answers about using Suqly.</p>
-        </div>
-      </section>
+      <PageHero title="Frequently asked questions" subtitle="Quick answers about using Suqly." icon={CircleHelp} crumbs={[{ name: 'Home', href: '/' }, { name: 'FAQ' }]} />
 
       <section className="py-12 px-4">
-        <div className="max-w-3xl mx-auto divide-y divide-gray-200">
+        <div className="max-w-3xl mx-auto divide-y divide-gray-100 rounded-3xl bg-white px-6 shadow-xs ring-1 ring-gray-100 sm:px-8">
           {FAQS.map((item) => (
             <details key={item.q} className="group py-5">
               <summary className="cursor-pointer list-none flex justify-between items-center font-semibold text-gray-900">

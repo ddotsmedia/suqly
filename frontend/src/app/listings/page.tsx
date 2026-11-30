@@ -10,6 +10,7 @@ import ListingCards from '@/components/ListingCards';
 import { getListings } from '@/lib/api';
 import { CATEGORIES, CONDITION_LABELS, EMIRATES, ListingSummary, readListingsBody } from '@/lib/site';
 import { readRecentlyViewed, RecentListing } from '@/lib/recent';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 const PAGE_SIZE = 24;
 
@@ -84,7 +85,8 @@ export default function ListingsPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
-      <section className="bg-linear-to-r from-blue-600 to-blue-700 text-white py-5 md:py-10 px-4">
+      <section className="relative isolate overflow-hidden bg-linear-to-br from-indigo-950 via-blue-800 to-sky-600 text-white py-5 md:py-10 px-4">
+        <HeroBackdrop />
         <div className="max-w-7xl mx-auto">
           <h1 className="text-2xl md:text-4xl font-bold md:mb-2">Browse listings across the UAE</h1>
           <p className="hidden sm:block text-blue-100">Used and new items from sellers in all seven emirates. Contact sellers directly to agree a deal.</p>

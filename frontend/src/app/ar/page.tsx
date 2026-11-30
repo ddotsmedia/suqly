@@ -7,6 +7,7 @@ import ArListingCards from '@/components/ar/ArListingCards';
 import { AR, AR_CATEGORIES, AR_EMIRATES } from '@/i18n/ar';
 import { bilingualAlternates } from '@/i18n/meta';
 import { CATEGORIES, fetchListingsFiltered } from '@/lib/site';
+import HeroBackdrop from '@/components/HeroBackdrop';
 
 export const revalidate = 300;
 
@@ -23,7 +24,8 @@ export default async function ArabicHome() {
     <>
       <ArHeader />
       <main>
-        <section className="bg-linear-to-bl from-blue-600 via-indigo-600 to-fuchsia-600 px-4 py-12 text-white">
+        <section className="relative isolate overflow-hidden bg-linear-to-bl from-blue-600 via-indigo-600 to-fuchsia-600 px-4 py-12 text-white">
+        <HeroBackdrop />
           <div className="mx-auto max-w-4xl">
             <h1 className="text-3xl font-bold leading-tight sm:text-4xl">{AR.heroTitle}</h1>
             <p className="mt-3 max-w-2xl text-lg text-blue-50">{AR.heroSubtitle}</p>

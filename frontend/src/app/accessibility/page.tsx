@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Accessibility } from 'lucide-react';
 import StaticPage from '@/components/StaticPage';
 import { keywordsFor } from '@/lib/seo';
 import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function AccessibilityPage() {
   return (
-    <StaticPage title="Accessibility Statement">
+    <StaticPage title="Accessibility Statement" subtitle="How we make Suqly usable for everyone." icon={Accessibility} gradient="from-teal-800 via-teal-700 to-emerald-600">
       <p>
         Suqly aims to make the marketplace usable for everyone, in English and Arabic, on phones, tablets and
         computers. We work towards the WCAG 2.1 AA guidelines.

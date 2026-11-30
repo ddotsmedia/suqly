@@ -76,6 +76,7 @@ export default async function EmiratePage({
         gradient={emirateGradient(emirate.slug)}
         scope={{ emirate: emirate.slug }}
         searchLabel={`Search in ${emirate.name}`}
+        chips={CATEGORIES.map((c) => ({ label: c.name, href: `/emirates/${emirate.slug}/${c.slug}` }))}
       />
 
       <div className="pt-8">

@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import PageHero from '@/components/PageHero';
+import { LifeBuoy } from 'lucide-react';
 import { keywordsFor } from '@/lib/seo';
 import { PAGE_KEYWORDS } from '@/lib/seo-keywords';
 
@@ -36,18 +38,14 @@ const TOPICS = [
 
 export default function HelpPage() {
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-gray-50">
       <Header />
 
-      <section className="bg-linear-to-br from-blue-50 to-purple-50 py-16 px-4">
-        <div className="max-w-3xl mx-auto text-center">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">Help center</h1>
-          <p className="text-lg text-gray-700 mb-8">Find guides for buying, selling and managing your account.</p>
-          <Link href="/faq" className="inline-block px-6 py-3 bg-linear-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all">
-            Read the FAQ
-          </Link>
-        </div>
-      </section>
+      <PageHero title="Help centre" subtitle="Guides for buying, selling and managing your account." icon={LifeBuoy} crumbs={[{ name: 'Home', href: '/' }, { name: 'Help' }]}>
+        <Link href="/faq" className="inline-block rounded-xl bg-white px-6 py-3 font-semibold text-gray-900 shadow-md hover:bg-gray-100">
+          Read the FAQ
+        </Link>
+      </PageHero>
 
       <section className="py-16 px-4">
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">

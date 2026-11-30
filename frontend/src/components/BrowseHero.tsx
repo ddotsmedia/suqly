@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ChevronRight, PlusCircle, Search, type LucideIcon } from 'lucide-react';
+import HeroBackdrop from './HeroBackdrop';
 
 interface Crumb {
   name: string;
@@ -16,6 +17,8 @@ export default function BrowseHero({
   gradient,
   scope,
   searchLabel,
+  stats,
+  chips,
 }: {
   crumbs: Crumb[];
   title: string;
@@ -24,10 +27,14 @@ export default function BrowseHero({
   gradient: string;
   scope: { category?: string; emirate?: string };
   searchLabel: string;
+  // Optional live numbers shown as glass tiles, and quick links under the search.
+  stats?: { label: string; value: string | number }[];
+  chips?: { label: string; href: string }[];
 }) {
   return (
-    <section className={`relative overflow-hidden bg-linear-to-br ${gradient} text-white`}>
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/25 to-black/0" aria-hidden="true" />
+    <section className={`relative isolate overflow-hidden bg-linear-to-br ${gradient} text-white`}>
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/30 to-black/0" aria-hidden="true" />
+      <HeroBackdrop />
       <Icon className="pointer-events-none absolute -right-10 -top-10 h-72 w-72 text-white/10" aria-hidden="true" />
       <div className="pointer-events-none absolute -left-16 bottom-0 h-56 w-56 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
       <div className="relative max-w-6xl mx-auto px-4 py-12 md:py-16">
@@ -51,7 +58,7 @@ export default function BrowseHero({
             <Icon className="h-8 w-8" aria-hidden="true" />
           </span>
           <div>
-            <h1 className="text-3xl md:text-5xl font-bold tracking-tight">{title}</h1>
+            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight drop-shadow-sm">{title}</h1>
             <p className="mt-2 max-w-2xl text-white/85">{subtitle}</p>
           </div>
         </div>
@@ -79,6 +86,24 @@ export default function BrowseHero({
             <PlusCircle className="h-5 w-5" aria-hidden="true" /> Post an ad
           </Link>
         </div>
+        {chips && chips.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-white/75">Popular:</span>
+            {chips.map((c) => (
+              <Link key={c.href} href={c.href} className="rounded-full bg-white/15 px-3 py-1 text-white ring-1 ring-white/25 hover:bg-white/25">{c.label}</Link>
+            ))}
+          </div>
+        )}
+        {stats && stats.length > 0 && (
+          <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.label} className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur">
+                <dt className="text-sm text-white/80">{s.label}</dt>
+                <dd className="mt-1 text-2xl font-bold">{typeof s.value === 'number' ? s.value.toLocaleString('en-US') : s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
     </section>
   );
