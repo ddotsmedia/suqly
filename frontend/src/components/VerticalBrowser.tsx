@@ -15,7 +15,7 @@ type Vertical = 'motors' | 'property' | 'jobs' | 'services';
 const KEYS: Record<Vertical, string[]> = {
   motors: ['emirate', 'make', 'model', 'yearMin', 'yearMax', 'mileageMax', 'transmission', 'fuel', 'bodyType', 'priceMin', 'priceMax', 'sort'],
   property: ['emirate', 'propertyType', 'bedrooms', 'furnished', 'priceMin', 'priceMax', 'sort'],
-  jobs: ['emirate', 'sector', 'jobType', 'workMode', 'experience', 'salaryFrom', 'visa', 'verifiedEmployer', 'walkIn', 'nationals', 'sort'],
+  jobs: ['q', 'emirate', 'sector', 'jobType', 'workMode', 'experience', 'salaryFrom', 'visa', 'verifiedEmployer', 'walkIn', 'nationals', 'sort'],
   services: ['emirate', 'serviceType', 'licensed', 'sameDay', 'priceMin', 'priceMax', 'sort'],
 };
 
@@ -303,6 +303,11 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
           <p className="text-sm text-gray-600" aria-live="polite">
             {items === null ? 'Loading…' : `${total.toLocaleString('en-US')} ${vertical === 'jobs' ? (total === 1 ? 'job' : 'jobs') : vertical === 'services' ? (total === 1 ? 'provider' : 'providers') : total === 1 ? 'listing' : 'listings'}`}
           </p>
+          {values.q && (
+            <button type="button" onClick={() => setValue('q', '')} className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1 text-sm font-medium text-sky-800 ring-1 ring-sky-200 hover:bg-sky-100">
+              &ldquo;{values.q}&rdquo; <X className="h-3.5 w-3.5" aria-label="Clear search" />
+            </button>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {vertical === 'jobs' && <JobAlertButton filters={{ ...fixed, ...values }} />}
             <button
