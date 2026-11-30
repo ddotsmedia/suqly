@@ -76,7 +76,7 @@ export default function ListingQuestions({ listingId, live }: { listingId: numbe
   if (!items.length && !live) return null;
 
   return (
-    <section className="md:col-span-3" aria-labelledby="qa-heading">
+    <section className="md:col-span-3 rounded-3xl bg-white p-5 shadow-xs ring-1 ring-gray-100 sm:p-6" aria-labelledby="qa-heading">
       <h2 id="qa-heading" className="mb-3 flex items-center gap-2 text-xl font-semibold"><MessageCircleQuestion className="h-5 w-5 text-indigo-600" aria-hidden="true" /> Questions{items.length ? ` (${items.length})` : ''}</h2>
       {items.length === 0 && <p className="text-sm text-gray-600">No questions yet.{!isOwner && live ? ' Ask something every buyer would want to know.' : ''}</p>}
       <ul className="space-y-3">

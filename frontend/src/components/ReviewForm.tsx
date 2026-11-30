@@ -56,7 +56,7 @@ export function ReviewForm({ listingId, onSuccess }: { listingId: number; onSucc
   };
 
   return (
-    <div className="border rounded-lg p-4 bg-gray-50">
+    <div className="rounded-3xl bg-white p-5 shadow-xs ring-1 ring-gray-100 sm:p-6">
       <h3 className="font-semibold mb-4">Leave a Review</h3>
 
       {error && <div className="text-red-600 bg-red-50 p-2 rounded mb-4">{error}</div>}

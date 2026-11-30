@@ -15,6 +15,8 @@ import PriceHistory from '@/components/PriceHistory';
 import FinanceCalculator from '@/components/FinanceCalculator';
 import { financeKindFor } from '@/lib/finance';
 import SimilarListings from '@/components/SimilarListings';
+import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
+import { ChevronRight, MapPin } from 'lucide-react';
 
 import ListingGallery from '@/components/ListingGallery';
 import { CONDITION_LABELS, findCategory, findEmirate, timeAgo } from '@/lib/site';
@@ -205,7 +207,14 @@ export default function ListingDetailContent() {
           </div>
         </div>
       )}
-      <div className="grid md:grid-cols-5 gap-8">
+      <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1 text-sm text-gray-500">
+        <Link href="/" className="hover:text-gray-900 hover:underline">Home</Link>
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <Link href={`/categories/${listing.category}`} className="hover:text-gray-900 hover:underline">{findCategory(listing.category)?.name ?? listing.category}</Link>
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <span aria-current="page" className="max-w-[16rem] truncate font-medium text-gray-700">{listing.title}</span>
+      </nav>
+      <div className="grid md:grid-cols-5 gap-6 lg:gap-8">
         {/* Photos */}
         <div className="md:col-span-3">
           <ListingGallery images={listing.images ?? []} title={listing.title} category={listing.category} />
@@ -223,6 +232,7 @@ export default function ListingDetailContent() {
 
         {/* Details */}
         <div className="md:col-span-2 md:row-span-2">
+          <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6 md:sticky md:top-20">
           {sold && (
             <p role="status" className="mb-3 inline-block rounded-full bg-gray-900 px-3 py-1 text-sm font-semibold text-white">
               Sold
@@ -234,21 +244,30 @@ export default function ListingDetailContent() {
               {isOwner ? 'Buyers can still message you to be next in line.' : 'A buyer has agreed to this. You can still message the seller to be next in line.'}
             </div>
           )}
-          <p className="text-3xl font-bold text-gray-900">{priceText}</p>
-          <h1 className="mt-1 text-2xl font-semibold text-gray-900">{listing.title}</h1>
-          <p className="mt-2 text-sm text-gray-600">
+          {(() => {
+            const style = CATEGORY_STYLE[listing.category] ?? CATEGORY_FALLBACK;
+            return (
+              <Link href={`/categories/${listing.category}`} className={`mb-3 inline-flex items-center gap-1.5 rounded-full bg-linear-to-r ${style.tile} px-3 py-1 text-xs font-semibold text-white shadow-xs`}>
+                <style.icon className="h-3.5 w-3.5" aria-hidden="true" /> {findCategory(listing.category)?.name ?? listing.category}
+              </Link>
+            );
+          })()}
+          <p className="bg-linear-to-r from-blue-700 to-indigo-600 bg-clip-text text-3xl font-extrabold text-transparent sm:text-4xl">{priceText}</p>
+          <h1 className="mt-1 text-2xl font-bold text-gray-900">{listing.title}</h1>
+          <p className="mt-2 flex items-center gap-1 text-sm text-gray-600">
+            <MapPin className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
             {[listing.community, emirateName].filter(Boolean).join(', ')}
             {(listing.publishedAt || listing.createdAt) && <> · Posted {timeAgo(listing.publishedAt ?? listing.createdAt)}</>}
           </p>
 
           <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
             {CONDITION_LABELS[listing.condition] && (
-              <div className="rounded-lg bg-gray-50 p-3">
+              <div className="rounded-xl bg-gray-50 p-3 ring-1 ring-gray-100">
                 <dt className="text-gray-500">Condition</dt>
                 <dd className="font-semibold text-gray-900">{CONDITION_LABELS[listing.condition]}</dd>
               </div>
             )}
-            <div className="rounded-lg bg-gray-50 p-3">
+            <div className="rounded-xl bg-gray-50 p-3 ring-1 ring-gray-100">
               <dt className="text-gray-500">Category</dt>
               <dd className="font-semibold text-gray-900">{findCategory(listing.category)?.name ?? listing.category}</dd>
             </div>
@@ -326,14 +345,15 @@ export default function ListingDetailContent() {
           )}
 
           <PriceHistory listingId={listing.id} />
+          </div>
         </div>
 
         {details.length > 0 && (
-          <div className="md:col-span-3">
-            <h2 className="text-xl font-semibold mb-3">Key details</h2>
+          <div className="md:col-span-3 rounded-3xl bg-white p-5 shadow-xs ring-1 ring-gray-100 sm:p-6">
+            <h2 className="text-xl font-bold mb-4">Key details</h2>
             <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
               {details.map((d) => (
-                <div key={d.label} className="rounded-xl bg-white p-4 ring-1 ring-gray-200">
+                <div key={d.label} className="rounded-2xl bg-linear-to-br from-gray-50 to-white p-4 ring-1 ring-gray-100">
                   <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{d.label}</dt>
                   <dd className="mt-1 font-semibold text-gray-900">{d.value}</dd>
                 </div>
@@ -348,8 +368,8 @@ export default function ListingDetailContent() {
           </div>
         )}
 
-        <div className="md:col-span-3">
-          <h2 className="text-xl font-semibold mb-3">Description</h2>
+        <div className="md:col-span-3 rounded-3xl bg-white p-5 shadow-xs ring-1 ring-gray-100 sm:p-6">
+          <h2 className="text-xl font-bold mb-3">Description</h2>
           <p className="text-gray-700 whitespace-pre-line">{listing.description || 'No description provided.'}</p>
           {isJob && !isOwner && listing.status === 'active' && <JobAiPanel listingId={listing.id} />}
         </div>
@@ -373,9 +393,9 @@ export default function ListingDetailContent() {
       <SimilarListings listingId={listing.id} category={listing.category} emirate={listing.emirate} />
 
       {/* Reviews Section */}
-      <div className="mt-12 border-t pt-8">
-        <div className="grid md:grid-cols-3 gap-8">
-          <div className="md:col-span-2">
+      <div className="mt-10">
+        <div className="grid md:grid-cols-3 gap-6">
+          <div className="md:col-span-2 rounded-3xl bg-white p-5 shadow-xs ring-1 ring-gray-100 sm:p-6">
             <ReviewsList key={reviewsKey} listingId={parseInt(id)} />
           </div>
 

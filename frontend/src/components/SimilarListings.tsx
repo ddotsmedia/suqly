@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import { ListingCard } from '@/components/ListingCards';
+import type { ListingSummary } from '@/lib/site';
 import { useEffect, useState } from 'react';
 
 type Similar = {
@@ -43,23 +44,12 @@ export default function SimilarListings({
   if (items.length === 0) return null;
 
   return (
-    <section aria-labelledby="similar-heading" className="mt-12">
+    <section aria-labelledby="similar-heading" className="mt-10">
       <h2 id="similar-heading" className="text-xl font-bold mb-4">Similar listings</h2>
       <ul className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {items.map((item) => (
-          <li key={item.id}>
-            <Link href={`/listings/${item.id}`} className="block bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-md">
-              {item.images?.[0]?.imageUrl ? (
-                <img src={item.images[0].imageUrl} alt="" loading="lazy" className="w-full h-32 object-cover" />
-              ) : (
-                <div className="w-full h-32 bg-gray-100" />
-              )}
-              <div className="p-3">
-                <p className="font-semibold text-sm text-gray-900 line-clamp-2">{item.title}</p>
-                <p className="text-green-600 font-bold text-sm mt-1">AED {item.price}</p>
-                {item.emirate && <p className="text-xs text-gray-500 mt-1">{item.emirate}</p>}
-              </div>
-            </Link>
+          <li key={item.id} className="flex">
+            <ListingCard listing={item as unknown as ListingSummary} />
           </li>
         ))}
       </ul>

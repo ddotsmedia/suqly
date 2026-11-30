@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Header from '@/components/Header';
+import PageHero from '@/components/PageHero';
+import { BookmarkCheck } from 'lucide-react';
 import Footer from '@/components/Footer';
 import { useDeleteSavedSearch, useSavedSearches } from '@/hooks/useSavedSearches';
 import { getSavedSearchResults } from '@/lib/api';
@@ -45,8 +47,8 @@ export default function SavedSearchesPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
+      <PageHero title="Saved searches" subtitle="Get told when new ads match what you are looking for." icon={BookmarkCheck} gradient="from-emerald-900 via-teal-700 to-cyan-600" />
       <section className="max-w-3xl mx-auto px-4 py-10">
-        <h1 className="text-3xl font-bold text-gray-900 mb-6">Saved Searches</h1>
 
         {!signedIn && (
           <p className="text-gray-700">

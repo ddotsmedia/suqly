@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { messagePreview } from '@/lib/chatPhotos';
 import Header from '@/components/Header';
+import PageHero from '@/components/PageHero';
+import { MessageCircle } from 'lucide-react';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 
@@ -39,8 +41,8 @@ export default function MessagesPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
+      <PageHero title="Messages" subtitle="Your chats with buyers and sellers." icon={MessageCircle} gradient="from-blue-800 via-indigo-700 to-violet-600" />
       <section className="max-w-3xl mx-auto px-4 py-10">
-        <h1 className="text-3xl font-bold text-gray-900 mb-6">Messages</h1>
 
         {!signedIn && (
           <p className="text-gray-700">

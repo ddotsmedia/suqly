@@ -85,7 +85,7 @@ export default async function ListingDetailPage({
     : null;
 
   return (
-    <main className="min-h-screen bg-white pb-20 md:pb-0">
+    <main className="min-h-screen bg-gray-50 pb-20 md:pb-0">
       <Header />
       {product && (
         <script

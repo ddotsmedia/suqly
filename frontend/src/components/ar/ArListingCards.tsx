@@ -1,19 +1,28 @@
 import Link from 'next/link';
 import { AR, AR_CONDITIONS, AR_EMIRATES, priceAr, timeAgoAr } from '@/i18n/ar';
+import { PackageSearch } from 'lucide-react';
 import { ListingSummary, primaryImage } from '@/lib/site';
+import { CATEGORY_ART } from '@/components/ListingCards';
 
 function ArCard({ listing, priority }: { listing: ListingSummary; priority?: boolean }) {
   const image = primaryImage(listing);
   const place = [listing.community, listing.emirate ? AR_EMIRATES[listing.emirate] ?? listing.emirate : ''].filter(Boolean).join('، ');
   const condition = listing.condition ? AR_CONDITIONS[listing.condition] : undefined;
   return (
-    <Link href={`/ar/listings/${listing.id}`} className="group flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:border-blue-200 hover:shadow-lg">
-      <div className="relative aspect-4/3 bg-gray-100">
+    <Link href={`/ar/listings/${listing.id}`} className="group flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-gray-200/70 transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:ring-blue-200">
+      <div className="relative aspect-4/3 overflow-hidden bg-gray-100">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt={listing.title} loading={priority ? 'eager' : 'lazy'} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={image} alt={listing.title} loading={priority ? 'eager' : 'lazy'} decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-sm text-gray-400" aria-hidden="true">{AR.noPhoto}</div>
+          (() => {
+            const [Icon, bg, fg] = CATEGORY_ART[listing.category ?? ''] ?? [PackageSearch, 'from-gray-100 to-gray-50', 'text-gray-400'];
+            return (
+              <div className={`absolute inset-0 flex items-center justify-center bg-linear-to-br ${bg}`} aria-label={AR.noPhoto} role="img">
+                <Icon className={`h-14 w-14 ${fg} opacity-70`} aria-hidden="true" />
+              </div>
+            );
+          })()
         )}
         {condition && <span className="absolute start-2 top-2 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-gray-800">{condition}</span>}
       </div>
