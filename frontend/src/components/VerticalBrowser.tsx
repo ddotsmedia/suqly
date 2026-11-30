@@ -332,7 +332,7 @@ export default function VerticalBrowser({ vertical, fixed: fixedProp }: { vertic
         {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
         {items === null ? (
-          <div className="flex justify-center py-20 text-gray-400"><Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" /></div>
+          <div className="flex min-h-screen justify-center py-20 text-gray-400"><Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" /></div>
         ) : (
           <>
             <ListingCards listings={items} emptyText="No listings match these filters yet. Try widening your search." />
