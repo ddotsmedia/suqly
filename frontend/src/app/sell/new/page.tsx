@@ -15,6 +15,7 @@ import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
 import { ApiError, apiCall } from '@/lib/api';
 import AiPhotoDraft, { type AiDraft } from '@/components/AiPhotoDraft';
 import AiJobWriter from '@/components/jobs/AiJobWriter';
+import { sellCopy } from '@/lib/sell-copy';
 import { CATEGORIES, CONDITION_LABELS, communitiesFor, EMIRATES } from '@/lib/site';
 import { subcategoriesFor } from '@/lib/subcategories';
 import GoodsTypePicker from '@/components/GoodsTypePicker';
@@ -368,11 +369,12 @@ export default function NewListingPage() {
   const communities = emirate === 'dubai' ? communitiesFor('dubai') : [];
   const suggestedAreas = emirate === 'dubai' ? [] : communitiesFor(emirate);
   const subcategories = category ? subcategoriesFor(category) : [];
+  const copy = sellCopy(category);
 
   const preview = useMemo(
     () => ({
       id: 0,
-      title: title.trim() || 'Your listing title',
+      title: title.trim() || sellCopy(category).previewTitle,
       price: price.trim() === '' ? null : Number(price),
       currency: 'AED',
       category,
@@ -540,11 +542,11 @@ export default function NewListingPage() {
                     value={title}
                     maxLength={TITLE_MAX}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. iPhone 14 Pro 256GB, Deep Purple"
+                    placeholder={copy.titlePlaceholder}
                     className={inputClass}
                   />
                   <span className="mt-1 flex justify-between text-xs text-gray-500">
-                    <span>Brand, model and key detail work best.</span>
+                    <span>{copy.titleHint}</span>
                     <span>{title.length}/{TITLE_MAX}</span>
                   </span>
                 </label>
@@ -690,7 +692,7 @@ export default function NewListingPage() {
                   </div>
                   <span className="mt-1 block text-xs text-gray-500">
                     {price.trim() !== '' && Number.isFinite(Number(price))
-                      ? `Buyers see: AED ${Number(price).toLocaleString('en-US')}${priceSuffix(category, attributes)}`
+                      ? `${category === 'jobs' ? 'Job seekers' : 'Buyers'} see: AED ${Number(price).toLocaleString('en-US')}${priceSuffix(category, attributes)}`
                       : PRICE_LABEL[category]?.hint ?? 'Enter 0 if you are giving it away.'}
                   </span>
                 </label>
@@ -710,7 +712,7 @@ export default function NewListingPage() {
                     maxLength={DESCRIPTION_MAX}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Age, condition, what's included, reason for selling…"
+                    placeholder={copy.descPlaceholder}
                     className={inputClass}
                   />
                   <span className="mt-1 block text-right text-xs text-gray-500">{description.length}/{DESCRIPTION_MAX}</span>
@@ -834,11 +836,9 @@ export default function NewListingPage() {
             </div>
             <AdStrength draft={{ title, description, price, category, community, photos: photos.length, attributes }} />
             <div className="rounded-2xl bg-white p-5 text-sm text-gray-600 shadow-xs ring-1 ring-gray-100">
-              <p className="font-semibold text-gray-900">Tips for a quick sale</p>
+              <p className="font-semibold text-gray-900">{copy.tipsTitle}</p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
-                <li>Use daylight photos from several angles.</li>
-                <li>Price close to similar ads.</li>
-                <li>Mention defects up front; it builds trust.</li>
+                {copy.tips.map((t) => <li key={t}>{t}</li>)}
               </ul>
             </div>
           </aside>

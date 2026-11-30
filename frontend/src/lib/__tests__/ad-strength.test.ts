@@ -30,3 +30,31 @@ describe('ad strength', () => {
     expect(r.score).toBeLessThan(100);
   });
 });
+
+describe('adStrength for jobs', () => {
+  const job = { title: 'Driver', description: '', price: '', category: 'jobs', community: '', photos: 0, attributes: {} };
+
+  it('gives job tips, not selling tips', () => {
+    const r = adStrength(job);
+    const all = r.tips.join(' ');
+    expect(all).toMatch(/salary/i);
+    expect(all).not.toMatch(/brand|defects|reason for selling|angles/i);
+  });
+
+  it('a complete job ad scores Great without photos', () => {
+    const r = adStrength({
+      ...job, title: 'Delivery driver with bike licence', description: 'x'.repeat(260), price: '3500', community: 'Al Quoz', photos: 0,
+      attributes: { company: 'Acme', sector: 'driving', jobType: 'full_time', experience: 'junior', visa: true },
+    });
+    expect(r.label).toBe('Great');
+  });
+});
+
+describe('sellCopy', () => {
+  it('uses job wording for jobs and goods wording otherwise', async () => {
+    const { sellCopy } = await import('../sell-copy');
+    expect(sellCopy('jobs').titlePlaceholder).not.toMatch(/iPhone/);
+    expect(sellCopy('jobs').tipsTitle).toMatch(/applicants/);
+    expect(sellCopy('goods').titlePlaceholder).toMatch(/iPhone/);
+  });
+});
