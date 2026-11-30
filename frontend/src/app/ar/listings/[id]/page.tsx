@@ -54,35 +54,35 @@ export default async function ArabicListingPage({ params }: { params: Promise<{ 
   return (
     <>
       <ArHeader />
-      <main className="mx-auto max-w-7xl px-4 pb-24 pt-6">
+      <main className="bg-gray-50"><div className="mx-auto max-w-7xl px-4 pb-24 pt-6">
         <nav aria-label="مسار التصفح" className="text-sm text-gray-500">
           <Link href="/ar" className="hover:underline">{AR.home}</Link>
           {cat && <> ‹ <Link href={`/ar/categories/${l.category}`} className="hover:underline">{cat.name}</Link></>}
         </nav>
         <div className="mt-4 grid gap-8 lg:grid-cols-5">
           <div className="lg:col-span-3">
-            <ListingGallery images={l.images ?? []} title={l.title} />
+            <ListingGallery images={l.images ?? []} title={l.title} category={l.category} />
             {l.videoUrl && (
               <video src={l.videoUrl} controls preload="metadata" playsInline className="mt-4 aspect-video w-full rounded-xl bg-black" aria-label={`فيديو: ${l.title}`} />
             )}
             {l.description && (
-              <section className="mt-6" aria-labelledby="ar-desc">
+              <section className="mt-6 rounded-3xl bg-white p-5 shadow-xs ring-1 ring-gray-100 sm:p-6" aria-labelledby="ar-desc">
                 <h2 id="ar-desc" className="text-lg font-bold text-gray-900">الوصف</h2>
                 <p className="mt-2 whitespace-pre-line text-gray-800" dir="auto">{l.description}</p>
               </section>
             )}
           </div>
-          <aside className="lg:col-span-2">
+          <aside className="lg:col-span-2"><div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6 lg:sticky lg:top-20">
             {(sold || reserved) && (
               <p className={`mb-3 inline-block rounded-full px-3 py-1 text-sm font-semibold ${sold ? 'bg-gray-200 text-gray-700' : 'bg-amber-100 text-amber-900'}`}>{sold ? 'تم البيع' : 'محجوز'}</p>
             )}
-            <p className="text-3xl font-bold text-gray-900" dir="auto">{priceAr(l)}</p>
-            <h1 className="mt-2 text-xl font-semibold text-gray-900" dir="auto">{l.title}</h1>
+            <p className="bg-linear-to-l from-blue-700 to-indigo-600 bg-clip-text text-3xl font-extrabold text-transparent sm:text-4xl" dir="auto">{priceAr(l)}</p>
+            <h1 className="mt-2 text-2xl font-bold text-gray-900" dir="auto">{l.title}</h1>
             <p className="mt-1 text-sm text-gray-500">{[place, timeAgoAr(l.publishedAt ?? l.createdAt)].filter(Boolean).join(' · ')}</p>
             {l.condition && AR_CONDITIONS[l.condition] && <p className="mt-2 text-sm text-gray-700">الحالة: {AR_CONDITIONS[l.condition]}</p>}
 
             {rows.length > 0 && (
-              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-gray-50 p-4">
+              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-linear-to-br from-gray-50 to-white p-4 ring-1 ring-gray-100">
                 {rows.map(([k, v]) => (
                   <div key={k}>
                     <dt className="text-xs text-gray-500">{k}</dt>
@@ -102,7 +102,7 @@ export default async function ArabicListingPage({ params }: { params: Promise<{ 
               )}
             </div>
 
-            <section className="mt-5 rounded-xl border border-gray-200 p-4" aria-labelledby="ar-seller">
+            <section className="mt-5 rounded-2xl bg-gray-50 p-4 ring-1 ring-gray-100" aria-labelledby="ar-seller">
               <h2 id="ar-seller" className="text-sm text-gray-500">البائع</h2>
               <p className="font-semibold text-gray-900" dir="auto">{l.user?.displayName || 'بائع على سوقلي'}</p>
               {memberSince && <p className="text-sm text-gray-600">عضو منذ {memberSince}</p>}
@@ -120,9 +120,9 @@ export default async function ArabicListingPage({ params }: { params: Promise<{ 
               <Link href={`/listings/${l.id}`} hrefLang="en" lang="en" className="rounded-lg border px-4 py-2 text-gray-700">English</Link>
             </div>
             <p className="mt-4 text-xs text-gray-500">الأسئلة والعروض متاحة في <Link href={`/listings/${l.id}`} className="underline">النسخة الإنجليزية</Link> من الإعلان.</p>
-          </aside>
+          </div></aside>
         </div>
-      </main>
+      </div></main>
       <ArFooter />
     </>
   );

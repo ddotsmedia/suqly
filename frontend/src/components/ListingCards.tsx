@@ -19,7 +19,7 @@ function placeLabel(listing: ListingSummary) {
 }
 
 // Placeholder art for ads without a photo: a category colour and icon instead of grey "No photo".
-const CATEGORY_ART: Record<string, [LucideIcon, string, string]> = {
+export const CATEGORY_ART: Record<string, [LucideIcon, string, string]> = {
   goods: [ShoppingBag, 'from-fuchsia-100 to-pink-50', 'text-fuchsia-500'],
   property: [Home, 'from-emerald-100 to-teal-50', 'text-emerald-500'],
   motors: [Car, 'from-sky-100 to-blue-50', 'text-sky-500'],

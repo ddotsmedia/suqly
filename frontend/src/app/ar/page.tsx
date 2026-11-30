@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Search, ShieldCheck } from 'lucide-react';
+import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
+import { emirateGradient } from '@/components/EmiratesGrid';
+import { Search, ShieldCheck, MapPin } from 'lucide-react';
 import ArHeader from '@/components/ar/ArHeader';
 import ArFooter from '@/components/ar/ArFooter';
 import ArListingCards from '@/components/ar/ArListingCards';
@@ -31,7 +33,7 @@ export default async function ArabicHome() {
             <p className="mt-3 max-w-2xl text-lg text-blue-50">{AR.heroSubtitle}</p>
             <form action="/ar/search" role="search" className="mt-6 flex max-w-2xl gap-2">
               <label htmlFor="ar-hero-q" className="sr-only">{AR.search}</label>
-              <input id="ar-hero-q" name="q" placeholder={AR.searchPlaceholder} className="min-w-0 flex-1 rounded-xl px-4 py-3 text-gray-900" />
+              <input id="ar-hero-q" name="q" placeholder={AR.searchPlaceholder} className="min-w-0 flex-1 rounded-xl bg-white px-4 py-3 text-gray-900 shadow-md placeholder:text-gray-400" />
               <button className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-5 font-bold text-gray-900"><Search className="h-4 w-4" aria-hidden="true" />{AR.search}</button>
             </form>
             <Link href="/sell" className="mt-4 inline-block rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/25">{AR.postAd}</Link>
@@ -41,22 +43,31 @@ export default async function ArabicHome() {
         <section className="mx-auto max-w-7xl px-4 py-8" aria-labelledby="ar-cats">
           <h2 id="ar-cats" className="mb-4 text-xl font-bold text-gray-900">{AR.categories}</h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {CATEGORIES.map((c) => (
-              <li key={c.slug}>
-                <Link href={`/ar/categories/${c.slug}`} className="block h-full rounded-2xl bg-white p-4 ring-1 ring-gray-200 hover:ring-blue-400">
-                  <span className="font-bold text-gray-900">{AR_CATEGORIES[c.slug].name}</span>
-                  <span className="mt-1 block text-sm text-gray-600">{AR_CATEGORIES[c.slug].description}</span>
-                </Link>
-              </li>
-            ))}
+            {CATEGORIES.map((c) => {
+              const style = CATEGORY_STYLE[c.slug] ?? CATEGORY_FALLBACK;
+              return (
+                <li key={c.slug}>
+                  <Link href={`/ar/categories/${c.slug}`} className={`group relative flex h-full items-start gap-3 overflow-hidden rounded-2xl bg-linear-to-br ${style.tile} p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg`}>
+                    <style.icon className="pointer-events-none absolute -bottom-4 -start-4 h-24 w-24 text-white/15" aria-hidden="true" />
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/20 ring-1 ring-white/30"><style.icon className="h-6 w-6" aria-hidden="true" /></span>
+                    <span><span className="block font-bold">{AR_CATEGORIES[c.slug].name}</span><span className="mt-1 block text-sm text-white/85">{AR_CATEGORIES[c.slug].description}</span></span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
 
         <section className="mx-auto max-w-7xl px-4" aria-labelledby="ar-emirates">
           <h2 id="ar-emirates" className="mb-4 text-xl font-bold text-gray-900">{AR.emirates}</h2>
-          <ul className="flex flex-wrap gap-2">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {Object.entries(AR_EMIRATES).map(([slug, name]) => (
-              <li key={slug}><Link href={`/ar/emirates/${slug}`} className="inline-block rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-800 ring-1 ring-gray-200 hover:ring-blue-400">{name}</Link></li>
+              <li key={slug}>
+                <Link href={`/ar/emirates/${slug}`} className={`relative flex h-20 items-end overflow-hidden rounded-2xl bg-linear-to-br ${emirateGradient(slug)} p-3 font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg`}>
+                  <MapPin className="pointer-events-none absolute -end-2 -top-2 h-14 w-14 text-white/15" aria-hidden="true" />
+                  {name}
+                </Link>
+              </li>
             ))}
           </ul>
         </section>

@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Header from '@/components/Header';
+import PageHero from '@/components/PageHero';
+import { Heart } from 'lucide-react';
 import Footer from '@/components/Footer';
 import { useWishlist } from '@/hooks/useWishlist';
 import { exportWishlistCSV } from '@/lib/api';
@@ -38,9 +40,10 @@ export default function WishlistPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
+      <PageHero title="My wishlist" subtitle="Ads you saved. We tell you when the price drops." icon={Heart} gradient="from-rose-800 via-pink-600 to-fuchsia-600" />
       <section className="max-w-6xl mx-auto px-4 py-10">
         <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
-          <h1 className="text-3xl font-bold text-gray-900">My Wishlist</h1>
+          <span />
           {signedIn && items.length > 0 && (
             <button
               onClick={exportCsv}

@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Header from '@/components/Header';
+import PageHero from '@/components/PageHero';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
 import { NotificationRow, splitNotification } from '@/lib/notifications';
-import { TrendingDown } from 'lucide-react';
+import { TrendingDown, Bell } from 'lucide-react';
 import PushOptIn from '@/components/PushOptIn';
 
 type Notification = NotificationRow;
@@ -46,8 +47,8 @@ export default function NotificationsPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
+      <PageHero title="Notifications" subtitle="Replies, offers, job updates and alerts." icon={Bell} gradient="from-amber-700 via-orange-600 to-rose-500" />
       <section className="max-w-3xl mx-auto px-4 py-10">
-        <h1 className="text-3xl font-bold text-gray-900 mb-6">Notifications</h1>
         <PushOptIn />
 
         {!signedIn && (
