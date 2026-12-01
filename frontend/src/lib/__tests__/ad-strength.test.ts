@@ -58,3 +58,15 @@ describe('sellCopy', () => {
     expect(sellCopy('goods').titlePlaceholder).toMatch(/iPhone/);
   });
 });
+
+describe('ad strength photo quality', () => {
+  const base = { title: 'iPhone 15 Pro 256GB blue', description: 'x'.repeat(250), price: '3000', category: 'electronics', community: 'Al Nahda', photos: 5, attributes: {} };
+  it('asks to retake photos the browser marked', () => {
+    const r = adStrength({ ...base, photoIssues: 2 });
+    expect(r.tips).toContain('Retake the 2 photos marked blurry, dark or too bright');
+    expect(r.score).toBeLessThan(adStrength({ ...base, photoIssues: 0 }).score);
+  });
+  it('does not change the score before photos are checked', () => {
+    expect(adStrength(base).tips.join()).not.toMatch(/Retake/);
+  });
+});
