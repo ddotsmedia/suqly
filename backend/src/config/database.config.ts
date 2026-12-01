@@ -3,6 +3,7 @@ import { SafeTypeOrmLogger } from './safe-typeorm.logger';
 import { User } from '../users/user.entity';
 import { Listing } from '../listings/listing.entity';
 import { ListingImage } from '../listings/listing-image.entity';
+import { PhotoHash } from '../listings/photo-hash.entity';
 import { Message } from '../messages/message.entity';
 import { Review } from '../reviews/review.entity';
 import { ModerationQueue } from '../moderation/moderation-queue.entity';
@@ -41,6 +42,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
     User,
     Listing,
     ListingImage,
+    PhotoHash,
     Message,
     Review,
     ModerationQueue,

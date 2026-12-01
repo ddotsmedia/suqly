@@ -24,6 +24,7 @@ import { ImageCompressionService } from './image-compression.service';
 import { ModerationService } from '../moderation/moderation.service';
 import { SettingsService } from '../settings/settings.service';
 import * as crypto from 'crypto';
+import { PhotoCheckService } from './photo-check.service';
 import { isValidSubcategory } from './subcategories';
 
 export const LISTING_CONDITIONS = ['new', 'like-new', 'used', 'for-parts'];
@@ -110,6 +111,7 @@ export class ListingsService {
     private moderationService: ModerationService,
     @Optional() private priceDropService?: PriceDropService,
     @Optional() private settingsService?: SettingsService,
+    @Optional() private photoCheck?: PhotoCheckService,
   ) {}
 
   async create(
@@ -451,6 +453,7 @@ export class ListingsService {
       listing.status = 'pending_review';
       const queued = await this.listingsRepository.save(listing);
       await this.moderationService.autoFlagListing(queued);
+      await this.photoCheck?.flagIfCopied(queued.id, queued.userId);
       return queued;
     }
 
@@ -462,6 +465,7 @@ export class ListingsService {
 
     // Auto-check for moderation issues
     await this.moderationService.autoFlagListing(saved);
+    await this.photoCheck?.flagIfCopied(saved.id, saved.userId);
 
     return saved;
   }
@@ -594,7 +598,11 @@ export class ListingsService {
       thumbnailUrl,
     });
 
-    return this.imagesRepository.save(image);
+    const saved = await this.imagesRepository.save(image);
+    // Photos added to an ad that is already live are checked straight away; drafts at publish.
+    const live = await this.listingsRepository.findOne({ where: { id: listingId }, select: ['id', 'status'] });
+    if (live?.status === 'active') await this.photoCheck?.flagIfCopied(listingId, userId);
+    return saved;
   }
 
   async addImageWithCompression(

@@ -40,6 +40,8 @@ import { SavedSearchesEmailProcessor } from '../jobs/saved-searches-email.proces
 import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expiry.processor';
 
 import { PriceGuideController } from './price-guide.controller';
+import { PhotoHash } from './photo-hash.entity';
+import { PhotoCheckService } from './photo-check.service';
 import { PriceGuideService } from './price-guide.service';
 @Module({
   imports: [
@@ -47,6 +49,7 @@ import { PriceGuideService } from './price-guide.service';
     TypeOrmModule.forFeature([
       Listing,
       ListingImage,
+      PhotoHash,
       ListingPriceHistory,
       SavedSearch,
       WishlistItem,
@@ -71,6 +74,7 @@ import { PriceGuideService } from './price-guide.service';
     FeaturedListingsManagementController,
   ],
   providers: [
+    PhotoCheckService,
     ListingExpiryService,
     ListingVideoService,
     ListingsService,
