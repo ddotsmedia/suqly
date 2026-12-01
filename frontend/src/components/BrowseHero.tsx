@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ChevronRight, PlusCircle, Search, type LucideIcon } from 'lucide-react';
+import VoiceSearchButton from '@/components/VoiceSearchButton';
 import HeroBackdrop from './HeroBackdrop';
 
 interface Crumb {
@@ -75,6 +76,7 @@ export default function BrowseHero({
               placeholder={searchLabel}
               className="min-w-0 flex-1 bg-transparent px-1 py-2 text-gray-900 placeholder:text-gray-400 focus:outline-hidden"
             />
+            <VoiceSearchButton />
             <button type="submit" className="rounded-xl bg-gray-900 px-5 py-2.5 font-semibold text-white hover:bg-gray-800">
               Search
             </button>

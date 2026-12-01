@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Briefcase, Building2, Car, Home, PackageSearch, ShoppingBag, Wrench, type LucideIcon } from 'lucide-react';
 import { CONDITION_LABELS, ListingSummary, findEmirate, primaryImage, timeAgo } from '@/lib/site';
+import { langAttrs } from '@/lib/text-lang';
 import { attributeSummary, noPriceLabel, priceSuffix } from '@/lib/verticals';
 
 function formatPrice(listing: ListingSummary) {
@@ -90,7 +91,7 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
             <span className="rounded-full bg-rose-50 px-1.5 py-0.5 text-xs font-bold text-rose-600">-{Math.round((1 - Number(listing.price) / listing.previousPrice) * 100)}%</span>
           </p>
         )}
-        <h3 className="mt-1 font-medium text-gray-800 line-clamp-2 group-hover:text-blue-700">{listing.title}</h3>
+        <h3 className="mt-1 font-medium text-gray-800 line-clamp-2 group-hover:text-blue-700" {...langAttrs(listing.title)}>{listing.title}</h3>
         {summary && <p className="mt-1 text-sm text-gray-600">{summary}</p>}
         <div className="mt-auto pt-3 flex items-center justify-between gap-2 text-xs text-gray-500">
           <span className="truncate">{place}</span>

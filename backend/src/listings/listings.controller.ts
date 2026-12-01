@@ -30,6 +30,7 @@ import { ListingExpiryService } from './listing-expiry.service';
 import { BatchOperationsService } from './batch-operations.service';
 import { ListingVideoService } from './listing-video.service';
 import { AiDraftService } from '../ai/ai-draft.service';
+import { PhotoCheckService } from './photo-check.service';
 import { JwtGuard } from '../auth/jwt.guard';
 
 // Seller fields a listing card needs. Account details (terms flags, bio, suspension notes, settings)
@@ -55,6 +56,7 @@ export class ListingsController {
     private batchOperationsService: BatchOperationsService,
     private video: ListingVideoService,
     private aiDraft: AiDraftService,
+    private photoCheck: PhotoCheckService,
   ) {}
 
   @Get()
@@ -336,7 +338,7 @@ export class ListingsController {
   @UseInterceptors(FilesInterceptor('files', 10, { limits: { fileSize: 6 * 1024 * 1024, files: 10 } }))
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Upload multiple images (authenticated)' })
-  async uploadImages(@UploadedFiles() files: Express.Multer.File[]) {
+  async uploadImages(@UploadedFiles() files: Express.Multer.File[], @Request() req: any) {
     if (!files || files.length === 0) {
       throw new BadRequestException('No files provided');
     }
@@ -347,6 +349,7 @@ export class ListingsController {
     for (const file of files) {
       const compressed = await this.imageUploadService.validateAndCompressImage(file);
       const urls = await this.imageUploadService.saveImages(compressed);
+      await this.photoCheck.record(Number(req.user.id), urls.fullUrl, file.buffer);
       images.push({
         id: compressed.id,
         fullUrl: urls.fullUrl,

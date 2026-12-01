@@ -8,6 +8,7 @@ export interface AdDraft {
   category: string;
   community: string;
   photos: number;
+  photoIssues?: number; // photos the browser check found blurry, dark or too bright
   attributes: Record<string, unknown>;
 }
 
@@ -41,6 +42,10 @@ export function adStrength(d: AdDraft): { score: number; label: 'Weak' | 'Fair' 
     { points: 10, ok: has(d.price) && Number(d.price) > 0, tip: 'Set a price; ads with a price get more replies' },
     { points: 5, ok: has(d.community), tip: 'Add your area so nearby buyers find you' },
   ];
+  // Only scored once photos have been checked, so existing drafts keep their score.
+  if (d.photoIssues !== undefined && d.photos >= 1 && d.category !== 'jobs') {
+    checks.push({ points: 10, ok: d.photoIssues === 0, tip: `Retake ${d.photoIssues === 1 ? 'the photo marked' : `the ${d.photoIssues} photos marked`} blurry, dark or too bright` });
+  }
   const fields = VERTICAL_FIELDS[d.category] ?? [];
   const per = fields.length ? 20 / fields.length : 0;
   for (const [key, tip] of fields) checks.push({ points: per, ok: has(d.attributes[key]), tip });

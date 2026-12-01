@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Like, Repository } from 'typeorm';
 import { ModerationQueue } from './moderation-queue.entity';
 import { Listing } from '../listings/listing.entity';
 import { BANNED_KEYWORDS, jobScamSigns, SUSPICIOUS_PATTERNS } from '../config/banned-keywords.config';
@@ -278,6 +278,12 @@ export class ModerationService {
     }
 
     return null;
+  }
+
+  /** True when the ad already has a pending flag whose reason starts with this text. */
+  async hasOpenFlagLike(listingId: number, reasonStart: string): Promise<boolean> {
+    const escaped = reasonStart.replace(/[\\%_]/g, (c) => `\\${c}`);
+    return (await this.moderationRepository.count({ where: { listingId, status: 'pending', reason: Like(`${escaped}%`) } })) > 0;
   }
 
   async autoFlagListing(listing: Listing): Promise<void> {

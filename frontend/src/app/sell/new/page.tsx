@@ -28,6 +28,7 @@ import {
   stepProblem,
 } from '@/lib/sell-validation';
 import HeroBackdrop from '@/components/HeroBackdrop';
+import { checkPhotoQuality, PHOTO_ISSUE_TEXT, type PhotoIssue } from '@/lib/photo-quality';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -41,6 +42,7 @@ interface Photo {
   file: File;
   url: string;
   before?: number; // original size, when the photo was optimised
+  issues?: PhotoIssue[]; // blurry / dark / bright, checked in the browser
 }
 
 const DRAFT_KEY = 'suqly_sell_draft_v1';
@@ -240,6 +242,12 @@ export default function NewListingPage() {
     // Two quick drops can race; never go over the limit.
     setPhotos((prev) => [...prev, ...accepted].slice(0, PHOTO_LIMITS.maxCount));
     setPhotoErrors(problems);
+    // Quality warnings arrive a moment later; they never block the upload.
+    for (const a of accepted) {
+      void checkPhotoQuality(a.url).then((issues) => {
+        if (issues.length) setPhotos((prev) => prev.map((p) => (p.url === a.url ? { ...p, issues } : p)));
+      });
+    }
   }
 
   function removePhoto(index: number) {
@@ -640,6 +648,11 @@ export default function NewListingPage() {
                         <li key={p.url} className="group relative aspect-square overflow-hidden rounded-xl bg-gray-100 ring-1 ring-gray-200">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={p.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                          {p.issues?.length ? (
+                            <span className="absolute inset-x-1.5 bottom-7 rounded-md bg-amber-500/95 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">
+                              {p.issues.map((x) => PHOTO_ISSUE_TEXT[x]).join(' · ')}
+                            </span>
+                          ) : null}
                           <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white" title={p.before ? `Was ${formatBytes(p.before)}` : undefined}>
                             {formatBytes(p.file.size)}
                           </span>
@@ -836,7 +849,7 @@ export default function NewListingPage() {
             <div className="pointer-events-none select-none" aria-hidden="true">
               <ListingCard listing={preview} />
             </div>
-            <AdStrength draft={{ title, description, price, category, community, photos: photos.length, attributes }} />
+            <AdStrength draft={{ title, description, price, category, community, photos: photos.length, photoIssues: photos.filter((p) => p.issues?.length).length, attributes }} />
             <div className="rounded-2xl bg-white p-5 text-sm text-gray-600 shadow-xs ring-1 ring-gray-100">
               <p className="font-semibold text-gray-900">{copy.tipsTitle}</p>
               <ul className="mt-2 list-disc space-y-1 pl-5">

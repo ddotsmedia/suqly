@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, CirclePlus, MessageCircle, ShieldCheck, MapPin, Car, Home, Briefcase, Smartphone, TrendingDown, BadgeCheck } from 'lucide-react';
+import VoiceSearchButton from '@/components/VoiceSearchButton';
 import { CATEGORIES } from '@/lib/site';
 
 const POPULAR = ['iPhone', 'Sofa', 'Bicycle', 'PlayStation', 'Dining table', 'Laptop'];
@@ -76,6 +77,7 @@ export default function Hero({ content }: { content?: { title?: string; highligh
               maxLength={100}
               className="w-full py-3 text-gray-900 placeholder:text-gray-400 outline-hidden"
             />
+            <VoiceSearchButton onResult={(text) => { setQuery(text); router.push(`/listings?${new URLSearchParams({ q: text.slice(0, 100), ...(category ? { category } : {}) })}`); }} />
           </div>
           <label htmlFor="hero-category" className="sr-only">Category</label>
           <select
