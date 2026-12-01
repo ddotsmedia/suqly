@@ -9,6 +9,8 @@ import { AR, AR_CATEGORIES, AR_CONDITIONS, AR_EMIRATES, attributeRowsAr, priceAr
 import { bilingualAlternates } from '@/i18n/meta';
 import { API_URL } from '@/lib/site';
 import { listingImageUrls } from '@/lib/seo';
+import { langAttrs } from '@/lib/text-lang';
+import TranslateAdButton from '@/components/TranslateAdButton';
 
 export const revalidate = 300;
 
@@ -68,7 +70,8 @@ export default async function ArabicListingPage({ params }: { params: Promise<{ 
             {l.description && (
               <section className="mt-6 rounded-3xl bg-white p-5 shadow-xs ring-1 ring-gray-100 sm:p-6" aria-labelledby="ar-desc">
                 <h2 id="ar-desc" className="text-lg font-bold text-gray-900">الوصف</h2>
-                <p className="mt-2 whitespace-pre-line text-gray-800" dir="auto">{l.description}</p>
+                <p className="mt-2 whitespace-pre-line text-gray-800" {...langAttrs(l.description)}>{l.description}</p>
+                <TranslateAdButton title={l.title} description={l.description} target="ar" />
               </section>
             )}
           </div>
@@ -77,7 +80,8 @@ export default async function ArabicListingPage({ params }: { params: Promise<{ 
               <p className={`mb-3 inline-block rounded-full px-3 py-1 text-sm font-semibold ${sold ? 'bg-gray-200 text-gray-700' : 'bg-amber-100 text-amber-900'}`}>{sold ? 'تم البيع' : 'محجوز'}</p>
             )}
             <p className="bg-linear-to-l from-blue-700 to-indigo-600 bg-clip-text text-3xl font-extrabold text-transparent sm:text-4xl" dir="auto">{priceAr(l)}</p>
-            <h1 className="mt-2 text-2xl font-bold text-gray-900" dir="auto">{l.title}</h1>
+            <h1 className="mt-2 text-2xl font-bold text-gray-900" {...langAttrs(l.title)}>{l.title}</h1>
+            {!l.description && <TranslateAdButton title={l.title} description="" target="ar" />}
             <p className="mt-1 text-sm text-gray-500">{[place, timeAgoAr(l.publishedAt ?? l.createdAt)].filter(Boolean).join(' · ')}</p>
             {l.condition && AR_CONDITIONS[l.condition] && <p className="mt-2 text-sm text-gray-700">الحالة: {AR_CONDITIONS[l.condition]}</p>}
 

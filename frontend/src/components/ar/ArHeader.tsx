@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CirclePlus, Globe, Search } from 'lucide-react';
 import { AR, AR_CATEGORIES, englishPathFor } from '@/i18n/ar';
+import VoiceSearchButton from '@/components/VoiceSearchButton';
 import { CATEGORIES } from '@/lib/site';
 
 export default function ArHeader() {
@@ -15,9 +16,10 @@ export default function ArHeader() {
         <Link href="/ar/search" className="ms-auto inline-flex h-10 w-10 items-center justify-center rounded-lg ring-1 ring-gray-200 sm:hidden" aria-label={AR.search}>
           <Search className="h-5 w-5" aria-hidden="true" />
         </Link>
-        <form action="/ar/search" role="search" className="ms-auto hidden max-w-md flex-1 sm:block">
+        <form action="/ar/search" role="search" className="relative ms-auto hidden max-w-md flex-1 sm:block">
           <label htmlFor="ar-header-q" className="sr-only">{AR.search}</label>
-          <input id="ar-header-q" name="q" placeholder={AR.searchPlaceholder} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <input id="ar-header-q" name="q" placeholder={AR.searchPlaceholder} className="w-full rounded-lg border border-gray-300 py-2 ps-3 pe-10 text-sm" />
+          <VoiceSearchButton lang="ar-AE" label="البحث بالصوت" listeningLabel="جارٍ الاستماع… اضغط للإيقاف" className="absolute end-1 top-1/2 -translate-y-1/2" />
         </form>
         <Link href={englishPathFor(pathname)} hrefLang="en" lang="en" className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-gray-700 ring-1 ring-gray-200 hover:bg-gray-50">
           <Globe className="h-4 w-4" aria-hidden="true" />{AR.english}

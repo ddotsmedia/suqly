@@ -29,6 +29,8 @@ import { jobQuestions } from '@/lib/jobs';
 import VerifiedEmployer from '@/components/jobs/VerifiedEmployer';
 import JobAiPanel from '@/components/jobs/JobAiPanel';
 import { BookingRequestsLink, BookService } from '@/components/bookings/BookService';
+import TranslateAdButton from '@/components/TranslateAdButton';
+import { langAttrs } from '@/lib/text-lang';
 
 export default function ListingDetailContent() {
   const params = useParams();
@@ -253,7 +255,7 @@ export default function ListingDetailContent() {
             );
           })()}
           <p className="bg-linear-to-r from-blue-700 to-indigo-600 bg-clip-text text-3xl font-extrabold text-transparent sm:text-4xl">{priceText}</p>
-          <h1 className="mt-1 text-2xl font-bold text-gray-900">{listing.title}</h1>
+          <h1 className="mt-1 text-2xl font-bold text-gray-900" {...langAttrs(listing.title)}>{listing.title}</h1>
           <p className="mt-2 flex items-center gap-1 text-sm text-gray-600">
             <MapPin className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
             {[listing.community, emirateName].filter(Boolean).join(', ')}
@@ -370,7 +372,8 @@ export default function ListingDetailContent() {
 
         <div className="md:col-span-3 rounded-3xl bg-white p-5 shadow-xs ring-1 ring-gray-100 sm:p-6">
           <h2 className="text-xl font-bold mb-3">Description</h2>
-          <p className="text-gray-700 whitespace-pre-line">{listing.description || 'No description provided.'}</p>
+          <p className="text-gray-700 whitespace-pre-line" {...langAttrs(listing.description)}>{listing.description || 'No description provided.'}</p>
+          <TranslateAdButton title={listing.title} description={listing.description ?? ''} target="en" />
           {isJob && !isOwner && listing.status === 'active' && <JobAiPanel listingId={listing.id} />}
         </div>
         <ListingQuestions listingId={listing.id} live={listing.status === 'active' || listing.status === 'reserved'} />

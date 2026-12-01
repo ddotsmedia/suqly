@@ -9,6 +9,7 @@ import AccountMenu, { accountLinks, useSignOut } from './AccountMenu';
 import { currentUserId } from '@/lib/messagesSocket';
 import { EMIRATES } from '@/lib/site';
 import MegaMenu from './MegaMenu';
+import VoiceSearchButton from '@/components/VoiceSearchButton';
 import { MEGA_MENUS } from '@/lib/mega-menu';
 
 function SearchForm({ id, className = '' }: { id: string; className?: string }) {
@@ -22,8 +23,9 @@ function SearchForm({ id, className = '' }: { id: string; className?: string }) 
         type="search"
         maxLength={100}
         placeholder="Search listings…"
-        className="w-full rounded-lg border-2 border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-hidden transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        className="w-full rounded-lg border-2 border-gray-200 py-2.5 pl-9 pr-10 text-sm outline-hidden transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
       />
+      <VoiceSearchButton className="absolute right-1 top-1/2 -translate-y-1/2" />
     </form>
   );
 }

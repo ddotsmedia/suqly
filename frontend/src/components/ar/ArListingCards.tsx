@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AR, AR_CONDITIONS, AR_EMIRATES, priceAr, timeAgoAr } from '@/i18n/ar';
 import { PackageSearch } from 'lucide-react';
 import { ListingSummary, primaryImage } from '@/lib/site';
+import { langAttrs } from '@/lib/text-lang';
 import { CATEGORY_ART } from '@/components/ListingCards';
 
 function ArCard({ listing, priority }: { listing: ListingSummary; priority?: boolean }) {
@@ -29,7 +30,7 @@ function ArCard({ listing, priority }: { listing: ListingSummary; priority?: boo
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="font-bold text-gray-900" dir="auto">{priceAr(listing)}</p>
         {/* Titles are written by sellers, mostly in English: let the browser pick the direction. */}
-        <p className="line-clamp-2 text-sm text-gray-800" dir="auto">{listing.title}</p>
+        <p className="line-clamp-2 text-sm text-gray-800" {...langAttrs(listing.title)}>{listing.title}</p>
         <p className="mt-auto text-xs text-gray-500">{[place, timeAgoAr(listing.publishedAt ?? listing.createdAt)].filter(Boolean).join(' · ')}</p>
       </div>
     </Link>

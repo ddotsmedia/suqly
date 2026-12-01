@@ -9,6 +9,7 @@ import ArListingCards from '@/components/ar/ArListingCards';
 import { AR, AR_CATEGORIES, AR_EMIRATES } from '@/i18n/ar';
 import { bilingualAlternates } from '@/i18n/meta';
 import { CATEGORIES, fetchListingsFiltered } from '@/lib/site';
+import VoiceSearchButton from '@/components/VoiceSearchButton';
 import HeroBackdrop from '@/components/HeroBackdrop';
 
 export const revalidate = 300;
@@ -33,7 +34,10 @@ export default async function ArabicHome() {
             <p className="mt-3 max-w-2xl text-lg text-blue-50">{AR.heroSubtitle}</p>
             <form action="/ar/search" role="search" className="mt-6 flex max-w-2xl gap-2">
               <label htmlFor="ar-hero-q" className="sr-only">{AR.search}</label>
-              <input id="ar-hero-q" name="q" placeholder={AR.searchPlaceholder} className="min-w-0 flex-1 rounded-xl bg-white px-4 py-3 text-gray-900 shadow-md placeholder:text-gray-400" />
+              <div className="relative flex min-w-0 flex-1">
+                <input id="ar-hero-q" name="q" placeholder={AR.searchPlaceholder} className="min-w-0 flex-1 rounded-xl bg-white py-3 ps-4 pe-12 text-gray-900 shadow-md placeholder:text-gray-400" />
+                <VoiceSearchButton lang="ar-AE" label="البحث بالصوت" listeningLabel="جارٍ الاستماع… اضغط للإيقاف" className="absolute end-2 top-1/2 -translate-y-1/2" />
+              </div>
               <button className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-5 font-bold text-gray-900"><Search className="h-4 w-4" aria-hidden="true" />{AR.search}</button>
             </form>
             <Link href="/sell" className="mt-4 inline-block rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/25">{AR.postAd}</Link>
