@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Attributes, EXPERIENCE_LEVELS, PRICE_UNITS, SERVICE_TYPES, JOB_SECTORS, JOB_TYPES, WORK_MODES, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CAR_YEARS, FUELS, OTHER_MODEL, PROPERTY_TYPES, PURPOSES, TRANSMISSIONS } from '@/lib/verticals';
+import { Attributes, EXPERIENCE_LEVELS, PRICE_UNITS, SERVICE_TYPES, JOB_SECTORS, JOB_TYPES, WORK_MODES, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CAR_YEARS, FUELS, OTHER_MODEL, PROPERTY_TYPES, PURPOSES, RENT_PERIODS, ADVERTISER_TYPES, TRANSMISSIONS } from '@/lib/verticals';
 
 const inputClass =
   'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-gray-900 shadow-xs focus:border-blue-500 focus:outline-hidden focus:ring-4 focus:ring-blue-100';
@@ -163,7 +163,26 @@ export default function VerticalDetailsFields({
           options={{ yes: 'Furnished', no: 'Unfurnished' }}
           onChange={(v) => set('furnished', v === undefined ? undefined : v === 'yes')}
         />
-        {value.purpose === 'rent' && <p className="text-xs text-emerald-800">For rentals, enter the yearly rent as the price.</p>}
+        {value.purpose === 'rent' && (
+          <Chips label="Rent is" value={value.rentPeriod ?? 'yearly'} options={RENT_PERIODS} onChange={(v) => set('rentPeriod', v === 'monthly' ? 'monthly' : undefined)} />
+        )}
+        <Chips label="Listed by" value={value.advertiserType} options={ADVERTISER_TYPES} onChange={(v) => set('advertiserType', v)} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="text-sm font-semibold text-gray-700">Advertising permit number</span>
+            <input type="text" maxLength={40} value={str('permitNumber')} placeholder="e.g. Trakheesi or Madhmoun permit" onChange={(e) => set('permitNumber', e.target.value || undefined)} className={inputClass} />
+          </label>
+          {(value.advertiserType === 'agent' || value.advertiserType === 'developer') && (
+            <label className="block">
+              <span className="text-sm font-semibold text-gray-700">Broker number (BRN)</span>
+              <input type="text" maxLength={20} value={str('brn')} onChange={(e) => set('brn', e.target.value || undefined)} className={inputClass} />
+            </label>
+          )}
+        </div>
+        <p className="text-xs text-emerald-800">
+          {value.purpose === 'rent' ? (value.rentPeriod === 'monthly' ? 'Enter the monthly rent as the price. ' : 'Enter the yearly rent as the price. ') : ''}
+          Property ads in the UAE need an advertising permit from the local authority (for example DLD in Dubai). Ads without one are reviewed by Suqly.
+        </p>
       </div>
     );
   }

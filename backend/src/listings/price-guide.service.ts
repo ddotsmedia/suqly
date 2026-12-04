@@ -121,6 +121,8 @@ export class PriceGuideService {
       .andWhere("listing.currency = 'AED'")
       .andWhere(`listing.createdAt >= NOW() - INTERVAL '${PRICE_GUIDE_WINDOW_DAYS} days'`);
     if (f.emirate) qb.andWhere('listing.emirate = :emirate', { emirate: f.emirate });
+    // Rents are compared per year; monthly-rent ads would drag the figures down, so leave them out.
+    if (vertical === 'property') qb.andWhere("COALESCE(listing.attributes->>'rentPeriod', 'yearly') <> 'monthly'");
     // Exact model match here (the browse filter is a substring match).
     const { model, community, ...rest } = f;
     for (const c of attributeFilterClauses(rest)) qb.andWhere(c.sql, c.params);

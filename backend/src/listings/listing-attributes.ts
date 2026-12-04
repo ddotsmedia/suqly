@@ -9,6 +9,10 @@ export const MOTORS_TRANSMISSIONS = ['automatic', 'manual'] as const;
 export const MOTORS_FUELS = ['petrol', 'diesel', 'hybrid', 'electric'] as const;
 export const MOTORS_BODY_TYPES = ['sedan', 'suv', 'hatchback', 'coupe', 'pickup', 'van', 'convertible', 'other'] as const;
 export const PROPERTY_PURPOSES = ['rent', 'sale'] as const;
+// Rent is quoted per year unless the seller says monthly (audit SQ-004).
+export const RENT_PERIODS = ['yearly', 'monthly'] as const;
+// Who is advertising. Agents and developers can add their broker number (BRN).
+export const ADVERTISER_TYPES = ['owner', 'agent', 'developer'] as const;
 export const PROPERTY_TYPES = ['apartment', 'villa', 'townhouse', 'penthouse', 'office', 'shop', 'land', 'other'] as const;
 export const JOB_TYPES = ['full_time', 'part_time', 'contract', 'temporary', 'internship', 'freelance'] as const;
 export const WORK_MODES = ['onsite', 'remote', 'hybrid'] as const;
@@ -53,6 +57,11 @@ const RULES: Record<string, Record<string, Rule>> = {
     bathrooms: { kind: 'int', min: 0, max: 20 },
     sizeSqft: { kind: 'int', min: 50, max: 1_000_000 },
     furnished: { kind: 'bool' },
+    rentPeriod: { kind: 'enum', values: RENT_PERIODS },
+    advertiserType: { kind: 'enum', values: ADVERTISER_TYPES },
+    // Advertising permit (Dubai DLD/Trakheesi, Abu Dhabi Madhmoun or the local authority).
+    permitNumber: { kind: 'text', max: 40 },
+    brn: { kind: 'text', max: 20 },
   },
   // The ad's price is the monthly salary (AED); salaryMax is the optional top of the range.
   jobs: {

@@ -26,6 +26,13 @@ describe('sanitizeAttributes', () => {
     ).toEqual({ purpose: 'rent', propertyType: 'apartment', bedrooms: 0, bathrooms: 2, sizeSqft: 750, furnished: true });
   });
 
+  it('keeps rent period, advertiser and permit details, and drops bad values (SQ-004)', () => {
+    expect(
+      sanitizeAttributes('property', { rentPeriod: 'monthly', advertiserType: 'agent', permitNumber: '  71234  567 ', brn: 'BRN 4455' }),
+    ).toEqual({ rentPeriod: 'monthly', advertiserType: 'agent', permitNumber: '71234 567', brn: 'BRN 4455' });
+    expect(sanitizeAttributes('property', { rentPeriod: 'weekly', advertiserType: 'broker', permitNumber: 'x'.repeat(60) })).toEqual({ permitNumber: 'x'.repeat(40) });
+  });
+
   it('stores nothing for categories without details, or for bad input', () => {
     expect(sanitizeAttributes('goods', { make: 'Toyota' })).toEqual({});
     expect(sanitizeAttributes(undefined, { make: 'Toyota' })).toEqual({});

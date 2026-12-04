@@ -55,6 +55,8 @@ export const BODY_TYPES = {
 } as const;
 
 export const PURPOSES = { rent: 'For rent', sale: 'For sale' } as const;
+export const RENT_PERIODS = { yearly: 'Per year', monthly: 'Per month' } as const;
+export const ADVERTISER_TYPES = { owner: 'Owner', agent: 'Agent', developer: 'Developer' } as const;
 export const PROPERTY_TYPES = {
   apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', penthouse: 'Penthouse', office: 'Office', shop: 'Shop', land: 'Land', other: 'Other',
 } as const;
@@ -179,6 +181,10 @@ export function attributeRows(category: string | undefined, a: Attributes | unde
     add('Bathrooms', a.bathrooms !== undefined && a.bathrooms !== '' ? String(a.bathrooms) : undefined);
     add('Size', a.sizeSqft ? `${num(a.sizeSqft).toLocaleString('en-US')} sqft` : undefined);
     add('Furnished', a.furnished === true ? 'Yes' : a.furnished === false ? 'No' : undefined);
+    if (a.purpose === 'rent') add('Rent', a.rentPeriod === 'monthly' ? 'Per month' : 'Per year');
+    add('Listed by', a.advertiserType ? ADVERTISER_TYPES[a.advertiserType as keyof typeof ADVERTISER_TYPES] : undefined);
+    add('Permit number', a.permitNumber ? String(a.permitNumber) : undefined);
+    add('Broker number (BRN)', a.brn ? String(a.brn) : undefined);
   } else if (category === 'jobs') {
     add('Company', a.company ? String(a.company) : undefined);
     add('Sector', a.sector ? JOB_SECTORS[a.sector as keyof typeof JOB_SECTORS] : undefined);
@@ -217,5 +223,6 @@ export function noPriceLabel(category: string | undefined, price: unknown, a?: A
 export function priceSuffix(category: string | undefined, a: Attributes | undefined): string {
   if (category === 'jobs') return ' / month';
   if (category === 'services') return UNIT_SUFFIX[String(a?.priceUnit)] ?? '';
-  return category === 'property' && a?.purpose === 'rent' ? ' / year' : '';
+  if (category === 'property' && a?.purpose === 'rent') return a?.rentPeriod === 'monthly' ? ' / month' : ' / year';
+  return '';
 }

@@ -49,3 +49,22 @@ describe('ModerationService job scam check', () => {
     expect(await service.checkListingForAutoFlag({ ...job('Open a bank account'), category: 'goods' })).toBeNull();
   });
 });
+
+describe('ModerationService property permit check (SQ-004)', () => {
+  const { service } = make('active');
+  const home = (attributes: Record<string, unknown>, price = 85000) =>
+    ({ id: 2, title: 'Two bedroom apartment', description: 'Bright flat near the metro.', category: 'property', price, attributes }) as any;
+
+  it('flags a property ad without a permit number', async () => {
+    expect(await service.checkListingForAutoFlag(home({ purpose: 'rent' }))).toBe('Property ad has no permit number');
+    expect(await service.checkListingForAutoFlag(home({ permitNumber: '   ' }))).toBe('Property ad has no permit number');
+  });
+
+  it('does not flag a property ad with a permit number', async () => {
+    expect(await service.checkListingForAutoFlag(home({ permitNumber: '7123456789' }))).toBeNull();
+  });
+
+  it('still reports a suspicious price first', async () => {
+    expect(await service.checkListingForAutoFlag(home({}, 1))).toBe('Suspiciously low price');
+  });
+});
