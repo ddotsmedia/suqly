@@ -2,7 +2,7 @@ import { NestFactory, Reflector } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { ClassSerializerInterceptor, ValidationPipe } from '@nestjs/common';
+import { ClassSerializerInterceptor, Logger, ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import * as Sentry from '@sentry/node';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -11,9 +11,17 @@ import { RateLimitGuard } from './common/guards/rate-limit.guard';
 import { securityHeaders } from './common/security-headers.middleware';
 import { liveMetricsMiddleware } from './admin/live-metrics';
 import compression from 'compression';
+import { jwtSecretProblem } from './auth/session';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // A weak or missing signing secret lets anyone forge a session. Warn loudly for now; refusing to
+  // start is the next step once the production value is confirmed (audit SQ-006).
+  const secretProblem = jwtSecretProblem();
+  if (secretProblem && process.env.NODE_ENV === 'production') {
+    new Logger('Security').error(`${secretProblem}. Set a random JWT_SECRET of 32+ characters.`);
+  }
 
   // nginx sits in front of the API and sets X-Forwarded-For, so trust one proxy hop.
   // Without this, every request is counted against nginx's address.

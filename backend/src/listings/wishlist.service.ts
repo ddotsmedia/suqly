@@ -161,6 +161,8 @@ export class WishlistService {
   }
 
   private escapeCSV(value: string): string {
+    // Titles are written by other sellers: a cell starting with = + - @ would run as a formula in a spreadsheet.
+    if (/^[=+\-@\t\r]/.test(value)) value = `'${value}`;
     if (value.includes(',') || value.includes('"') || value.includes('\n')) {
       return `"${value.replace(/"/g, '""')}"`;
     }
