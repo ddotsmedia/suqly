@@ -26,6 +26,14 @@ describe('verticals', () => {
       { label: 'Purpose', value: 'For rent' },
       { label: 'Bedrooms', value: '2 beds' },
       { label: 'Furnished', value: 'No' },
+      { label: 'Rent', value: 'Per year' },
+    ]);
+    expect(attributeRows('property', { purpose: 'rent', rentPeriod: 'monthly', advertiserType: 'agent', permitNumber: '7123', brn: '4455' })).toEqual([
+      { label: 'Purpose', value: 'For rent' },
+      { label: 'Rent', value: 'Per month' },
+      { label: 'Listed by', value: 'Agent' },
+      { label: 'Permit number', value: '7123' },
+      { label: 'Broker number (BRN)', value: '4455' },
     ]);
   });
 
@@ -33,6 +41,7 @@ describe('verticals', () => {
     expect(bedroomsLabel(1)).toBe('1 bed');
     expect(bedroomsLabel('')).toBeUndefined();
     expect(priceSuffix('property', { purpose: 'rent' })).toBe(' / year');
+    expect(priceSuffix('property', { purpose: 'rent', rentPeriod: 'monthly' })).toBe(' / month');
     expect(priceSuffix('property', { purpose: 'sale' })).toBe('');
   });
 

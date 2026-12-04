@@ -277,6 +277,12 @@ export class ModerationService {
       return 'Suspiciously low price';
     }
 
+    // UAE property ads need an advertising permit. Flag for review only: the rules per emirate are
+    // being confirmed, so a missing number does not block the ad (audit SQ-004).
+    if (listing.category === 'property' && !String((listing.attributes as Record<string, unknown> | null)?.permitNumber ?? '').trim()) {
+      return 'Property ad has no permit number';
+    }
+
     return null;
   }
 

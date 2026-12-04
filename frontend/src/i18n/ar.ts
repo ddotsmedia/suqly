@@ -87,7 +87,7 @@ export function priceAr(l: { price: number | null; currency?: string; category?:
     return l.category === 'jobs' ? AR.salaryOnRequest : AR.onRequest;
   }
   const unit = l.category === 'jobs' ? AR.perMonth
-    : l.category === 'property' && l.attributes?.purpose === 'rent' ? AR.perYear
+    : l.category === 'property' && l.attributes?.purpose === 'rent' ? (l.attributes?.rentPeriod === 'monthly' ? AR.perMonth : AR.perYear)
     : l.category === 'services' ? ({ hour: AR.perHour, visit: AR.perVisit, day: AR.perDay } as Record<string, string>)[String(l.attributes?.priceUnit)] ?? ''
     : '';
   const cur = !l.currency || l.currency === 'AED' ? 'د.إ' : l.currency;
@@ -113,6 +113,8 @@ const AR_VALUES: Record<string, Record<string, string>> = {
   fuel: { petrol: 'بنزين', diesel: 'ديزل', hybrid: 'هجين', electric: 'كهربائي' },
   bodyType: { sedan: 'سيدان', suv: 'دفع رباعي', hatchback: 'هاتشباك', coupe: 'كوبيه', pickup: 'بيك أب', van: 'فان', convertible: 'مكشوفة', other: 'أخرى' },
   purpose: { rent: 'للإيجار', sale: 'للبيع' },
+  rentPeriod: { yearly: 'سنوي', monthly: 'شهري' },
+  advertiserType: { owner: 'المالك', agent: 'وسيط عقاري', developer: 'مطوّر' },
   propertyType: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', penthouse: 'بنتهاوس', office: 'مكتب', shop: 'محل', land: 'أرض', other: 'أخرى' },
   sector: {
     sales: 'مبيعات', admin: 'إدارة وسكرتارية', accounting: 'محاسبة', it: 'تقنية المعلومات', engineering: 'هندسة', construction: 'بناء ومقاولات',
@@ -158,6 +160,10 @@ export function attributeRowsAr(category: string | undefined, a?: Record<string,
     add('الحمامات', v('bathrooms'));
     add('المساحة', a.sizeSqft !== undefined ? `${num(a.sizeSqft)} قدم²` : undefined);
     add('الأثاث', a.furnished === true ? 'مفروشة' : a.furnished === false ? 'غير مفروشة' : undefined);
+    if (a.purpose === 'rent') add('الإيجار', a.rentPeriod === 'monthly' ? 'شهري' : 'سنوي');
+    add('المعلن', v('advertiserType'));
+    add('رقم تصريح الإعلان', v('permitNumber'));
+    add('رقم الوسيط (BRN)', v('brn'));
   } else if (category === 'jobs') {
     add('الشركة', v('company'));
     add('القطاع', v('sector'));
