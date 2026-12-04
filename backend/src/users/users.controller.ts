@@ -3,7 +3,7 @@ import { SellerPerformanceService } from './seller-performance.service';
 import { JwtService } from '@nestjs/jwt';
 import { sessionPayload } from '../auth/session';
 import { AccountService } from './account.service';
-import { Controller, Get, Put, Post, Delete, Param, Body, Request, UseGuards, ForbiddenException, Query } from '@nestjs/common';
+import { Controller, Get, Put, Post, Delete, Param, Body, Request, UseGuards, ForbiddenException, Query, Res } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { SellerStatsService } from './seller-stats.service';
@@ -11,6 +11,7 @@ import { ReviewsService } from '../reviews/reviews.service';
 import { BlocksService } from '../blocks/blocks.service';
 import { User } from './user.entity';
 import { JwtGuard } from '../auth/jwt.guard';
+import type { Response } from 'express';
 
 @ApiTags('Users')
 @Controller('users')
@@ -66,6 +67,20 @@ export class UsersController {
   @ApiOperation({ summary: 'Account settings summary for the signed-in user' })
   async getAccount(@Request() req: any) {
     return { success: true, data: { hasPassword: await this.accountService.hasPassword(req.user.id) } };
+  }
+
+  @Get('me/export')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Download a copy of my own data (JSON)' })
+  async exportMyData(@Request() req: any, @Res() res: Response) {
+    const data = await this.accountService.exportData(Number(req.user.id));
+    res.set({
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="suqly-my-data.json"',
+      'Cache-Control': 'private, no-store',
+    });
+    res.send(JSON.stringify(data, null, 2));
   }
 
   @Post('me/password')

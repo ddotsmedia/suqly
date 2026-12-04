@@ -39,6 +39,7 @@ import { PushSubscription } from './notifications/push-subscription.entity';
 import { Notification } from './notifications/notification.entity';
 import { Payout, StripeConnectAccount } from './payouts/payout.entity';
 import { SubscriptionTier, SellerSubscription, SavedSearch, AuditLog } from './subscriptions/subscription.entity';
+import { JWT_SECRET } from './auth/session';
 
 @Module({
   imports: [
@@ -70,7 +71,7 @@ import { SubscriptionTier, SellerSubscription, SavedSearch, AuditLog } from './s
       AuditLog,
     ]),
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'suqly-super-secret-key-dev-only',
+      secret: JWT_SECRET(),
       signOptions: { expiresIn: '7d' },
     }),
     PassportModule,

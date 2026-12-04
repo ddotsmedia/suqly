@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowRight, BadgeCheck, Bell, KeyRound, Loader2, Mail, Phone, Settings, Trash2, UserRound } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BadgeCheck, Bell, Download, KeyRound, Loader2, Mail, Phone, Settings, Trash2, UserRound } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
@@ -43,6 +43,39 @@ function Notice({ kind, children }: { kind: 'ok' | 'error'; children: ReactNode 
     <p role={kind === 'error' ? 'alert' : 'status'} className={`mt-4 rounded-xl px-4 py-2.5 text-sm font-medium ${kind === 'ok' ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>
       {children}
     </p>
+  );
+}
+
+// Right of access: a copy of everything Suqly holds for this account, as a JSON file.
+function DownloadDataCard() {
+  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const download = async () => {
+    setState('busy');
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/users/me/export`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('auth_token') ?? ''}` },
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'suqly-my-data.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      setState('idle');
+    } catch {
+      setState('error');
+    }
+  };
+  return (
+    <Card icon={Download} title="Download my data" tone="from-slate-500 to-slate-700">
+      <p className="text-sm text-gray-600">Get a copy of your profile, ads, messages, saved searches, job applications and bookings as a JSON file.</p>
+      <button type="button" onClick={download} disabled={state === 'busy'} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-60">
+        {state === 'busy' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
+        {state === 'busy' ? 'Preparing…' : 'Download my data'}
+      </button>
+      {state === 'error' && <Notice kind="error">Could not prepare your data. Please try again.</Notice>}
+    </Card>
   );
 }
 
@@ -303,6 +336,8 @@ export default function AccountPage() {
                 ))}
               </ul>
             </Card>
+
+            <DownloadDataCard />
 
             <section className="rounded-3xl bg-white p-6 shadow-xs ring-1 ring-red-100">
               <h2 className="flex items-center gap-3 text-lg font-bold text-red-700">

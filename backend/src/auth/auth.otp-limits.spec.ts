@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { AuthService, OTP_DAILY_MAX } from './auth.service';
 import { SmsService } from './sms.service';
 import { EmailService } from '../notifications/email.service';
 import { User } from '../users/user.entity';
@@ -88,6 +88,24 @@ describe('AuthService OTP limits', () => {
       Date.now = () => later;
       await expect(service.sendOTP(phone)).resolves.toMatchObject({ success: true });
       expect(sms.sendOtp).toHaveBeenCalledTimes(2);
+    } finally {
+      Date.now = realNow;
+    }
+  });
+  it('caps codes per phone per day, then allows them again the next day', async () => {
+    const phone = nextPhone();
+    const realNow = Date.now;
+    let t = Date.UTC(2026, 11, 4, 1, 0, 0);
+    try {
+      Date.now = () => t;
+      for (let i = 0; i < OTP_DAILY_MAX; i++) {
+        await service.sendOTP(phone);
+        t += 61_000;
+      }
+      await expect(service.sendOTP(phone)).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
+      expect(sms.sendOtp).toHaveBeenCalledTimes(OTP_DAILY_MAX);
+      t = Date.UTC(2026, 11, 5, 1, 0, 0);
+      await expect(service.sendOTP(phone)).resolves.toMatchObject({ success: true });
     } finally {
       Date.now = realNow;
     }

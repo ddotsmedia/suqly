@@ -25,6 +25,9 @@ const otpStore = new Map<string, { code: string; expires: number; attempts: numb
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_RESEND_MS = 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
+// Each code is a paid SMS: cap codes per phone per UTC day, whatever IPs the requests come from.
+export const OTP_DAILY_MAX = 8;
+const otpDaily = new Map<string, { day: string; count: number }>();
 
 function sameCode(a: string, b: string): boolean {
   const x = Buffer.from(String(a));
@@ -118,9 +121,19 @@ export class AuthService {
     if (existing && now - existing.sentAt < OTP_RESEND_MS && existing.expires > now) {
       throw new HttpException('Please wait a minute before requesting another code', HttpStatus.TOO_MANY_REQUESTS);
     }
+    const day = new Date(now).toISOString().slice(0, 10);
+    const sent = otpDaily.get(phone);
+    const today = sent?.day === day ? sent.count : 0;
+    if (today >= OTP_DAILY_MAX) {
+      throw new HttpException('Too many codes requested for this number today. Try again tomorrow or sign in with email.', HttpStatus.TOO_MANY_REQUESTS);
+    }
     if (otpStore.size > 10000) {
       for (const [k, v] of otpStore) if (v.expires < now) otpStore.delete(k);
     }
+    if (otpDaily.size > 10000) {
+      for (const [k, v] of otpDaily) if (v.day !== day) otpDaily.delete(k);
+    }
+    otpDaily.set(phone, { day, count: today + 1 });
 
     const otp = crypto.randomInt(100000, 999999).toString();
 

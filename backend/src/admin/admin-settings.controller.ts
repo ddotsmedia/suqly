@@ -5,6 +5,8 @@ import { JwtGuard } from '../auth/jwt.guard';
 import { StaffGuard } from '../common/guards/staff.guard';
 
 @Controller('admin/settings')
+// Staff only: flag state is internal configuration (audit SQ-005).
+@UseGuards(JwtGuard, StaffGuard)
 @ApiTags('Admin Settings')
 export class AdminSettingsController {
   constructor(private featureFlags: FeatureFlagsService) {}
@@ -29,7 +31,6 @@ export class AdminSettingsController {
   }
 
   @Post('feature-flags/:flagName/toggle')
-  @UseGuards(JwtGuard, StaffGuard)
   @ApiOperation({ summary: 'Toggle a feature flag on or off' })
   @ApiResponse({
     status: 200,
@@ -58,7 +59,6 @@ export class AdminSettingsController {
   }
 
   @Post('feature-flags/batch-toggle')
-  @UseGuards(JwtGuard, StaffGuard)
   @ApiOperation({ summary: 'Toggle all flags in a category' })
   @ApiResponse({ status: 200, description: 'Category flags toggled' })
   async batchToggle(
@@ -102,7 +102,6 @@ export class AdminSettingsController {
   }
 
   @Post('feature-flags/cache-clear')
-  @UseGuards(JwtGuard, StaffGuard)
   @ApiOperation({ summary: 'Clear feature flags cache' })
   async clearCache() {
     this.featureFlags.clearCache();

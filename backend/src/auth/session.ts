@@ -1,6 +1,15 @@
 import * as crypto from 'crypto';
 
-export const JWT_SECRET = () => process.env.JWT_SECRET || 'suqly-super-secret-key-dev-only';
+export const DEV_JWT_SECRET = 'suqly-super-secret-key-dev-only';
+export const JWT_SECRET = () => process.env.JWT_SECRET || DEV_JWT_SECRET;
+
+/** Why the signing secret is unsafe for production, or null. Anyone who knows the dev value can forge sessions. */
+export function jwtSecretProblem(secret = process.env.JWT_SECRET): string | null {
+  if (!secret) return 'JWT_SECRET is not set, so the public dev secret is in use';
+  if (secret === DEV_JWT_SECRET) return 'JWT_SECRET equals the public dev secret';
+  if (secret.length < 32) return 'JWT_SECRET is shorter than 32 characters';
+  return null;
+}
 export const JWT_OPTIONS = () => ({ secret: JWT_SECRET(), signOptions: { expiresIn: '7d' as const } });
 
 // A short fingerprint of the stored password hash. Every token carries it, and the JWT strategy

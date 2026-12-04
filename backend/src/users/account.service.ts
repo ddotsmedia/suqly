@@ -13,6 +13,8 @@ import { Notification } from '../notifications/notification.entity';
 import { JobApplication, JobCv, JobProfile } from '../applications/job.entities';
 import { EmployerProfile } from '../applications/employer.entity';
 import { Booking } from '../bookings/booking.entity';
+import { Message } from '../messages/message.entity';
+import { Review } from '../reviews/review.entity';
 
 import { hasRealPassword, passwordProblem, PASSWORD_MIN } from '../auth/password-policy';
 export { PASSWORD_MIN };
@@ -59,6 +61,46 @@ export class AccountService {
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     await this.users.update(userId, { passwordHash: user.passwordHash });
     return user;
+  }
+
+  // A copy of the signed-in user's own data (right of access, audit SQ-001/PDPL). Secrets are left
+  // out, CV files are listed but not inlined (they download separately), and employers' private
+  // notes stay with the employer.
+  async exportData(userId: number): Promise<Record<string, unknown>> {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user || isDeletedUser(user)) throw new NotFoundException('Account not found');
+    const { passwordHash, emailVerificationTokenHash, ...profile } = user as User & Record<string, unknown>;
+    void passwordHash;
+    void emailVerificationTokenHash;
+    const repo = <T extends object>(e: new () => T) => this.dataSource.getRepository(e);
+    const [listings, sent, received, savedSearches, wishlist, reviewsWritten, jobProfile, cvs, applications, bookings, notifications] =
+      await Promise.all([
+        repo(Listing).find({ where: { userId } as any, order: { id: 'ASC' } as any }),
+        repo(Message).find({ where: { senderId: userId }, order: { id: 'ASC' } }),
+        repo(Message).find({ where: { recipientId: userId }, order: { id: 'ASC' } }),
+        repo(ListingSavedSearch).find({ where: { userId } }),
+        repo(WishlistItem).find({ where: { userId } as any }),
+        repo(Review).find({ where: { reviewerId: userId } }),
+        repo(JobProfile).findOne({ where: { userId } }),
+        repo(JobCv).find({ where: { userId }, select: ['id', 'fileName', 'sizeBytes', 'createdAt'] as any }),
+        repo(JobApplication).find({ where: { applicantId: userId } }),
+        repo(Booking).find({ where: [{ customerId: userId }, { providerId: userId }] }),
+        repo(Notification).find({ where: { userId } as any, order: { id: 'DESC' } as any, take: 500 }),
+      ]);
+    return {
+      exportedAt: new Date().toISOString(),
+      profile,
+      listings,
+      messages: { sent, received },
+      savedSearches,
+      wishlist,
+      reviewsWritten,
+      jobProfile,
+      cvFiles: cvs,
+      jobApplications: applications.map(({ employerNote, ...a }) => (void employerNote, a)),
+      bookings,
+      notifications,
+    };
   }
 
   // Deletes the account by removing personal data in place. The row stays so messages and

@@ -181,4 +181,15 @@ describe('WishlistService', () => {
     expect(result.toString()).toContain('Item 1');
     expect(result.toString()).toContain('listingId');
   });
+  it('neutralises spreadsheet formulas in exported titles', async () => {
+    mockItemRepository.findAndCount.mockResolvedValue([[{
+      listingId: 2,
+      listing: { title: '=HYPERLINK("http://x","y")', price: 1, category: 'goods', emirate: 'dubai', publicLocation: '@home', images: [], user: { id: 1 } },
+      createdAt: new Date('2024-01-01'),
+    }], 1]);
+    const csv = (await service.exportToCSV(1)).toString();
+    expect(csv).toContain(`"'=HYPERLINK(""http://x"",""y"")"`);
+    expect(csv).toContain(`'@home`);
+    expect(csv).not.toMatch(/(^|,)=HYPERLINK/m);
+  });
 });

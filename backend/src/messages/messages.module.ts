@@ -8,12 +8,13 @@ import { MessagesController } from './messages.controller';
 import { MessagesGateway } from './messages.gateway';
 import { Message } from './message.entity';
 import { User } from '../users/user.entity';
+import { JWT_SECRET } from '../auth/session';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Message, User]),
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'suqly-super-secret-key-dev-only',
+      secret: JWT_SECRET(),
     }),
     BlocksModule,
     NotificationsModule,
