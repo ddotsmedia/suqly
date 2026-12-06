@@ -122,6 +122,16 @@ export class AdminUsersService {
     return { id, email: user.email, password };
   }
 
+  // For a staff member who lost their phone and their recovery codes: turns two-step sign-in off
+  // so they can sign in with their password and set it up again. Admin only, and logged.
+  async resetTwoStep(actor: Actor, id: number) {
+    await this.target(actor, id, { adminOnly: true });
+    await this.users.update({ id }, { mfaEnabled: false, mfaSecret: null, mfaRecovery: null, mfaLastStep: null });
+    await this.log(actor, 'user.mfa.reset', id, null, { by: 'admin' });
+    await this.notify(id, 'Two-step sign-in was turned off', 'Suqly support turned off two-step sign-in for your admin account. Sign in and set it up again under Two-step sign-in.');
+    return { id };
+  }
+
   async setAds(actor: Actor, id: number, action: unknown, note: unknown) {
     await this.target(actor, id);
     const text = typeof note === 'string' ? note.trim().slice(0, 300) : '';

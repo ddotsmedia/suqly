@@ -17,7 +17,7 @@ type Detail = {
   listings: { id: number; title: string; status: string; category: string; price: string; currency: string; createdAt: string; viewCount: number }[];
   stats: { listingCount: number; reportsAgainst: number; reviewsReceived: number; reviewsGiven: number; messagesSent: number; liveAds: number; heldAds: number };
 };
-type Confirm = 'hide' | 'restore' | 'reset' | 'delete' | 'suspend' | 'unsuspend' | null;
+type Confirm = 'hide' | 'restore' | 'reset' | 'reset2fa' | 'delete' | 'suspend' | 'unsuspend' | null;
 
 const STAFF = ['admin', 'moderator', 'staff'];
 const field = 'mt-1 block w-full rounded-lg border-0 px-3 py-2 text-sm text-slate-800 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-indigo-500';
@@ -89,6 +89,11 @@ export default function AdminUserPage({ params }: { params: Promise<{ id: string
   const reset = useMutation({
     mutationFn: () => call('/reset-password', 'POST'),
     onSuccess: (r) => { setConfirm(null); setTempPassword(r.password); client.invalidateQueries({ queryKey: ['admin', 'audit'] }); },
+    onError: fail,
+  });
+  const reset2fa = useMutation({
+    mutationFn: () => call('/reset-two-step', 'POST'),
+    onSuccess: () => { setConfirm(null); ok('Two-step sign-in turned off. They can sign in with their password and set it up again.'); client.invalidateQueries({ queryKey: ['admin', 'audit'] }); },
     onError: fail,
   });
   const remove = useMutation({
@@ -265,6 +270,7 @@ export default function AdminUserPage({ params }: { params: Promise<{ id: string
                     <Btn className="w-full" tone="danger" disabled={!q.data.stats.liveAds} onClick={() => setConfirm('hide')}><EyeOff className="h-4 w-4" /> Take all {q.data.stats.liveAds} live ads offline</Btn>
                     <Btn className="w-full" onClick={() => setConfirm('restore')}><RotateCcw className="h-4 w-4" /> Restore ads taken offline here</Btn>
                     {isAdmin && <Btn className="w-full" onClick={() => setConfirm('reset')}><KeyRound className="h-4 w-4" /> Reset password</Btn>}
+                    {isAdmin && STAFF.includes(u.role) && <Btn className="w-full" onClick={() => setConfirm('reset2fa')}><ShieldCheck className="h-4 w-4" /> Reset two-step sign-in</Btn>}
                   </div>
                   <p className="mt-3 text-xs text-slate-500">Ads put on hold after a report are handled in Reports and Appeals, not here.</p>
                 </Card>
@@ -338,6 +344,14 @@ export default function AdminUserPage({ params }: { params: Promise<{ id: string
         <div className="mt-5 flex justify-end gap-2">
           <Btn tone="ghost" onClick={() => setConfirm(null)}>Cancel</Btn>
           <Btn tone="primary" busy={reset.isPending} onClick={() => reset.mutate()}>Reset password</Btn>
+        </div>
+      </Dialog>
+
+      <Dialog open={confirm === 'reset2fa'} title="Reset their two-step sign-in?" onClose={() => setConfirm(null)}>
+        <p className="text-sm text-slate-600">Use this only when they have lost both their phone and their recovery codes, and you have confirmed it is really them. Their authenticator app and recovery codes stop working, and they can sign in with just their password until they set it up again.</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Btn tone="ghost" onClick={() => setConfirm(null)}>Cancel</Btn>
+          <Btn tone="danger" busy={reset2fa.isPending} onClick={() => reset2fa.mutate()}>Reset two-step sign-in</Btn>
         </div>
       </Dialog>
 

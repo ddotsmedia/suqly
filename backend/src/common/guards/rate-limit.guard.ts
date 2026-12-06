@@ -18,6 +18,11 @@ export class RateLimitGuard implements CanActivate {
     '/auth/forgot-password': 3,
     '/auth/reset-password': 10,
     '/auth/add-email': 5,
+    // Two-step sign-in: each try is a guess at a 6-digit code.
+    '/auth/mfa/setup': 5,
+    '/auth/mfa/enable': 5,
+    '/auth/mfa/disable': 5,
+    '/auth/mfa/recovery-codes': 5,
     '/messages/photo': 10,
     '/report': 5,
     '/import/csv': 10,

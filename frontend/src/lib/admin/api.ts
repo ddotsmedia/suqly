@@ -7,7 +7,7 @@ const API = process.env.NEXT_PUBLIC_API_URL;
 const KEY = 'suqly_admin_token';
 
 export class AdminApiError extends Error {
-  constructor(message: string, public status: number) {
+  constructor(message: string, public status: number, public mfaRequired = false) {
     super(message);
   }
 }
@@ -67,11 +67,12 @@ export async function adminFetch<T = any>(path: string, init: RequestInit = {}):
   return body as T;
 }
 
-export async function adminLogin(email: string, password: string): Promise<{ token: string; user: { id: number; email: string; displayName?: string; role: string } }> {
+// `code` is the 6-digit authenticator code (or a recovery code) when two-step sign-in is on.
+export async function adminLogin(email: string, password: string, code?: string): Promise<{ token: string; user: { id: number; email: string; displayName?: string; role: string } }> {
   const res = await fetch(`${API}/auth/login-admin`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: email.trim(), password }),
+    body: JSON.stringify({ username: email.trim(), password, ...(code ? { code: code.trim() } : {}) }),
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
@@ -79,6 +80,7 @@ export async function adminLogin(email: string, password: string): Promise<{ tok
     throw new AdminApiError(
       res.status === 429 ? 'Too many attempts. Wait a minute and try again.' : typeof message === 'string' ? message : 'Sign-in failed',
       res.status,
+      !!body?.mfaRequired,
     );
   }
   return body;

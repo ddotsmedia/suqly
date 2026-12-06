@@ -32,6 +32,12 @@ export class AdminUsersController {
     return { success: true, data: await this.manage.resetPassword(this.actor(req), id) };
   }
 
+  @Post(':id/reset-two-step')
+  @ApiOperation({ summary: "Turn off a staff member's two-step sign-in so they can set it up again (admin only)" })
+  async resetTwoStep(@Param('id', ParseIntPipe) id: number, @Request() req: any) {
+    return { success: true, data: await this.manage.resetTwoStep(this.actor(req), id) };
+  }
+
   @Post(':id/ads')
   async ads(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Request() req: any) {
     return { success: true, data: await this.manage.setAds(this.actor(req), id, body?.action, body?.note) };
