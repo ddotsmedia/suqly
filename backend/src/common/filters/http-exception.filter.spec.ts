@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
+import { HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common';
 import { HttpExceptionFilter } from './http-exception.filter';
 
 const host = () => {
@@ -23,6 +23,15 @@ describe('HttpExceptionFilter', () => {
     new HttpExceptionFilter().catch(new HttpException('Please wait a minute before requesting another code', HttpStatus.TOO_MANY_REQUESTS), h);
     expect(res.status).toHaveBeenCalledWith(429);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Please wait a minute before requesting another code' }));
+  });
+
+  it('tells the admin login form when a two-step code is needed', () => {
+    const { res, host: h } = host();
+    new HttpExceptionFilter().catch(new UnauthorizedException({ statusCode: 401, mfaRequired: true, message: 'Enter the 6-digit code' }), h);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Enter the 6-digit code', mfaRequired: true, statusCode: 401 }));
+    const other = host();
+    new HttpExceptionFilter().catch(new UnauthorizedException('Invalid admin email or password'), other.host);
+    expect(other.res.json.mock.calls[0][0]).not.toHaveProperty('mfaRequired');
   });
 
   it('logs the real cause of a 500 (e.g. an R2 error) but sends visitors only a generic message', () => {

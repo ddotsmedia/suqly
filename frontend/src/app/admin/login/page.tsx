@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, Loader2, LockKeyhole, ShieldCheck } from 'lucide-react';
-import { adminLogin, setAdminToken } from '@/lib/admin/api';
+import { Eye, EyeOff, KeyRound, Loader2, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { AdminApiError, adminLogin, setAdminToken } from '@/lib/admin/api';
 import { useAdminHref } from '@/components/admin-panel/ui';
 
 export default function AdminLoginPage() {
@@ -15,6 +15,9 @@ export default function AdminLoginPage() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Second step, shown when the account has two-step sign-in on.
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState('');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,16 +25,28 @@ export default function AdminLoginPage() {
       setError('Enter your admin email and password');
       return;
     }
+    if (needCode && !code.trim()) {
+      setError('Enter the 6-digit code from your authenticator app');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
-      const { token } = await adminLogin(email, password);
+      const { token } = await adminLogin(email, password, needCode ? code : undefined);
       setAdminToken(token, remember);
       // Only follow "next" back into the panel.
       const next = new URLSearchParams(window.location.search).get('next') ?? '';
       router.replace(next.startsWith('/') && !next.startsWith('//') && !next.includes('/login') ? next : to('/'));
     } catch (err) {
-      setError((err as Error).message);
+      const e2 = err as AdminApiError;
+      if (e2.mfaRequired) {
+        // First time: just reveal the code field; after a wrong code, say so.
+        if (needCode) setError(e2.message);
+        setNeedCode(true);
+        setCode('');
+      } else {
+        setError(e2.message);
+      }
       setBusy(false);
     }
   };
@@ -79,13 +94,31 @@ export default function AdminLoginPage() {
               </button>
             </span>
           </label>
+          {needCode && (
+            <label className="block">
+              <span className="flex items-center gap-1.5 text-sm font-medium text-slate-300"><KeyRound className="h-3.5 w-3.5" aria-hidden="true" /> Authenticator code</span>
+              <input
+                type="text"
+                name="one-time-code"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                autoFocus
+                maxLength={20}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border-0 bg-white/10 px-3.5 py-2.5 font-mono text-lg tracking-[0.3em] text-white ring-1 ring-inset ring-white/15 placeholder:tracking-normal placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-400"
+                placeholder="123456"
+              />
+              <span className="mt-1.5 block text-xs text-slate-400">Open your authenticator app, or enter one of your recovery codes.</span>
+            </label>
+          )}
           <label className="flex items-center gap-2.5 text-sm text-slate-300">
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 rounded border-white/20 bg-white/10" />
             Keep me signed in on this device
           </label>
           <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg bg-linear-to-r from-indigo-500 to-violet-500 px-4 py-2.5 font-semibold text-white shadow-lg shadow-indigo-900/40 hover:from-indigo-400 hover:to-violet-400 disabled:opacity-60">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LockKeyhole className="h-4 w-4" aria-hidden="true" />}
-            Sign in
+            {needCode ? 'Verify and sign in' : 'Sign in'}
           </button>
         </form>
         <p className="mt-6 text-center text-xs text-slate-500">Admin and moderator accounts only. Five attempts a minute.</p>

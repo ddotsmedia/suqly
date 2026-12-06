@@ -69,9 +69,8 @@ export class AccountService {
   async exportData(userId: number): Promise<Record<string, unknown>> {
     const user = await this.users.findOne({ where: { id: userId } });
     if (!user || isDeletedUser(user)) throw new NotFoundException('Account not found');
-    const { passwordHash, emailVerificationTokenHash, ...profile } = user as User & Record<string, unknown>;
-    void passwordHash;
-    void emailVerificationTokenHash;
+    const { passwordHash, emailVerificationTokenHash, mfaSecret, mfaRecovery, mfaLastStep, ...profile } = user as User & Record<string, unknown>;
+    void [passwordHash, emailVerificationTokenHash, mfaSecret, mfaRecovery, mfaLastStep];
     const repo = <T extends object>(e: new () => T) => this.dataSource.getRepository(e);
     const [listings, sent, received, savedSearches, wishlist, reviewsWritten, jobProfile, cvs, applications, bookings, notifications] =
       await Promise.all([

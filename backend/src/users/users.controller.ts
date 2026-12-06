@@ -90,7 +90,7 @@ export class UsersController {
   async changePassword(@Body() body: { currentPassword?: string; newPassword: string }, @Request() req: any) {
     const user = await this.accountService.changePassword(req.user.id, body?.currentPassword, body?.newPassword);
     // Other devices are signed out; this one gets a fresh token so it stays signed in.
-    return { success: true, token: this.jwtService.sign(sessionPayload(user)) };
+    return { success: true, token: this.jwtService.sign(sessionPayload(user, { mfa: !!req.user.mfa })) };
   }
 
   @Post('me/delete')

@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Headers, BadRequestException, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, Headers, BadRequestException, UseGuards, Request } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtGuard } from './jwt.guard';
 import { cleanName, PASSWORD_MAX } from './password-policy';
@@ -163,11 +163,54 @@ export class AuthController {
   @Post('login-admin')
   @ApiOperation({ summary: 'Admin login with username and password' })
   @ApiResponse({ status: 200, description: 'Admin token issued successfully' })
-  async loginAdmin(@Body() body: { username: string; password: string }) {
+  async loginAdmin(@Body() body: { username: string; password: string; code?: string }) {
     if (typeof body?.username !== 'string' || typeof body?.password !== 'string' || !body.username || !body.password) {
       throw new BadRequestException('Username and password are required');
     }
 
-    return this.authService.adminLogin(body.username, body.password);
+    const code = typeof body.code === 'string' ? body.code.slice(0, 32) : undefined;
+    return this.authService.adminLogin(body.username, body.password, code);
+  }
+
+  // ---- Two-step sign-in (staff only; see AuthService) ----
+
+  @Get('mfa')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Whether two-step sign-in is on for this staff account' })
+  async mfaStatus(@Request() req: any) {
+    return { success: true, data: { ...(await this.authService.mfaStatus(Number(req.user.id))), sessionVerified: !!req.user.mfa } };
+  }
+
+  @Post('mfa/setup')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Start two-step sign-in: returns a secret and an otpauth:// link for the authenticator app' })
+  async mfaSetup(@Request() req: any) {
+    return { success: true, data: await this.authService.mfaSetup(Number(req.user.id)) };
+  }
+
+  @Post('mfa/enable')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Confirm with a code from the app; returns one-time recovery codes and a new session token' })
+  async mfaEnable(@Body() body: { code?: string }, @Request() req: any) {
+    return { success: true, data: await this.authService.mfaEnable(Number(req.user.id), String(body?.code ?? '')) };
+  }
+
+  @Post('mfa/disable')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Turn two-step sign-in off (needs a current code)' })
+  async mfaDisable(@Body() body: { code?: string }, @Request() req: any) {
+    return { success: true, data: await this.authService.mfaDisable(Number(req.user.id), String(body?.code ?? ''), !!req.user.mfa) };
+  }
+
+  @Post('mfa/recovery-codes')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Replace the recovery codes (needs a current code)' })
+  async mfaRecoveryCodes(@Body() body: { code?: string }, @Request() req: any) {
+    return { success: true, data: await this.authService.mfaNewRecoveryCodes(Number(req.user.id), String(body?.code ?? ''), !!req.user.mfa) };
   }
 }

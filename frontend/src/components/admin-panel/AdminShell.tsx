@@ -136,6 +136,9 @@ function Frame({ base, children }: { base: string; children: React.ReactNode }) 
       <AdminLink href="/password" onClick={() => setMenuOpen(false)} className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
         <KeyRound className="h-4 w-4" aria-hidden="true" /> Change password
       </AdminLink>
+      <AdminLink href="/security" onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
+        <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Two-step sign-in
+      </AdminLink>
       <button type="button" onClick={signOut} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
         <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
       </button>

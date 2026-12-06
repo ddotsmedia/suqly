@@ -19,6 +19,8 @@ import { formatPhone, legacyPhoneDigits } from './phone';
 import { hasRealPassword, isPlaceholderEmail, passwordProblem, PLACEHOLDER_EMAIL_DOMAIN, NO_PASSWORD_HASH } from './password-policy';
 import { passwordVersion, RESET_PURPOSE, RESET_TTL, sessionPayload } from './session';
 import { isDeletedUser, isSuspended, SUSPENDED_MESSAGE } from '../users/account.service';
+import { isStaff } from '../common/guards/staff.guard';
+import { hashRecoveryCode, matchTotp, newRecoveryCodes, newTotpSecret, openSecret, otpauthUrl, sealSecret } from './totp';
 
 // In-memory OTP state: valid while the API runs as a single instance. Moving it to Redis is Phase 2.
 const otpStore = new Map<string, { code: string; expires: number; attempts: number; sentAt: number }>();
@@ -105,9 +107,9 @@ export class AuthService {
   }
 
   // Every way of signing in ends here, so a suspended account is refused in one place.
-  private signFor(user: User): { token: string; user: Partial<User> } {
+  private signFor(user: User, opts: { mfa?: boolean } = {}): { token: string; user: Partial<User> } {
     if (isSuspended(user)) throw new ForbiddenException(SUSPENDED_MESSAGE);
-    const token = this.jwtService.sign(sessionPayload(user));
+    const token = this.jwtService.sign(sessionPayload(user, opts));
     return {
       token,
       user: { id: user.id, email: user.email, phone: user.phone, displayName: user.displayName, role: user.role },
@@ -383,6 +385,7 @@ export class AuthService {
   async adminLogin(
     username: string,
     password: string,
+    code?: string,
   ): Promise<{ token: string; user: Partial<User> }> {
     const login = username.trim();
     const user = (await this.findByEmail(login)) ?? (await this.usersRepository.findOne({ where: { username: login } }));
@@ -396,6 +399,97 @@ export class AuthService {
     if (!user || !valid) {
       throw new UnauthorizedException('Invalid admin email or password');
     }
+    if (user.mfaEnabled) {
+      // Asked only after the password is right, so the code step reveals nothing to a guesser.
+      if (!code?.trim()) {
+        throw new UnauthorizedException({ statusCode: 401, mfaRequired: true, message: 'Enter the 6-digit code from your authenticator app.' });
+      }
+      if (!(await this.checkSecondFactor(user, code))) {
+        throw new UnauthorizedException({ statusCode: 401, mfaRequired: true, message: 'That code is not valid. Try the next one, or use a recovery code.' });
+      }
+      return this.signFor(user, { mfa: true });
+    }
     return this.signFor(user);
+  }
+
+  // ---- Two-step sign-in for staff (authenticator app codes, auth/totp.ts) ----
+
+  /** True when `code` is a current authenticator code or an unused recovery code (which is then used up). */
+  private async checkSecondFactor(user: User, code: string): Promise<boolean> {
+    const secret = openSecret(user.mfaSecret);
+    const step = secret ? matchTotp(secret, code, user.mfaLastStep ?? null) : null;
+    if (step !== null) {
+      // Conditional update: two requests racing with the same code cannot both win.
+      const res = await this.usersRepository
+        .createQueryBuilder()
+        .update(User)
+        .set({ mfaLastStep: step })
+        .where('id = :id', { id: user.id })
+        .andWhere('(mfa_last_step IS NULL OR mfa_last_step < :step)', { step })
+        .execute();
+      return (res.affected ?? 0) > 0;
+    }
+    const hash = hashRecoveryCode(code);
+    const left = user.mfaRecovery ?? [];
+    if (!/[a-z0-9]{12}/i.test(String(code).replace(/[^a-z0-9]/gi, '')) || !left.includes(hash)) return false;
+    await this.usersRepository.update({ id: user.id }, { mfaRecovery: left.filter((h) => h !== hash) });
+    return true;
+  }
+
+  private async staffAccount(userId: number): Promise<User> {
+    const user = await this.usersRepository.findOne({ where: { id: userId } });
+    // The stored role, not the session's: an un-verified staff session is downgraded to a buyer.
+    if (!user || isDeletedUser(user) || !isStaff(user)) throw new ForbiddenException('Two-step sign-in is for admin and moderator accounts.');
+    return user;
+  }
+
+  async mfaStatus(userId: number) {
+    const user = await this.staffAccount(userId);
+    return { enabled: !!user.mfaEnabled, recoveryCodesLeft: user.mfaEnabled ? (user.mfaRecovery ?? []).length : 0 };
+  }
+
+  /** Step 1: a new secret for the authenticator app. Nothing changes for sign-in until it is confirmed. */
+  async mfaSetup(userId: number) {
+    const user = await this.staffAccount(userId);
+    if (user.mfaEnabled) throw new BadRequestException('Two-step sign-in is already on. Turn it off first to move it to a new phone.');
+    const secret = newTotpSecret();
+    await this.usersRepository.update({ id: user.id }, { mfaSecret: sealSecret(secret), mfaLastStep: null, mfaRecovery: null });
+    return { secret, otpauthUrl: otpauthUrl(user.email || user.username || `user-${user.id}`, secret) };
+  }
+
+  /** Step 2: confirm with a code from the app. Returns recovery codes (shown once) and a verified session. */
+  async mfaEnable(userId: number, code: string) {
+    const user = await this.staffAccount(userId);
+    if (user.mfaEnabled) throw new BadRequestException('Two-step sign-in is already on.');
+    const secret = openSecret(user.mfaSecret);
+    if (!secret) throw new BadRequestException('Start the setup again.');
+    const step = matchTotp(secret, code);
+    if (step === null) throw new BadRequestException('That code is not valid. Check the time on your phone and try the newest code.');
+    const recoveryCodes = newRecoveryCodes();
+    await this.usersRepository.update(
+      { id: user.id },
+      { mfaEnabled: true, mfaLastStep: step, mfaRecovery: recoveryCodes.map(hashRecoveryCode) },
+    );
+    return { recoveryCodes, ...this.signFor(user, { mfa: true }) };
+  }
+
+  /** Turning it off needs a current code (or a recovery code) from a verified session. */
+  async mfaDisable(userId: number, code: string, sessionVerified: boolean) {
+    const user = await this.staffAccount(userId);
+    if (!user.mfaEnabled) throw new BadRequestException('Two-step sign-in is already off.');
+    if (!sessionVerified) throw new ForbiddenException('Sign in to the admin panel with your code first.');
+    if (!(await this.checkSecondFactor(user, code))) throw new BadRequestException('That code is not valid.');
+    await this.usersRepository.update({ id: user.id }, { mfaEnabled: false, mfaSecret: null, mfaRecovery: null, mfaLastStep: null });
+    return this.signFor(user);
+  }
+
+  /** New recovery codes replace the old ones. Needs a current code. */
+  async mfaNewRecoveryCodes(userId: number, code: string, sessionVerified: boolean) {
+    const user = await this.staffAccount(userId);
+    if (!user.mfaEnabled || !sessionVerified) throw new ForbiddenException('Sign in to the admin panel with your code first.');
+    if (!(await this.checkSecondFactor(user, code))) throw new BadRequestException('That code is not valid.');
+    const recoveryCodes = newRecoveryCodes();
+    await this.usersRepository.update({ id: user.id }, { mfaRecovery: recoveryCodes.map(hashRecoveryCode) });
+    return { recoveryCodes };
   }
 }

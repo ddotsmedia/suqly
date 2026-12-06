@@ -35,6 +35,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       success: false,
       error: message,
       statusCode: status,
+      // Admin sign-in: tells the login form to ask for the two-step code.
+      ...((body as { mfaRequired?: boolean } | null)?.mfaRequired ? { mfaRequired: true } : {}),
       timestamp: new Date().toISOString(),
     });
   }

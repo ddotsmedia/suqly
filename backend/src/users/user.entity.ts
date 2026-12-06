@@ -77,6 +77,23 @@ export class User {
   @Column({ type: 'boolean', default: false, name: 'terms_accepted' })
   termsAccepted: boolean;
 
+  // Two-step sign-in for staff (auth/totp.ts). The secret is encrypted; recovery codes are hashed.
+  @Column({ type: 'boolean', default: false, name: 'mfa_enabled' })
+  mfaEnabled: boolean;
+
+  @Exclude({ toPlainOnly: true })
+  @Column({ type: 'text', nullable: true, name: 'mfa_secret' })
+  mfaSecret: string | null;
+
+  @Exclude({ toPlainOnly: true })
+  @Column({ type: 'jsonb', nullable: true, name: 'mfa_recovery' })
+  mfaRecovery: string[] | null;
+
+  // Last accepted code's time step, so a code cannot be replayed.
+  @Exclude({ toPlainOnly: true })
+  @Column({ type: 'integer', nullable: true, name: 'mfa_last_step' })
+  mfaLastStep: number | null;
+
   @Column({ type: 'boolean', default: false, name: 'privacy_accepted' })
   privacyAccepted: boolean;
 

@@ -19,8 +19,20 @@ export function passwordVersion(passwordHash: string | null | undefined): string
   return crypto.createHmac('sha256', JWT_SECRET()).update(passwordHash ?? '').digest('base64url').slice(0, 12);
 }
 
-export function sessionPayload(user: { id: number; email: string; phone: string | null; role: string; passwordHash?: string | null }) {
-  return { sub: user.id, email: user.email, phone: user.phone, role: user.role, pv: passwordVersion(user.passwordHash) };
+// `mfa: true` marks a session that passed two-step sign-in. Staff who turned it on keep their
+// staff rights only on such sessions (see JwtStrategy); elsewhere they are ordinary users.
+export function sessionPayload(
+  user: { id: number; email: string; phone: string | null; role: string; passwordHash?: string | null },
+  opts: { mfa?: boolean } = {},
+) {
+  return {
+    sub: user.id,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    pv: passwordVersion(user.passwordHash),
+    ...(opts.mfa ? { mfa: true } : {}),
+  };
 }
 
 // Password-reset links are JWTs with their own purpose and the same fingerprint, so a link
