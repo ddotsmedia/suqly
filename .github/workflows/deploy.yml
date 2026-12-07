@@ -265,6 +265,11 @@ jobs:
             PREV_TAG=$(cat .deployed_tag 2>/dev/null || true)
             echo "Previous tag: ${PREV_TAG:-none}"
 
+            # Suqly's own registry login, kept apart from the server's shared ~/.docker/config.json:
+            # the VPS hosts other projects, and logging in or out there would replace or remove
+            # their ghcr.io credentials.
+            export DOCKER_CONFIG=/opt/suqly/.docker
+            mkdir -p "$DOCKER_CONFIG" && chmod 700 "$DOCKER_CONFIG"
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
 
             wait_healthy() {
@@ -314,7 +319,7 @@ jobs:
                   fi
                 done || true
             $COMPOSE ps
-            docker logout ghcr.io >/dev/null 2>&1 || true
+            docker logout ghcr.io >/dev/null 2>&1 || true   # Suqly's DOCKER_CONFIG only
             echo "✅ Deployment complete: $IMAGE_TAG"
 
       - name: Verify frontend deployment
