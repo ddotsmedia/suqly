@@ -309,7 +309,7 @@ jobs:
 
             echo "$IMAGE_TAG" > .deployed_tag
             # Remove only Suqly images from older deploys; keep current and previous for rollback.
-            # Targeted removal on purpose: never docker system prune on this shared VPS.
+            # Targeted removal on purpose: never run bulk Docker cleanup commands on this shared VPS.
             docker image ls --format '{{.Repository}}:{{.Tag}}' \
               | grep '^ghcr.io/ddotsmedia/suqly/' \
               | while read -r img; do
