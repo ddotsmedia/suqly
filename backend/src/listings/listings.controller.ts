@@ -23,6 +23,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ListingsService } from './listings.service';
+import { LISTING_IMAGES_MAX } from './listing-limits';
 import { GeocodingService } from './geocoding.service';
 import { ImageUploadService } from './image-upload.service';
 import { CsvImportService } from './csv-import.service';
@@ -335,7 +336,7 @@ export class ListingsController {
   @Post('upload/images')
   @UseGuards(JwtGuard)
   // Size cap here so oversized uploads are refused before they fill memory.
-  @UseInterceptors(FilesInterceptor('files', 10, { limits: { fileSize: 6 * 1024 * 1024, files: 10 } }))
+  @UseInterceptors(FilesInterceptor('files', LISTING_IMAGES_MAX, { limits: { fileSize: 6 * 1024 * 1024, files: LISTING_IMAGES_MAX } }))
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Upload multiple images (authenticated)' })
   async uploadImages(@UploadedFiles() files: Express.Multer.File[], @Request() req: any) {

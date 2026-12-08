@@ -2,7 +2,7 @@
 // so sellers see problems before anything is uploaded.
 
 export const PHOTO_LIMITS = {
-  maxCount: 10,
+  maxCount: 5, // matches LISTING_IMAGES_MAX in the backend
   maxBytes: 5 * 1024 * 1024, // after shrinking in the browser (see image-prep.ts)
   maxOriginalBytes: 30 * 1024 * 1024, // what a seller can pick from their phone
   minWidth: 400,

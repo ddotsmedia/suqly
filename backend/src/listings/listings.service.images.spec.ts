@@ -83,9 +83,9 @@ describe('ListingsService image attachment ownership', () => {
     expect(imageRepo.save).toHaveBeenCalledTimes(1);
   });
 
-  it('refuses outside image URLs and an 11th photo', async () => {
+  it('refuses outside image URLs and a 6th photo', async () => {
     await expect(service.addImage(5, OWNER, 'https://evil.test/uploads/a.webp', undefined as any)).rejects.toThrow('Upload photos through Suqly.');
-    imageRepo.count.mockResolvedValueOnce(10);
-    await expect(service.addImage(5, OWNER, 'https://suqly.com/api/uploads/b-full.webp', undefined as any)).rejects.toThrow('at most 10 photos');
+    imageRepo.count.mockResolvedValueOnce(5);
+    await expect(service.addImage(5, OWNER, 'https://suqly.com/api/uploads/b-full.webp', undefined as any)).rejects.toThrow('at most 5 photos');
   });
 });
