@@ -26,6 +26,7 @@ import { SettingsService } from '../settings/settings.service';
 import * as crypto from 'crypto';
 import { PhotoCheckService } from './photo-check.service';
 import { isValidSubcategory } from './subcategories';
+import { LISTING_IMAGES_MAX } from './listing-limits';
 
 export const LISTING_CONDITIONS = ['new', 'like-new', 'used', 'for-parts'];
 
@@ -54,7 +55,7 @@ export const LISTING_TITLE_MIN = 5;
 export const LISTING_TITLE_MAX = 200;
 export const LISTING_DESCRIPTION_MAX = 5000;
 export const LISTING_PRICE_MAX = 999_999_999; // the price column is decimal(12,2)
-export const LISTING_IMAGES_MAX = 10;
+export { LISTING_IMAGES_MAX } from './listing-limits';
 // Owners can publish from these; held or in-review ads go through moderation and appeals instead.
 export const PUBLISHABLE_STATUSES = ['draft', 'paused', 'expired'];
 

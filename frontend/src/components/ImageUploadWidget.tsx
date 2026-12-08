@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { Upload, X, ChevronUp, ChevronDown } from 'lucide-react';
 import Cropper from 'react-easy-crop';
+import { PHOTO_LIMITS } from '@/lib/sell-validation';
 
 interface UploadedImage {
   id: string;
@@ -19,7 +20,7 @@ interface ImageUploadWidgetProps {
 
 export function ImageUploadWidget({
   onImagesUploaded,
-  maxImages = 10,
+  maxImages = PHOTO_LIMITS.maxCount,
 }: ImageUploadWidgetProps) {
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [dragActive, setDragActive] = useState(false);

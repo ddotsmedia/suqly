@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import sharp from 'sharp';
 import { StorageService } from '../storage/storage.service';
 import { randomUUID as uuidv4 } from 'crypto';
+import { LISTING_IMAGES_MAX } from './listing-limits';
 
 interface CompressedImage {
   id: string;
@@ -99,8 +100,8 @@ export class ImageUploadService {
       throw new BadRequestException('No files provided');
     }
 
-    if (files.length > 10) {
-      throw new BadRequestException('Maximum 10 images per upload');
+    if (files.length > LISTING_IMAGES_MAX) {
+      throw new BadRequestException(`Maximum ${LISTING_IMAGES_MAX} images per upload`);
     }
 
     for (const file of files) {
