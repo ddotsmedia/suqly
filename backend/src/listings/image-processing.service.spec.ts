@@ -31,8 +31,8 @@ describe('ImageProcessingService', () => {
       expect(result.metadata.qualityScore).toBeDefined();
     });
 
-    it('should reject oversized images', async () => {
-      const largeBuffer = Buffer.alloc(11 * 1024 * 1024);
+    it('should reject files over 25 MB', async () => {
+      const largeBuffer = Buffer.alloc(26 * 1024 * 1024);
 
       await expect(
         service.processImage(largeBuffer, 'large.jpg'),

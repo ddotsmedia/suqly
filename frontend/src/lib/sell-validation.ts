@@ -3,7 +3,7 @@
 
 export const PHOTO_LIMITS = {
   maxCount: 5, // matches LISTING_IMAGES_MAX in the backend
-  maxBytes: 5 * 1024 * 1024, // after shrinking in the browser (see image-prep.ts)
+  maxBytes: 25 * 1024 * 1024, // the server resizes anything up to this (PHOTO_UPLOAD_MAX_BYTES)
   maxOriginalBytes: 30 * 1024 * 1024, // what a seller can pick from their phone
   minWidth: 400,
   minHeight: 300,
