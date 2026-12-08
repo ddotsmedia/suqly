@@ -10,7 +10,7 @@ import { RequestMethod } from '@nestjs/common';
 // means adding it here, in review, on purpose.
 const PUBLIC_ROUTES = new Set([
   'POST /live/pv',
-  'POST /auth/login', 'POST /auth/register', 'POST /auth/verify-otp', 'POST /auth/login-email',
+  'POST /auth/login', 'POST /auth/register', 'POST /auth/verify-otp', 'POST /auth/login-email', 'POST /auth/google',
   'POST /auth/verify-email', 'POST /auth/resend-verification', 'POST /auth/forgot-password',
   'POST /auth/reset-password', 'POST /auth/logout', 'POST /auth/login-admin',
   'POST /listings/:id/view', 'POST /listings/geocode', 'POST /payments/webhook',

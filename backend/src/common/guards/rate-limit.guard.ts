@@ -11,6 +11,7 @@ export class RateLimitGuard implements CanActivate {
     '/auth/login': 5,
     '/auth/verify-otp': 10,
     '/auth/login-email': 10,
+    '/auth/google': 10,
     '/auth/login-admin': 5,
     '/auth/register': 5,
     '/auth/resend-verification': 3,
