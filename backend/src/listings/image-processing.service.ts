@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import sharp from 'sharp';
 import * as piexifjs from 'piexifjs';
 import * as crypto from 'crypto';
+import { PHOTO_UPLOAD_MAX_BYTES } from './listing-limits';
 
 interface QualityScore {
   sharpness: number;
@@ -30,7 +31,7 @@ interface ImageMetadata {
 
 @Injectable()
 export class ImageProcessingService {
-  private readonly maxFileSize = 10 * 1024 * 1024; // 10MB
+  private readonly maxFileSize = PHOTO_UPLOAD_MAX_BYTES;
   private readonly minWidth = 300;
   private readonly minHeight = 300;
 

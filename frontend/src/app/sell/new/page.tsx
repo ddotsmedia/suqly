@@ -233,7 +233,7 @@ export default function NewListingPage() {
         : { file, changed: false, before: file.size };
       if (prep.file.size > PHOTO_LIMITS.maxBytes) {
         URL.revokeObjectURL(url);
-        problems.push(`${file.name}: this photo is still over 5 MB after optimising. Try another one.`);
+        problems.push(`${file.name}: this photo is over 25 MB. Try another one.`);
         continue;
       }
       accepted.push({ file: prep.file, url, before: prep.changed ? prep.before : undefined });

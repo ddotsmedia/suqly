@@ -2,7 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import sharp from 'sharp';
 import { StorageService } from '../storage/storage.service';
 import { randomUUID as uuidv4 } from 'crypto';
-import { LISTING_IMAGES_MAX } from './listing-limits';
+import { LISTING_IMAGES_MAX, PHOTO_UPLOAD_MAX_BYTES } from './listing-limits';
 
 interface CompressedImage {
   id: string;
@@ -16,7 +16,7 @@ interface CompressedImage {
 export class ImageUploadService {
   constructor(private readonly storage: StorageService) {}
 
-  private readonly maxFileSize = 5 * 1024 * 1024; // 5MB
+  private readonly maxFileSize = PHOTO_UPLOAD_MAX_BYTES; // large originals are fine: they are always resized
   private readonly minWidth = 400;
   private readonly minHeight = 300;
   private readonly allowedFormats = ['image/jpeg', 'image/png', 'image/webp'];

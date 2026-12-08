@@ -67,11 +67,24 @@ describe('ImageUploadService', () => {
       expect(result.thumbnailBuffer.length).toBeLessThan(buffer.length);
     });
 
-    it('should reject oversized images', async () => {
+    it('accepts a large camera photo and stores only a resized WebP under 1 MB', async () => {
+      // 6000x4000 noisy JPEG: well over the old 5 MB limit and hard to compress.
+      const buffer = await sharp({ create: { width: 6000, height: 4000, channels: 3, background: { r: 128, g: 128, b: 128 }, noise: { type: 'gaussian', mean: 128, sigma: 30 } } })
+        .jpeg({ quality: 95 })
+        .toBuffer();
+      expect(buffer.length).toBeGreaterThan(5 * 1024 * 1024);
+      const result = await service.validateAndCompressImage({ buffer, mimetype: 'image/jpeg', size: buffer.length, originalname: 'camera.jpg' } as Express.Multer.File);
+      const meta = await sharp(result.fullBuffer).metadata();
+      expect(meta.format).toBe('webp');
+      expect(Math.max(meta.width!, meta.height!)).toBe(1600);
+      expect(result.fullBuffer.length).toBeLessThan(buffer.length / 4);
+    }, 60_000);
+
+    it('should reject files over 25 MB', async () => {
       const file = {
-        buffer: Buffer.alloc(6 * 1024 * 1024),
+        buffer: Buffer.alloc(100),
         mimetype: 'image/jpeg',
-        size: 6 * 1024 * 1024,
+        size: 26 * 1024 * 1024,
         originalname: 'large.jpg',
       } as Express.Multer.File;
 
@@ -150,9 +163,9 @@ describe('ImageUploadService', () => {
       await expect(service.validateMultipleImages(files)).resolves.not.toThrow();
     });
 
-    it('should reject more than 10 images', async () => {
+    it('should reject more than 5 images', async () => {
       const buffer = Buffer.alloc(100);
-      const files = Array(11)
+      const files = Array(6)
         .fill(null)
         .map(
           () =>
