@@ -6,6 +6,7 @@ import { Button, Input, Alert, Card } from '@/components';
 import { safeNextPath } from '@/lib/safe-next';
 import { AUTH_TEXT, localiseValidation, type AuthLang } from '@/i18n/auth-text';
 import PasswordField from '@/components/PasswordField';
+import GoogleSignIn from '@/components/GoogleSignIn';
 import { NAME_PROBLEM, passwordPolicyProblem } from '@/lib/account';
 
 // Shows the API's own message (e.g. "Please wait a minute…", "Too many wrong codes…") when it sends one.
@@ -123,6 +124,30 @@ export default function AuthForm({ lang = 'en' }: { lang?: AuthLang }) {
         goNext();
       } else {
         setError(await apiErrorMessage(res, t.invalidLogin, t));
+      }
+    } catch {
+      setError(t.network);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // "Continue with Google": the button hands us Google's signed token; the API checks it.
+  const handleGoogle = async (credential: string) => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        localStorage.setItem('auth_token', data.token);
+        goNext();
+      } else {
+        setError(await apiErrorMessage(res, t.googleFailed, t));
       }
     } catch {
       setError(t.network);
@@ -266,6 +291,19 @@ export default function AuthForm({ lang = 'en' }: { lang?: AuthLang }) {
           </button>
         )}
         {notice && <Alert variant="success" message={notice} onClose={() => setNotice('')} />}
+        <GoogleSignIn
+          lang={lang}
+          orText={t.orEmail}
+          onToken={handleGoogle}
+          onError={() => setError(t.googleFailed)}
+          agreeText={
+            <>
+              {t.googleAgree}{' '}
+              <Link href="/terms" target="_blank" className="font-semibold text-blue-600 hover:underline">{t.terms}</Link> {t.and}{' '}
+              <Link href="/privacy" target="_blank" className="font-semibold text-blue-600 hover:underline">{t.privacy}</Link>.
+            </>
+          }
+        />
 
         {tab === 'signin' && signinMode === 'password' && (
           <form noValidate onSubmit={(e) => { e.preventDefault(); void handleEmailLogin(); }} className="space-y-4">

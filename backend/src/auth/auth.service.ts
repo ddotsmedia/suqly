@@ -20,6 +20,7 @@ import { hasRealPassword, isPlaceholderEmail, passwordProblem, PLACEHOLDER_EMAIL
 import { passwordVersion, RESET_PURPOSE, RESET_TTL, sessionPayload } from './session';
 import { isDeletedUser, isSuspended, SUSPENDED_MESSAGE } from '../users/account.service';
 import { isStaff } from '../common/guards/staff.guard';
+import { googleClientId, verifyGoogleIdToken } from './google';
 import { hashRecoveryCode, matchTotp, newRecoveryCodes, newTotpSecret, openSecret, otpauthUrl, sealSecret } from './totp';
 
 // In-memory OTP state: valid while the API runs as a single instance. Moving it to Redis is Phase 2.
@@ -95,9 +96,8 @@ export class AuthService {
       .getOne();
   }
 
-  // user_<digits>, with a short suffix if an older account already holds that name.
-  private async uniqueUsername(phone: string): Promise<string> {
-    const base = `user_${phone.replace(/\D/g, '')}`.slice(0, 40);
+  // user_<digits> (or another base), with a short suffix if an older account already holds that name.
+  private async uniqueUsername(phone: string, base = `user_${phone.replace(/\D/g, '')}`.slice(0, 40)): Promise<string> {
     if (!(await this.usersRepository.exist({ where: { username: base } }))) return base;
     for (let i = 0; i < 5; i++) {
       const candidate = `${base}_${crypto.randomInt(1000, 9999)}`;
@@ -303,6 +303,62 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
     return this.signFor(user);
+  }
+
+  // "Continue with Google". Google has verified the email, so a matching Suqly account is signed in
+  // and linked; otherwise a new account is created. An existing account whose email was never
+  // verified is not linked: whoever registered it may not own the inbox (pre-account takeover).
+  async signInWithGoogle(credential: string): Promise<{ token: string; user: Partial<User>; created?: boolean }> {
+    const clientId = googleClientId();
+    if (!clientId) throw new BadRequestException('Google sign-in is not available.');
+    const profile = await verifyGoogleIdToken(credential, { clientId });
+    if (!profile) throw new UnauthorizedException('Google sign-in did not work. Please try again.');
+
+    let user = await this.usersRepository.findOne({ where: { googleSub: profile.sub } });
+    if (!user) {
+      const byEmail = await this.findByEmail(profile.email);
+      if (byEmail && !isDeletedUser(byEmail)) {
+        if (byEmail.googleSub) throw new UnauthorizedException('This email is linked to a different Google account.');
+        if (!byEmail.emailVerified) {
+          throw new ConflictException(
+            `An account with ${profile.email} already exists but its email is not verified yet. Sign in with your password, or use "Forgot password" to verify it, then you can continue with Google.`,
+          );
+        }
+        byEmail.googleSub = profile.sub;
+        if (!byEmail.displayName && profile.name) byEmail.displayName = profile.name;
+        user = await this.usersRepository.save(byEmail);
+      } else if (byEmail) {
+        user = byEmail; // deleted: refused below
+      }
+    }
+    if (user && isDeletedUser(user)) throw new UnauthorizedException('This account was deleted.');
+    if (user) return this.signFor(user);
+
+    const local = profile.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 30) || 'member';
+    try {
+      user = await this.usersRepository.save(
+        this.usersRepository.create({
+          email: profile.email,
+          username: await this.uniqueUsername('', `user_${local}`),
+          passwordHash: NO_PASSWORD_HASH,
+          displayName: profile.name || null,
+          googleSub: profile.sub,
+          emailVerified: true,
+          phoneVerified: false,
+          role: 'buyer',
+          // The button says "By continuing you agree to the Terms and Privacy Policy".
+          termsAccepted: true,
+          privacyAccepted: true,
+        } as Partial<User>),
+      );
+    } catch (error) {
+      // Two taps racing: the first one created the account, so sign in to it.
+      if ((error as { code?: string })?.code !== '23505') throw error;
+      user = await this.usersRepository.findOne({ where: { googleSub: profile.sub } });
+      if (!user) throw new ConflictException('Please try again.');
+      return this.signFor(user);
+    }
+    return { ...this.signFor(user), created: true };
   }
 
   // Always the same answer, so the form does not reveal which emails have accounts.

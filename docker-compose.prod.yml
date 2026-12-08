@@ -88,6 +88,8 @@ services:
       # ever changing JWT_SECRET, or staff must re-enrol with a recovery code.
       MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-}
       SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}
+      # "Continue with Google": OAuth Web client id (public). Empty = the button is hidden.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     ports:
       # Host port is configurable. 3021 is held by a stale process on the VPS,
       # so the default is 3023. Confirm the port is free before first deploy.

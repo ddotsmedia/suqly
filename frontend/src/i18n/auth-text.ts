@@ -53,6 +53,9 @@ export const AUTH_TEXT = {
     haveAccount: 'Already have an account?',
     signInLink: 'Sign in',
     suspended: 'This account is suspended. Contact Suqly support from the Help page.',
+    orEmail: 'or',
+    googleAgree: 'By continuing with Google you agree to the',
+    googleFailed: 'Google sign-in did not work. Please try again, or use email or phone.',
   },
   ar: {
     tooMany: 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
@@ -107,6 +110,9 @@ export const AUTH_TEXT = {
     haveAccount: 'لديك حساب؟',
     signInLink: 'سجّل الدخول',
     suspended: 'هذا الحساب موقوف. تواصل مع دعم سوقلي من صفحة المساعدة.',
+    orEmail: 'أو',
+    googleAgree: 'بالمتابعة باستخدام Google فإنك توافق على',
+    googleFailed: 'تعذّر تسجيل الدخول باستخدام Google. حاول مرة أخرى، أو استخدم البريد الإلكتروني أو الهاتف.',
   },
 };
 export type AuthLang = keyof typeof AUTH_TEXT;

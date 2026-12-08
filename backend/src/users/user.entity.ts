@@ -94,6 +94,11 @@ export class User {
   @Column({ type: 'integer', nullable: true, name: 'mfa_last_step' })
   mfaLastStep: number | null;
 
+  // Google account id ("sub") once the person has used "Continue with Google" (auth/google.ts).
+  @Exclude({ toPlainOnly: true })
+  @Column({ type: 'varchar', length: 64, nullable: true, unique: true, name: 'google_sub' })
+  googleSub: string | null;
+
   @Column({ type: 'boolean', default: false, name: 'privacy_accepted' })
   privacyAccepted: boolean;
 

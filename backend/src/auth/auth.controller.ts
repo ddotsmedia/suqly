@@ -4,6 +4,7 @@ import { JwtGuard } from './jwt.guard';
 import { cleanName, PASSWORD_MAX } from './password-policy';
 import { AuthService } from './auth.service';
 import { normalizePhone } from './phone';
+import { googleClientId } from './google';
 
 // Stricter than the old one-@-one-dot check: no spaces, quotes or consecutive dots, a real TLD.
 const EMAIL_RE = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
@@ -97,6 +98,21 @@ export class AuthController {
     }
 
     return this.authService.loginWithPassword(email, body.password);
+  }
+
+  @Get('providers')
+  @ApiOperation({ summary: 'Which social sign-in options are switched on (Google client id or null)' })
+  providers() {
+    return { google: googleClientId() || null };
+  }
+
+  @Post('google')
+  @ApiOperation({ summary: 'Sign in or sign up with a Google ID token from the "Continue with Google" button' })
+  @ApiResponse({ status: 200, description: 'Token issued; created=true for a new account' })
+  async google(@Body() body: { credential: string }) {
+    const credential = typeof body?.credential === 'string' ? body.credential.trim() : '';
+    if (!credential || credential.length > 4096) throw new BadRequestException('Google sign-in did not work. Please try again.');
+    return this.authService.signInWithGoogle(credential);
   }
 
   @Post('verify-email')

@@ -7,13 +7,14 @@ const CANONICAL_HOST = 'suqly.com';
 // Enforce it only after a clean observation period.
 const cspReportOnly = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
-  "style-src 'self' 'unsafe-inline'",
+  // accounts.google.com/gsi: the "Continue with Google" button.
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://accounts.google.com/gsi/client",
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://suqly.com wss://suqly.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.sentry.io https://*.r2.cloudflarestorage.com",
+  "connect-src 'self' https://suqly.com wss://suqly.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.sentry.io https://*.r2.cloudflarestorage.com https://accounts.google.com/gsi/",
   "media-src 'self' blob: https:",
-  'frame-src https://www.google.com',
+  'frame-src https://www.google.com https://accounts.google.com/gsi/',
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
