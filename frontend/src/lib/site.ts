@@ -166,11 +166,11 @@ export async function fetchAllListings(): Promise<ListingSummary[]> {
   return all;
 }
 
-// Used by category and emirate pages.
-export async function fetchListingsFiltered(
+// Used by category, emirate and make pages. Returns the newest items plus the live total for the filter.
+export async function fetchListingsPage(
   filters: { category?: string; subcategory?: string; emirate?: string; community?: string; itemType?: string; make?: string; purpose?: string },
   limit = 24,
-): Promise<ListingSummary[]> {
+): Promise<{ items: ListingSummary[]; total: number }> {
   const params = new URLSearchParams({ page: '1', limit: String(limit) });
   if (filters.category) params.set('category', filters.category);
   if (filters.subcategory) params.set('subcategory', filters.subcategory);
@@ -183,9 +183,17 @@ export async function fetchListingsFiltered(
     const res = await fetch(`${API_URL}/listings?${params.toString()}`, {
       next: { revalidate: 300 },
     });
-    if (!res.ok) return [];
-    return readListingsBody(await res.json()).items;
+    if (!res.ok) return { items: [], total: 0 };
+    const { items, total } = readListingsBody(await res.json());
+    return { items, total };
   } catch {
-    return [];
+    return { items: [], total: 0 };
   }
+}
+
+export async function fetchListingsFiltered(
+  filters: { category?: string; subcategory?: string; emirate?: string; community?: string; itemType?: string; make?: string; purpose?: string },
+  limit = 24,
+): Promise<ListingSummary[]> {
+  return (await fetchListingsPage(filters, limit)).items;
 }

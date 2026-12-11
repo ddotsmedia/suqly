@@ -29,6 +29,11 @@ export default function Footer() {
             <h4 className="text-white font-semibold mb-5 text-sm uppercase tracking-wider">Browse</h4>
             <ul className="text-sm">
               <li><Link href="/listings" className="inline-block py-2 text-gray-400 hover:text-white transition">All Listings</Link></li>
+              <li><Link href="/motors" className="inline-block py-2 text-gray-400 hover:text-white transition">Motors</Link></li>
+              <li><Link href="/property" className="inline-block py-2 text-gray-400 hover:text-white transition">Property</Link></li>
+              <li><Link href="/services" className="inline-block py-2 text-gray-400 hover:text-white transition">Services</Link></li>
+              <li><Link href="/deals" className="inline-block py-2 text-gray-400 hover:text-white transition">Deals</Link></li>
+              <li><Link href="/free" className="inline-block py-2 text-gray-400 hover:text-white transition">Free Listings</Link></li>
               <li><Link href="/categories" className="inline-block py-2 text-gray-400 hover:text-white transition">Categories</Link></li>
               <li><Link href="/emirates" className="inline-block py-2 text-gray-400 hover:text-white transition">Emirates</Link></li>
               <li><Link href="/compare" className="inline-block py-2 text-gray-400 hover:text-white transition">Compare Listings</Link></li>

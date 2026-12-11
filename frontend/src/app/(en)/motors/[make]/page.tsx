@@ -6,7 +6,8 @@ import BrowseHero from '@/components/BrowseHero';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import VerticalBrowser from '@/components/VerticalBrowser';
-import { absoluteUrl } from '@/lib/site';
+import Link from 'next/link';
+import { absoluteUrl, fetchListingsPage } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
 import { CAR_MAKES, makeFromSlug, makeSlug } from '@/lib/verticals';
 
@@ -29,6 +30,8 @@ export default async function MakePage({ params }: { params: Promise<{ make: str
   const make = makeFromSlug((await params).make);
   if (!make) notFound();
   const crumbs = [{ name: 'Home', href: '/' }, { name: 'Motors', href: '/motors' }, { name: make }];
+  // Real live data per make: the count and newest ads make each make page different from the others.
+  const { items, total } = await fetchListingsPage({ category: 'motors', make }, 3);
   return (
     <main className="min-h-screen bg-gray-50">
       <script
@@ -45,6 +48,21 @@ export default async function MakePage({ params }: { params: Promise<{ make: str
         scope={{ category: 'motors' }}
         searchLabel={`Search ${make} models`}
       />
+      <section className="mx-auto max-w-7xl px-4 pt-6" aria-labelledby="make-intro">
+        <h2 id="make-intro" className="text-lg font-bold text-gray-900">{make} listings on Suqly</h2>
+        <p className="mt-1 text-gray-700">
+          {total === 0
+            ? `No ${make} listings are live on Suqly right now. New ${make} ads appear here as sellers post them.`
+            : `${total} ${make} listing${total === 1 ? '' : 's'} live on Suqly now.`}
+        </p>
+        {items.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {items.map((l) => (
+              <li key={l.id}><Link href={`/listings/${l.id}`} className="inline-block rounded-full bg-white px-3 py-1 text-sm text-blue-700 ring-1 ring-gray-200 hover:ring-blue-400">{l.title}</Link></li>
+            ))}
+          </ul>
+        )}
+      </section>
       <Suspense>
         <VerticalBrowser vertical="motors" fixed={{ make }} />
       </Suspense>
