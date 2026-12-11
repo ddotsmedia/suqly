@@ -102,11 +102,11 @@ function ArabicSearch() {
   );
 }
 
-export default function ArabicSearchPage() {
+export default function ArabicSearchClient({ fallback }: { fallback?: React.ReactNode }) {
   return (
     <>
       <ArHeader />
-      <Suspense>
+      <Suspense fallback={fallback}>
         <ArabicSearch />
       </Suspense>
       <ArFooter />

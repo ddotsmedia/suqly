@@ -81,7 +81,7 @@ function formatPrice(price: number | null, currency: string) {
 }
 
 // The heading and intro sit outside Suspense so they are part of the server-rendered HTML.
-export default function ListingsPage() {
+export default function ListingsClient({ fallback }: { fallback?: React.ReactNode }) {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
@@ -96,7 +96,7 @@ export default function ListingsPage() {
         </div>
       </section>
       {/* Reserve a screen of space while results load so the footer does not jump (CLS). */}
-      <Suspense fallback={<p className="max-w-7xl mx-auto min-h-screen px-4 py-12 text-gray-600">Loading listings…</p>}>
+      <Suspense fallback={fallback ?? <p className="max-w-7xl mx-auto min-h-screen px-4 py-12 text-gray-600">Loading listings…</p>}>
         <ListingsContent />
       </Suspense>
       <Footer />

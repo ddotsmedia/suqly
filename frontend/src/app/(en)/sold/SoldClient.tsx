@@ -124,11 +124,11 @@ function SoldPrices() {
   );
 }
 
-export default function SoldPage() {
+export default function SoldClient({ fallback }: { fallback?: React.ReactNode }) {
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
-      <Suspense>
+      <Suspense fallback={fallback}>
         <SoldPrices />
       </Suspense>
       <Footer />

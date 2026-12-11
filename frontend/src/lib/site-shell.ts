@@ -1,12 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import Analytics from '@/components/Analytics';
-import PageViewBeacon from '@/components/PageViewBeacon';
-import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import { SITE_URL, SUPPORT_WHATSAPP } from '@/lib/site';
-import { jsonLdHtml, keywordsFor } from '@/lib/seo';
-import './globals.css';
+import { keywordsFor } from '@/lib/seo';
 
-export const metadata: Metadata = {
+// Shared by the English and Arabic root layouts (app/(en) and app/(ar)).
+export const baseMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: 'Suqly - UAE Marketplace',
@@ -28,12 +25,12 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = {
+export const baseViewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
 };
 
-const organizationJsonLd = {
+export const organizationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: 'Suqly',
@@ -48,7 +45,7 @@ const organizationJsonLd = {
   },
 };
 
-const websiteJsonLd = {
+export const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: 'Suqly',
@@ -59,29 +56,3 @@ const websiteJsonLd = {
     'query-input': 'required name=search_term_string',
   },
 };
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <meta charSet="utf-8" />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLdHtml([organizationJsonLd, websiteJsonLd]) }}
-        />
-      </head>
-      <body>
-        <div id="root">
-          {children}
-        </div>
-        <Analytics />
-        <PageViewBeacon />
-        <ServiceWorkerRegister />
-      </body>
-    </html>
-  );
-}

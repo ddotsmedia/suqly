@@ -5,9 +5,9 @@ import { DUBAI_COMMUNITIES } from '@/lib/site';
 import { CATEGORIES, EMIRATES } from '@/lib/site';
 
 const APP = path.join(__dirname, '..', '..', 'app');
-function routeExists(href: string): boolean {
+function routeExistsIn(root: string, href: string): boolean {
   const segments = href.split(/[?#]/)[0].split('/').filter(Boolean);
-  let dir = APP;
+  let dir = root;
   for (const seg of segments) {
     const entries = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory());
     const next = entries.find((e) => e.name === seg) ?? entries.find((e) => /^\[[^.]+\]$/.test(e.name));
@@ -15,6 +15,10 @@ function routeExists(href: string): boolean {
     dir = path.join(dir, next.name);
   }
   return fs.existsSync(path.join(dir, 'page.tsx'));
+}
+// Route groups (app/(en), app/(ar)) are root layouts; they do not appear in the URL.
+function routeExists(href: string): boolean {
+  return ['(en)', '(ar)'].some((group) => routeExistsIn(path.join(APP, group), href));
 }
 
 describe('SEO keywords', () => {
