@@ -8,7 +8,7 @@ import { CATEGORY_FALLBACK, CATEGORY_STYLE } from '@/components/CategoriesGrid';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
-import { CATEGORIES, EMIRATES, fetchListingsFiltered, findCategory } from '@/lib/site';
+import { CATEGORIES, EMIRATES, fetchListingsPage, findCategory } from '@/lib/site';
 import { findSubcategory, subcategoriesFor } from '@/lib/subcategories';
 import { subTypes } from '@/lib/goods-taxonomy';
 import { CAR_MAKES } from '@/lib/verticals';
@@ -62,7 +62,7 @@ export default async function CategoryPage({
           : null;
   const picked = level?.options.find((o) => o.slug === ({ type, make, purpose } as Record<string, string | undefined>)[level.param]);
   const itemType = level?.param === 'type' ? picked : undefined;
-  const listings = await fetchListingsFiltered({
+  const { items: listings, total: liveTotal } = await fetchListingsPage({
     category: category.slug,
     subcategory: subcategory?.slug,
     itemType: itemType?.slug,
@@ -143,6 +143,15 @@ export default async function CategoryPage({
         )}
       </section>
 
+      <section className="max-w-6xl mx-auto px-4 pt-8" aria-labelledby="cat-intro">
+        <h2 id="cat-intro" className="text-lg font-bold text-gray-900">About {category.name} on Suqly</h2>
+        <p className="mt-2 text-gray-700">
+          {liveTotal === 0
+            ? `No ${category.name.toLowerCase()} listings match this view right now.`
+            : `${liveTotal} ${category.name.toLowerCase()} listing${liveTotal === 1 ? '' : 's'} match this view on Suqly.`}
+          {subChips.length > 0 && ` Popular types include ${subChips.slice(0, 5).map((sc) => sc.name.toLowerCase()).join(', ')}.`}
+        </p>
+      </section>
       <section className="max-w-6xl mx-auto px-4 py-8">
         <div className="mb-5 flex items-end justify-between gap-4">
           <h2 className="text-2xl font-bold text-gray-900">

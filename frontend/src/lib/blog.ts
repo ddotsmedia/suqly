@@ -10,6 +10,7 @@ export type Block =
 export interface Article {
   slug: string;
   title: string;
+  question: string; // heading phrased as the question the article answers
   description: string;
   topic: 'Buying' | 'Selling' | 'Property' | 'Safety';
   published: string; // ISO date
@@ -21,6 +22,7 @@ export const ARTICLES: Article[] = [
   {
     slug: 'avoid-scams-buying-selling-online-uae',
     title: 'How to avoid scams when buying and selling online in the UAE',
+    question: 'How do I avoid scams when buying and selling online in the UAE?',
     description: 'The common tricks used on classifieds sites, and the simple habits that keep your money and your details safe.',
     topic: 'Safety',
     published: '2026-11-16',
@@ -51,6 +53,7 @@ export const ARTICLES: Article[] = [
   {
     slug: 'used-car-buying-checklist-uae',
     title: 'Buying a used car in the UAE: a practical checklist',
+    question: 'What should I check before buying a used car in the UAE?',
     description: 'What to check, what to ask and which documents to see before you pay for a second-hand car in the Emirates.',
     topic: 'Buying',
     published: '2026-11-16',
@@ -90,6 +93,7 @@ export const ARTICLES: Article[] = [
   {
     slug: 'sell-your-car-fast-uae',
     title: 'How to sell your car quickly, and for a fair price',
+    question: 'How do I sell my car quickly and for a fair price?',
     description: 'Pricing, preparing, photographing and handing over your car, step by step.',
     topic: 'Selling',
     published: '2026-11-16',
@@ -123,6 +127,7 @@ export const ARTICLES: Article[] = [
   {
     slug: 'renting-apartment-dubai-guide',
     title: 'Renting a flat in Dubai: what to know before you sign',
+    question: 'What should I know before renting a flat in Dubai?',
     description: 'Budgeting, viewing, the tenancy contract, Ejari and moving in: a plain-English guide for tenants.',
     topic: 'Property',
     published: '2026-11-16',
@@ -157,6 +162,7 @@ export const ARTICLES: Article[] = [
   {
     slug: 'photos-that-sell',
     title: 'Photos that sell: a phone-only guide',
+    question: 'How do I take listing photos that sell, using only a phone?',
     description: 'Simple ways to take clear, honest photos that get more clicks and fewer wasted messages.',
     topic: 'Selling',
     published: '2026-11-16',
@@ -198,6 +204,7 @@ export const ARTICLES: Article[] = [
   {
     slug: 'write-a-listing-that-sells',
     title: 'How to write a listing that sells',
+    question: 'How do I write a listing that sells?',
     description: 'Titles, descriptions and prices that bring serious buyers and fewer time-wasters.',
     topic: 'Selling',
     published: '2026-11-16',
@@ -239,6 +246,22 @@ export const ARTICLES: Article[] = [
     ],
   },
 ];
+
+// Direct answer for the quick-answer block: the opening text, cut at sentence ends to 15-80 words.
+export function directAnswer(a: Article): string {
+  const body = a.body
+    .filter((b): b is { type: 'p'; text: string } => b.type === 'p')
+    .map((b) => b.text.trim())
+    .join(' ');
+  const source = body.split(/\s+/).filter(Boolean).length >= 15 ? body : a.description;
+  let out = '';
+  for (const sen of source.split(/(?<=[.!?])\s+/)) {
+    const next = [out, sen].filter(Boolean).join(' ');
+    if (next.split(/\s+/).length > 80) break;
+    out = next;
+  }
+  return out.split(/\s+/).length >= 15 ? out : source.split(/\s+/).slice(0, 80).join(' ');
+}
 
 export function findArticle(slug: string): Article | undefined {
   return ARTICLES.find((a) => a.slug === slug);

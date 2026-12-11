@@ -9,7 +9,7 @@ import { emirateGradient } from '@/components/EmiratesGrid';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ListingCards from '@/components/ListingCards';
-import { CATEGORIES, EMIRATES, fetchListingsFiltered, findEmirate } from '@/lib/site';
+import { CATEGORIES, EMIRATES, communitiesFor, fetchListingsPage, findEmirate } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml, keywordsFor } from '@/lib/seo';
 import { categorySeo } from '@/lib/seo-keywords';
 
@@ -50,7 +50,8 @@ export default async function EmiratePage({
   const emirate = findEmirate(slug);
   if (!emirate) notFound();
 
-  const listings = await fetchListingsFiltered({ emirate: emirate.slug });
+  const { items: listings, total: liveTotal } = await fetchListingsPage({ emirate: emirate.slug });
+  const areas = communitiesFor(emirate.slug).slice(0, 6);
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -87,6 +88,15 @@ export default async function EmiratePage({
         />
       </div>
 
+      <section className="max-w-6xl mx-auto px-4 pt-8" aria-labelledby="emirate-intro">
+        <h2 id="emirate-intro" className="text-lg font-bold text-gray-900">About {emirate.name} listings</h2>
+        <p className="mt-2 text-gray-700">
+          {liveTotal === 0
+            ? `No listings in ${emirate.name} are live on Suqly right now.`
+            : `${liveTotal} listing${liveTotal === 1 ? '' : 's'} in ${emirate.name} are live on Suqly.`}
+          {areas.length > 0 && ` Areas on the list include ${areas.join(', ')}.`}
+        </p>
+      </section>
       <section className="max-w-6xl mx-auto px-4 pb-12">
         <div className="mb-5 flex items-end justify-between gap-4">
           <h2 className="text-2xl font-bold text-gray-900">Latest in {emirate.name}</h2>

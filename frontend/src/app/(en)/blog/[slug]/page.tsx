@@ -7,7 +7,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { absoluteUrl, SITE_URL } from '@/lib/site';
 import { breadcrumbJsonLd, jsonLdHtml } from '@/lib/seo';
-import { ARTICLES, findArticle, readingMinutes, relatedArticles } from '@/lib/blog';
+import { ARTICLES, directAnswer, findArticle, readingMinutes, relatedArticles } from '@/lib/blog';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -63,6 +63,16 @@ export default async function ArticlePage({ params }: Props) {
         </nav>
         <h1 className="mt-5 text-3xl font-extrabold leading-tight text-gray-900 md:text-5xl">{a.title}</h1>
         <p className="mt-4 text-xl text-gray-600">{a.description}</p>
+        <section className="mt-6 rounded-2xl bg-blue-50 p-5" aria-labelledby="quick-answer">
+          <h2 id="quick-answer" className="text-xl font-bold text-gray-900">{a.question}</h2>
+          <p className="mt-2 text-gray-800">{directAnswer(a)}</p>
+        </section>
+        <nav className="mt-4" aria-label="In this article">
+          <p className="text-sm font-semibold text-gray-700">In this article</p>
+          <ul className="mt-1 list-disc ps-5 text-sm text-gray-600">
+            {a.body.filter((b) => b.type === 'h2').map((b) => <li key={(b as { text: string }).text}>{(b as { text: string }).text}</li>)}
+          </ul>
+        </nav>
         <p className="mt-4 text-sm text-gray-500">
           By the Suqly team · <time dateTime={a.published}>{formatDate(a.published)}</time> · {readingMinutes(a)} min read
         </p>
