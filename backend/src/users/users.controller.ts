@@ -47,6 +47,7 @@ export class UsersController {
         role: user.role,
         emailVerified: user.emailVerified,
         phoneVerified: user.phoneVerified,
+        showPhoneContact: user.showPhoneContact,
         idVerified: user.idVerified,
       },
       timestamp: new Date(),

@@ -53,6 +53,11 @@ export class User {
   @Column({ type: 'boolean', default: false, name: 'phone_verified' })
   phoneVerified: boolean;
 
+  // Seller chose to show Call / WhatsApp buttons on their ads (needs a verified phone). The number
+  // itself is never in listing responses: a signed-in buyer gets it from POST /listings/:id/contact.
+  @Column({ type: 'boolean', default: false, name: 'show_phone_contact' })
+  showPhoneContact: boolean;
+
   @Column({ type: 'boolean', default: false, name: 'id_verified' })
   idVerified: boolean;
 

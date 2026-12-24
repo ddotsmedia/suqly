@@ -11,6 +11,7 @@ import { API_URL } from '@/lib/site';
 import { listingImageUrls } from '@/lib/seo';
 import { langAttrs } from '@/lib/text-lang';
 import TranslateAdButton from '@/components/TranslateAdButton';
+import ContactButtons from '@/components/ContactButtons';
 
 export const revalidate = 300;
 
@@ -105,6 +106,9 @@ export default async function ArabicListingPage({ params }: { params: Promise<{ 
                 </Link>
               )}
             </div>
+            {l.status === 'active' && l.user?.showPhoneContact && l.user?.phoneVerified && (
+              <div className="mt-3"><ContactButtons listingId={l.id} lang="ar" size="lg" /></div>
+            )}
 
             <section className="mt-5 rounded-2xl bg-gray-50 p-4 ring-1 ring-gray-100" aria-labelledby="ar-seller">
               <h2 id="ar-seller" className="text-sm text-gray-500">البائع</h2>

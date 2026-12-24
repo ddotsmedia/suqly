@@ -31,6 +31,8 @@ import JobAiPanel from '@/components/jobs/JobAiPanel';
 import { BookingRequestsLink, BookService } from '@/components/bookings/BookService';
 import TranslateAdButton from '@/components/TranslateAdButton';
 import { langAttrs } from '@/lib/text-lang';
+import ContactButtons from '@/components/ContactButtons';
+import ContactStats from '@/components/ContactStats';
 
 export default function ListingDetailContent() {
   const params = useParams();
@@ -138,6 +140,8 @@ export default function ListingDetailContent() {
   const isService = listing.category === 'services';
   // Jobs and services need room for a form, so on phones it sits in the page, not the bottom bar.
   const inPageAction = (isJob || isService) && !isOwner && listing.status === 'active';
+  // Seller switched on Call / WhatsApp (needs a verified phone); the number is fetched only on tap.
+  const sellerContact = Boolean(listing.user?.showPhoneContact && listing.user?.phoneVerified) && listing.status === 'active';
   const contactAction = isOwner ? (
     <div className="space-y-2">
       {isJob && <JobApplicantsLink listingId={listing.id} />}
@@ -276,6 +280,10 @@ export default function ListingDetailContent() {
           </dl>
 
           <div id="apply" className={`mt-5 scroll-mt-24 ${inPageAction ? '' : 'hidden md:block'}`}>{contactAction}</div>
+          {sellerContact && !isOwner && (
+            <div className="mt-3"><ContactButtons listingId={listing.id} size="lg" /></div>
+          )}
+          {sellerContact && isOwner && <div className="mt-3"><ContactStats listingId={listing.id} /></div>}
           {canOffer && <MakeOffer chatHref={chatHref} price={listing.price} />}
 
           {listing.userId && (
