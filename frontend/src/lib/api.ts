@@ -234,26 +234,15 @@ export function getDirectionsUrl(fromLat: number, fromLng: number, toLat: number
   return `https://www.google.com/maps/dir/${fromLat},${fromLng}/${toLat},${toLng}`;
 }
 
-export async function getContactLink(listingId: number, contactMethod: 'whatsapp') {
-  return apiCall('/messaging/contact-link', {
-    method: 'POST',
-    body: JSON.stringify({ listingId, contactMethod }),
-  });
+// Call / WhatsApp on ads: the seller's number, for signed-in buyers (seller must have switched it on).
+export async function revealContact(listingId: number, method: 'call' | 'whatsapp'): Promise<{ phone: string; telUrl: string; whatsappUrl: string }> {
+  const res: any = await apiCall(`/listings/${listingId}/contact`, { method: 'POST', body: JSON.stringify({ method }) });
+  return res?.data ?? res;
 }
 
-export async function getListingContactMethods(listingId: number) {
-  return apiCall(`/listings/${listingId}/contact-methods`);
-}
-
-export async function updateContactInfo(phoneNumber?: string) {
-  return apiCall('/users/contact-info', {
-    method: 'POST',
-    body: JSON.stringify({ phoneNumber }),
-  });
-}
-
-export async function getPublicContactInfo(userId: number) {
-  return apiCall(`/users/${userId}/contact-info`);
+export async function getContactStats(listingId: number): Promise<{ call: number; whatsapp: number }> {
+  const res: any = await apiCall(`/listings/${listingId}/contact-stats`);
+  return res?.data ?? res;
 }
 
 export async function uploadImages(files: File[]): Promise<{ images: Array<{ id: string; filename: string; sizeBytes: number; uploadedAt: string }> }> {

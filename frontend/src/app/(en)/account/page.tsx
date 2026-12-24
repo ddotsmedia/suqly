@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowRight, BadgeCheck, Bell, Download, KeyRound, Loader2, Mail, Phone, Settings, Trash2, UserRound } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BadgeCheck, Bell, Download, KeyRound, Loader2, Mail, MessageCircle, Phone, Settings, Trash2, UserRound } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
@@ -19,6 +19,7 @@ interface Me {
   language?: string;
   emailVerified?: boolean;
   phoneVerified?: boolean;
+  showPhoneContact?: boolean;
 }
 
 const inputClass =
@@ -75,6 +76,41 @@ function DownloadDataCard() {
         {state === 'busy' ? 'Preparing…' : 'Download my data'}
       </button>
       {state === 'error' && <Notice kind="error">Could not prepare your data. Please try again.</Notice>}
+    </Card>
+  );
+}
+
+// Seller choice: show Call / WhatsApp buttons on their ads. Off by default; needs a verified mobile.
+function PhoneContactCard({ me, onChange }: { me: Me; onChange: (on: boolean) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const on = Boolean(me.showPhoneContact);
+  const verified = Boolean(me.phone && me.phoneVerified);
+  const toggle = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await apiCall(`/users/${me.id}`, { method: 'PUT', body: JSON.stringify({ showPhoneContact: !on }) });
+      onChange(!on);
+      setMsg({ kind: 'ok', text: !on ? 'Call and WhatsApp buttons are now on your ads.' : 'Buyers can now reach you by Suqly chat only.' });
+    } catch (e: any) {
+      setMsg({ kind: 'error', text: e?.message || 'Could not save. Please try again.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card icon={MessageCircle} title="Call and WhatsApp on my ads" tone="from-green-500 to-emerald-600">
+      <p className="text-sm text-gray-600">Show Call and WhatsApp buttons on your ads. Your number stays hidden until a signed-in buyer taps one. Chat always stays on.</p>
+      {verified ? (
+        <label className="mt-4 flex cursor-pointer items-center gap-3">
+          <input type="checkbox" checked={on} disabled={busy} onChange={toggle} className="h-5 w-5 rounded border-gray-300 text-green-600 focus:ring-green-500" />
+          <span className="font-medium text-gray-800">{on ? 'On' : 'Off'} — buyers can call or WhatsApp {me.phone}</span>
+        </label>
+      ) : (
+        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-800">Verify your mobile number to use this.</p>
+      )}
+      {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
     </Card>
   );
 }
@@ -320,6 +356,8 @@ export default function AccountPage() {
                 {pwMsg && <Notice kind={pwMsg.kind}>{pwMsg.text}</Notice>}
               </form>
             </Card>
+
+            <PhoneContactCard me={me} onChange={(v) => setMe({ ...me, showPhoneContact: v })} />
 
             <Card icon={Bell} title="Notifications and alerts" tone="from-amber-500 to-orange-500">
               <ul className="grid gap-2 sm:grid-cols-3">

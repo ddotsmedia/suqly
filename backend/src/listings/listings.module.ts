@@ -41,6 +41,9 @@ import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expir
 
 import { PriceGuideController } from './price-guide.controller';
 import { PhotoHash } from './photo-hash.entity';
+import { ContactReveal } from './contact-reveal.entity';
+import { ContactService } from './contact.service';
+import { ListingContactController } from './contact.controller';
 import { PhotoCheckService } from './photo-check.service';
 import { PriceGuideService } from './price-guide.service';
 @Module({
@@ -50,6 +53,7 @@ import { PriceGuideService } from './price-guide.service';
       Listing,
       ListingImage,
       PhotoHash,
+      ContactReveal,
       ListingPriceHistory,
       SavedSearch,
       WishlistItem,
@@ -62,6 +66,7 @@ import { PriceGuideService } from './price-guide.service';
     NotificationsModule,
   ],
   controllers: [
+    ListingContactController,
     // More specific /listings/* prefixes must be registered before ListingsController's /listings/:id.
     FeaturedListingsController,
     SavedSearchesController,
@@ -74,6 +79,7 @@ import { PriceGuideService } from './price-guide.service';
     FeaturedListingsManagementController,
   ],
   providers: [
+    ContactService,
     PhotoCheckService,
     ListingExpiryService,
     ListingVideoService,

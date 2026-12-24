@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './user.entity';
@@ -36,8 +36,15 @@ export class UsersService {
     id: number,
     updateData: Partial<User>,
   ): Promise<User> {
-    const { displayName, bio, avatarUrl, language } = updateData;
+    const { displayName, bio, avatarUrl, language, showPhoneContact } = updateData;
     const allowed: Partial<User> = {};
+    if (showPhoneContact !== undefined) {
+      if (typeof showPhoneContact !== 'boolean') throw new BadRequestException('showPhoneContact must be true or false');
+      if (showPhoneContact && !(await this.findById(id))?.phoneVerified) {
+        throw new BadRequestException('Verify your phone number first to show Call and WhatsApp buttons.');
+      }
+      allowed.showPhoneContact = showPhoneContact;
+    }
     if (displayName !== undefined) allowed.displayName = displayName;
     if (bio !== undefined) allowed.bio = bio;
     if (avatarUrl !== undefined) allowed.avatarUrl = avatarUrl;

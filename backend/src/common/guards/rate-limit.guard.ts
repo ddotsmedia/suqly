@@ -11,6 +11,7 @@ export class RateLimitGuard implements CanActivate {
     '/auth/login': 5,
     '/auth/verify-otp': 10,
     '/auth/login-email': 10,
+    '/contact': 20, // POST /listings/:id/contact (seller phone reveal)
     '/auth/google': 10,
     '/auth/login-admin': 5,
     '/auth/register': 5,

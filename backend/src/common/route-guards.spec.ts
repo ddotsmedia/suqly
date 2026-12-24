@@ -14,8 +14,6 @@ const PUBLIC_ROUTES = new Set([
   'POST /auth/verify-email', 'POST /auth/resend-verification', 'POST /auth/forgot-password',
   'POST /auth/reset-password', 'POST /auth/logout', 'POST /auth/login-admin',
   'POST /listings/:id/view', 'POST /listings/geocode', 'POST /payments/webhook',
-  // Stub that returns no contact data.
-  'POST /messaging/contact-link',
 ]);
 
 type Route = { key: string; guards: string[]; source: string };

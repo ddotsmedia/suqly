@@ -3,6 +3,7 @@ import { Briefcase, Building2, Car, Home, PackageSearch, ShoppingBag, Wrench, ty
 import { CONDITION_LABELS, ListingSummary, findEmirate, primaryImage, timeAgo } from '@/lib/site';
 import { langAttrs } from '@/lib/text-lang';
 import { attributeSummary, noPriceLabel, priceSuffix } from '@/lib/verticals';
+import ContactButtons from './ContactButtons';
 
 function formatPrice(listing: ListingSummary) {
   const none = noPriceLabel(listing.category, listing.price, listing.attributes);
@@ -39,10 +40,13 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
   const summary = attributeSummary(listing.category, listing.attributes);
   const cat = listing.category ?? '';
 
+  // Card frame is a div so Call / WhatsApp buttons can sit under the ad link (no buttons inside a link).
+  const contact = Boolean(listing.user?.showPhoneContact && listing.user?.phoneVerified) && listing.status === 'active';
   return (
+    <div className="group flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-gray-200/70 transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:ring-blue-200">
     <Link
       href={`/listings/${listing.id}`}
-      className="group flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-gray-200/70 transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:ring-blue-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-blue-600"
+      className="flex flex-1 flex-col focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-blue-600"
     >
       <div className="relative aspect-4/3 overflow-hidden bg-gray-100">
         {image ? (
@@ -104,6 +108,12 @@ export function ListingCard({ listing, priority = false }: { listing: ListingSum
         )}
       </div>
     </Link>
+    {contact && (
+      <div className="px-4 pb-4">
+        <ContactButtons listingId={listing.id} />
+      </div>
+    )}
+    </div>
   );
 }
 
