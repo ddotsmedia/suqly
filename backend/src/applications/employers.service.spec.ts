@@ -9,7 +9,7 @@ const pdf = Buffer.from('%PDF-1.4 test file');
 const setup = (existing: any = null) => {
   const employers = repo({ findOne: jest.fn(async () => existing) });
   const users = repo(); const listings = repo(); const notifications = repo(); const audit = repo();
-  return { service: new EmployersService(employers as any, users as any, listings as any, notifications as any, audit as any), employers, users, notifications, audit };
+  return { service: new EmployersService(employers as any, users as any, listings as any, notifications as any, audit as any), employers, users, listings, notifications, audit };
 };
 
 describe('EmployersService', () => {
@@ -53,5 +53,28 @@ describe('EmployersService', () => {
   it('company pages only exist for approved companies', async () => {
     const { service } = setup(null);
     await expect(service.company('acme')).rejects.toThrow(NotFoundException);
+  });
+
+  it('a rejected licence pauses all live ads of a business seller', async () => {
+    const { service, users, listings } = setup({ id: 5, userId: 9, companyName: 'Acme', licenceNumber: '111', status: 'pending' });
+    users.findOne.mockResolvedValue({ id: 9, sellerType: 'business' } as any);
+    listings.update.mockResolvedValue({ affected: 3 } as any);
+    const r = await service.review({ id: 2 }, 5, 'rejected', 'Licence expired');
+    expect(listings.update).toHaveBeenCalledWith({ userId: 9, status: 'active' }, { status: 'paused' });
+    expect(r.pausedAds).toBe(3);
+  });
+
+  it('a rejected employer licence only removes the badge; job ads stay live', async () => {
+    const { service, users, listings } = setup({ id: 5, userId: 9, companyName: 'Acme', licenceNumber: '111', status: 'pending' });
+    users.findOne.mockResolvedValue({ id: 9, sellerType: 'employer' } as any);
+    const r = await service.review({ id: 2 }, 5, 'rejected', 'Licence expired');
+    expect(listings.update).not.toHaveBeenCalled();
+    expect(r.pausedAds).toBe(0);
+  });
+
+  it('approval pauses nothing', async () => {
+    const { service, listings } = setup({ id: 5, userId: 9, companyName: 'Acme', licenceNumber: '111', status: 'pending' });
+    await service.review({ id: 2 }, 5, 'approved');
+    expect(listings.update).not.toHaveBeenCalled();
   });
 });

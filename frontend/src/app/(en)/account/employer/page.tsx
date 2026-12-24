@@ -9,11 +9,21 @@ import { apiCall } from '@/lib/api';
 import { EMIRATES } from '@/lib/site';
 import { EmployerProfile, saveEmployer } from '@/lib/jobs';
 import HeroBackdrop from '@/components/HeroBackdrop';
+import AccountTypePicker, { type SellerType } from '@/components/AccountTypePicker';
+import { safeNextPath } from '@/lib/safe-next';
 
 const label = 'block text-sm font-medium text-gray-800';
 const input = 'mt-1.5 w-full rounded-lg border-2 border-gray-200 px-3 py-2 outline-hidden focus:border-blue-500';
 
-function StatusBox({ p }: { p: EmployerProfile }) {
+function StatusBox({ p, business }: { p: EmployerProfile; business: boolean }) {
+  if (p.status === 'approved' && business) {
+    return (
+      <div className="flex items-start gap-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200">
+        <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <p><span className="font-semibold">Trade licence verified.</span> You can post ads as a business.</p>
+      </div>
+    );
+  }
   if (p.status === 'approved') {
     return (
       <div className="flex items-start gap-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200">
@@ -26,14 +36,14 @@ function StatusBox({ p }: { p: EmployerProfile }) {
     return (
       <div className="flex items-start gap-3 rounded-xl bg-rose-50 p-4 text-sm text-rose-900 ring-1 ring-rose-200">
         <XCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-        <p><span className="font-semibold">Not approved.</span> {p.reviewNote} Update the details or upload a clearer licence, then save to send it again.</p>
+        <p><span className="font-semibold">Not approved.</span> {p.reviewNote} Update the details or upload a clearer licence, then save to send it again.{business && ' Until then you cannot post ads as a business.'}</p>
       </div>
     );
   }
   return (
     <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
       <Clock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-      <p><span className="font-semibold">Waiting for review.</span> Our team checks the trade licence, usually within one working day.</p>
+      <p><span className="font-semibold">Waiting for review.</span> Our team checks the trade licence, usually within one working day.{business && ' You can post ads meanwhile.'}</p>
     </div>
   );
 }
@@ -45,6 +55,10 @@ export default function EmployerPage() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [me, setMe] = useState<{ id: number; sellerType: SellerType } | null>(null);
+  const [typeMsg, setTypeMsg] = useState('');
+  const [next, setNext] = useState<string | null>(null);
+  const business = me?.sellerType === 'business';
 
   useEffect(() => {
     let token: string | null = null;
@@ -53,6 +67,11 @@ export default function EmployerPage() {
       queueMicrotask(() => setSignedIn(false));
       return;
     }
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('next')) setNext(safeNextPath(q.get('next')));
+    apiCall('/users/me')
+      .then((r) => setMe({ id: r.data.id, sellerType: (r.data.sellerType as SellerType) || 'individual' }))
+      .catch(() => {});
     apiCall('/employers/me')
       .then((r) => {
         const p: EmployerProfile | null = r.data ?? null;
@@ -79,6 +98,22 @@ export default function EmployerPage() {
     }
   }
 
+  async function changeType(t: SellerType) {
+    if (!me || t === me.sellerType) return;
+    const old = me.sellerType;
+    setMe({ ...me, sellerType: t });
+    setTypeMsg('');
+    try {
+      await apiCall(`/users/${me.id}`, { method: 'PUT', body: JSON.stringify({ sellerType: t }) });
+      setTypeMsg('Saved.');
+    } catch (err) {
+      setMe({ ...me, sellerType: old });
+      setTypeMsg((err as Error).message || 'Could not save. Please try again.');
+    }
+  }
+
+  const licenceReady = profile && profile.status !== 'rejected';
+
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
@@ -100,8 +135,12 @@ export default function EmployerPage() {
                 <Building2 className="h-7 w-7" aria-hidden="true" />
               </span>
               <div>
-                <h1 className="text-3xl font-bold">Company profile</h1>
-                <p className="mt-1 text-blue-50">Verify your trade licence to get a &ldquo;Verified employer&rdquo; badge on your job ads and a company page.</p>
+                <h1 className="text-3xl font-bold">{business ? 'Business & trade licence' : 'Company profile'}</h1>
+                <p className="mt-1 text-blue-50">
+                  {business
+                    ? 'Business sellers must upload a valid UAE trade licence before posting ads. You can post as soon as it is uploaded; our team then checks it.'
+                    : <>Verify your trade licence to get a &ldquo;Verified employer&rdquo; badge on your job ads and a company page.</>}
+                </p>
               </div>
             </div>
           </section>
@@ -110,7 +149,19 @@ export default function EmployerPage() {
               <div className="flex justify-center py-16 text-gray-400"><Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" /></div>
             ) : (
               <>
-                {profile && <StatusBox p={profile} />}
+                {me && (
+                  <div className="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-gray-100 sm:p-7">
+                    <AccountTypePicker value={me.sellerType} onChange={changeType} />
+                    {typeMsg && <p role="status" className="mt-2 text-sm text-gray-700">{typeMsg}</p>}
+                    {me.sellerType === 'individual' && <p className="mt-2 text-sm text-gray-600">Individuals selling their own items do not need a trade licence.</p>}
+                  </div>
+                )}
+                {profile && <StatusBox p={profile} business={business} />}
+                {next && (!business || licenceReady) && (
+                  <Link href={next} className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white hover:bg-emerald-700">
+                    Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
                 <form onSubmit={save} className="space-y-5 rounded-2xl bg-white p-5 shadow-xs ring-1 ring-gray-100 sm:p-7">
                   <div className="grid gap-5 sm:grid-cols-2">
                     <label className="sm:col-span-2">

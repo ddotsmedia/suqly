@@ -1,9 +1,10 @@
+import { TradeLicenceService } from '../listings/trade-licence.service';
 import { UserReportsService } from './user-reports.service';
 import { SellerPerformanceService } from './seller-performance.service';
 import { JwtService } from '@nestjs/jwt';
 import { sessionPayload } from '../auth/session';
 import { AccountService } from './account.service';
-import { Controller, Get, Put, Post, Delete, Param, Body, Request, UseGuards, ForbiddenException, Query, Res } from '@nestjs/common';
+import { Optional, Controller, Get, Put, Post, Delete, Param, Body, Request, UseGuards, ForbiddenException, Query, Res } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { SellerStatsService } from './seller-stats.service';
@@ -25,6 +26,7 @@ export class UsersController {
     private jwtService: JwtService,
     private performance: SellerPerformanceService,
     private reports: UserReportsService,
+    @Optional() private tradeLicence?: TradeLicenceService,
   ) {}
 
   @Get('me')
@@ -48,6 +50,8 @@ export class UsersController {
         emailVerified: user.emailVerified,
         phoneVerified: user.phoneVerified,
         showPhoneContact: user.showPhoneContact,
+        sellerType: user.sellerType ?? 'individual',
+        licenceStatus: this.tradeLicence ? await this.tradeLicence.status(user.id) : 'none',
         idVerified: user.idVerified,
       },
       timestamp: new Date(),

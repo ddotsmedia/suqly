@@ -1,3 +1,4 @@
+import { asSellerType } from '../listings/trade-licence';
 import { Controller, Get, Post, Body, Headers, BadRequestException, UseGuards, Request } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtGuard } from './jwt.guard';
@@ -38,7 +39,7 @@ export class AuthController {
   @ApiResponse({ status: 409, description: 'Email or phone already registered' })
   async register(
     @Body()
-    body: { name: string; email: string; phone: string; password: string; termsAccepted?: boolean },
+    body: { name: string; email: string; phone: string; password: string; termsAccepted?: boolean; sellerType?: string },
   ) {
     const named = cleanName(body?.name);
     const email = cleanEmail(body?.email);
@@ -68,13 +69,14 @@ export class AuthController {
       email,
       phone,
       password: body.password,
+      sellerType: asSellerType(body?.sellerType) ?? 'individual',
     });
   }
 
   @Post('verify-otp')
   @ApiOperation({ summary: 'Verify OTP and get JWT token' })
   @ApiResponse({ status: 200, description: 'Token issued successfully' })
-  async verifyOtp(@Body() body: { phone: string; code: string; termsAccepted?: boolean }) {
+  async verifyOtp(@Body() body: { phone: string; code: string; termsAccepted?: boolean; sellerType?: string }) {
     const phone = normalizePhone(body?.phone);
     const code = typeof body?.code === 'string' ? body.code.trim() : '';
     if (!phone || !code) {
@@ -85,7 +87,7 @@ export class AuthController {
       throw new BadRequestException('Code must be 6 digits');
     }
 
-    return this.authService.verifyOTP(phone, code, body?.termsAccepted === true);
+    return this.authService.verifyOTP(phone, code, body?.termsAccepted === true, asSellerType(body?.sellerType) ?? 'individual');
   }
 
   @Post('login-email')

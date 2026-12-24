@@ -27,6 +27,7 @@ import * as crypto from 'crypto';
 import { PhotoCheckService } from './photo-check.service';
 import { isValidSubcategory } from './subcategories';
 import { LISTING_IMAGES_MAX } from './listing-limits';
+import { TradeLicenceService } from './trade-licence.service';
 
 export const LISTING_CONDITIONS = ['new', 'like-new', 'used', 'for-parts'];
 
@@ -113,6 +114,7 @@ export class ListingsService {
     @Optional() private priceDropService?: PriceDropService,
     @Optional() private settingsService?: SettingsService,
     @Optional() private photoCheck?: PhotoCheckService,
+    @Optional() private tradeLicence?: TradeLicenceService,
   ) {}
 
   async create(
@@ -121,6 +123,7 @@ export class ListingsService {
   ): Promise<any> {
     const user = await this.usersService.findById(userId);
     const clean = validateListingInput(createData);
+    await this.tradeLicence?.assertCanPost(user, createData?.category);
 
     if (createData.subcategory && !isValidSubcategory(createData.category, createData.subcategory)) {
       throw new BadRequestException(`Invalid subcategory for category ${createData.category}`);
@@ -447,6 +450,8 @@ export class ListingsService {
     if (!listing.title || !listing.category || !listing.emirate) {
       throw new BadRequestException('Add a title, category and emirate before publishing.');
     }
+    // Business sellers (and all job ads) need a trade licence on file; ads already live are not affected.
+    await this.tradeLicence?.assertCanPost(listing.user ?? (await this.usersService.findById(userId)), listing.category);
 
     // A first-time ad waits for admin approval when that is switched on. Ads that were live
     // before (paused or expired, so they have publishedAt) go straight back live.

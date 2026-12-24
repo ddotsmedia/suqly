@@ -58,6 +58,10 @@ export class User {
   @Column({ type: 'boolean', default: false, name: 'show_phone_contact' })
   showPhoneContact: boolean;
 
+  // 'individual', 'business' or 'employer'. Business sellers need a trade licence on file to post (see listings/trade-licence.ts).
+  @Column({ type: 'varchar', length: 12, default: 'individual', name: 'seller_type' })
+  sellerType: string;
+
   @Column({ type: 'boolean', default: false, name: 'id_verified' })
   idVerified: boolean;
 

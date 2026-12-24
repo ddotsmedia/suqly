@@ -28,6 +28,7 @@ import {
   stepProblem,
 } from '@/lib/sell-validation';
 import HeroBackdrop from '@/components/HeroBackdrop';
+import SellerTypeBar from '@/components/SellerTypeBar';
 import { checkPhotoQuality, PHOTO_ISSUE_TEXT, type PhotoIssue } from '@/lib/photo-quality';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -85,6 +86,8 @@ export default function NewListingPage() {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [signedIn, setSignedIn] = useState(true);
+  // Business seller with no valid trade licence on file: posting is blocked until they upload one.
+  const [licenceBlocked, setLicenceBlocked] = useState(false);
   // When Suqly approves new ads first, say so before the seller publishes.
   const [needsApproval, setNeedsApproval] = useState(false);
   useEffect(() => {
@@ -316,6 +319,11 @@ export default function NewListingPage() {
   }
 
   async function submit(publish: boolean) {
+    if (licenceBlocked) {
+      setError('Business sellers must upload their trade licence before posting. Use the Upload trade licence button at the top.');
+      toFormTop();
+      return;
+    }
     for (const s of [1, 2, 3] as const) {
       const p = stepProblem(s, draft);
       if (p) {
@@ -467,6 +475,7 @@ export default function NewListingPage() {
                 </button>
               </div>
             )}
+            <SellerTypeBar onBlocked={setLicenceBlocked} />
             <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Step {step} of 3</p>
             <h2 className="mt-1 text-2xl font-bold text-gray-900">{STEPS[step - 1].label}</h2>
 

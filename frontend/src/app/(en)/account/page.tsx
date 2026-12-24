@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowRight, BadgeCheck, Bell, Download, KeyRound, Loader2, Mail, MessageCircle, Phone, Settings, Trash2, UserRound } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BadgeCheck, Bell, Download, KeyRound, Loader2, Mail, MessageCircle, Phone, Settings, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiCall } from '@/lib/api';
@@ -355,6 +355,13 @@ export default function AccountPage() {
                 </button>
                 {pwMsg && <Notice kind={pwMsg.kind}>{pwMsg.text}</Notice>}
               </form>
+            </Card>
+
+            <Card icon={ShieldCheck} title="Account type and trade licence" tone="from-amber-500 to-orange-600">
+              <p className="text-sm text-gray-600">Individual, Business or Employer. Business sellers must upload a valid UAE trade licence before posting ads.</p>
+              <Link href="/account/employer" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50">
+                Manage account type and licence <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             </Card>
 
             <PhoneContactCard me={me} onChange={(v) => setMe({ ...me, showPhoneContact: v })} />
