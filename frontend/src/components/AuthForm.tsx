@@ -7,6 +7,7 @@ import { safeNextPath } from '@/lib/safe-next';
 import { AUTH_TEXT, localiseValidation, type AuthLang } from '@/i18n/auth-text';
 import PasswordField from '@/components/PasswordField';
 import GoogleSignIn from '@/components/GoogleSignIn';
+import AccountTypePicker, { type SellerType } from '@/components/AccountTypePicker';
 import { NAME_PROBLEM, passwordPolicyProblem } from '@/lib/account';
 
 // Shows the API's own message (e.g. "Please wait a minute…", "Too many wrong codes…") when it sends one.
@@ -57,6 +58,15 @@ const goNext = async () => {
   window.location.href = safeNextPath(new URLSearchParams(window.location.search).get('next'));
 };
 
+// New Business accounts go straight to the trade-licence page (needed before posting); new Employers are
+// offered it (optional, for the verified badge). Both then continue to where they were going.
+const goAfterSignUp = async (type: SellerType) => {
+  if (type === 'individual') return goNext();
+  await claimInvite();
+  const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
+  window.location.href = `/account/employer?type=${type}&next=${encodeURIComponent(next)}`;
+};
+
 export default function AuthForm({ lang = 'en' }: { lang?: AuthLang }) {
   const t = AUTH_TEXT[lang];
   const [tab, setTab] = useState<'signin' | 'register'>('signin');
@@ -69,6 +79,7 @@ export default function AuthForm({ lang = 'en' }: { lang?: AuthLang }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [sellerType, setSellerType] = useState<SellerType>('individual');
   const [signinMode, setSigninMode] = useState<'password' | 'otp'>('password');
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -235,14 +246,14 @@ export default function AuthForm({ lang = 'en' }: { lang?: AuthLang }) {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), phone, password, termsAccepted }),
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), phone, password, termsAccepted, sellerType }),
       });
       if (res.ok) {
         const data = await res.json().catch(() => null);
         if (data?.token) {
           // Signed in straight away; the email link only confirms the address.
           localStorage.setItem('auth_token', data.token);
-          goNext();
+          goAfterSignUp(sellerType);
           return;
         }
         switchTab('signin');
@@ -452,6 +463,7 @@ export default function AuthForm({ lang = 'en' }: { lang?: AuthLang }) {
               value={password}
               onChange={setPassword}
             />
+            <AccountTypePicker value={sellerType} onChange={setSellerType} lang={lang} />
             <label className="flex items-start gap-3">
               <input
                 type="checkbox"

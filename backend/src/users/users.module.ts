@@ -1,3 +1,5 @@
+import { EmployerProfile } from '../applications/employer.entity';
+import { TradeLicenceService } from '../listings/trade-licence.service';
 import { UserReportsService } from './user-reports.service';
 import { AuditLog } from '../subscriptions/subscription.entity';
 import { SellerPerformanceService } from './seller-performance.service';
@@ -19,9 +21,9 @@ import { AccountService } from './account.service';
 import { StoresService } from './stores.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Listing, Review, Message, AuditLog]), BlocksModule, JwtModule.register(JWT_OPTIONS())],
+  imports: [TypeOrmModule.forFeature([User, Listing, Review, Message, AuditLog, EmployerProfile]), BlocksModule, JwtModule.register(JWT_OPTIONS())],
   controllers: [UsersController, SellersController],
-  providers: [UsersService, SellerStatsService, ReviewsService, AccountService, StoresService, SellerPerformanceService, UserReportsService],
+  providers: [TradeLicenceService, UsersService, SellerStatsService, ReviewsService, AccountService, StoresService, SellerPerformanceService, UserReportsService],
   exports: [UsersService, SellerStatsService, AccountService],
 })
 export class UsersModule {}

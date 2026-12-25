@@ -129,14 +129,14 @@ export class EmployersService {
   async queue(status: unknown) {
     const where = EMPLOYER_STATUSES.includes(status as EmployerStatus) ? { status: status as EmployerStatus } : {};
     const rows = await this.employers.find({ where, order: { updatedAt: 'DESC' }, take: 200 });
-    const users = rows.length ? await this.users.find({ where: rows.map((r) => ({ id: r.userId })), select: ['id', 'displayName', 'email', 'phone'] }) : [];
+    const users = rows.length ? await this.users.find({ where: rows.map((r) => ({ id: r.userId })), select: ['id', 'displayName', 'email', 'phone', 'sellerType'] }) : [];
     const byId = new Map(users.map((u) => [Number(u.id), u]));
     return rows.map((r) => {
       const u = byId.get(Number(r.userId));
       return {
         id: Number(r.id), userId: Number(r.userId), slug: r.slug, companyName: r.companyName, licenceNumber: r.licenceNumber, emirate: r.emirate,
         website: r.website, about: r.about, status: r.status, reviewNote: r.reviewNote, licenceFileName: r.licenceFileName, updatedAt: r.updatedAt,
-        user: u ? { id: Number(u.id), name: u.displayName, email: u.email, phone: u.phone } : null,
+        user: u ? { id: Number(u.id), name: u.displayName, email: u.email, phone: u.phone, sellerType: u.sellerType ?? 'individual' } : null,
       };
     });
   }
@@ -155,18 +155,27 @@ export class EmployersService {
     const old = p.status;
     await this.employers.update(id, { status: decision, reviewNote: decision === 'rejected' ? reason : null, reviewedBy: actor.id, reviewedAt: new Date() });
     await this.users.update(p.userId, { employerVerified: decision === 'approved' });
+    // A rejected licence pauses a business seller's live ads (they need a licence to sell). Employers and
+    // individuals only lose the badge: anyone may post job ads. A valid licence lets them publish again.
+    let paused = 0;
+    if (decision === 'rejected') {
+      const owner = await this.users.findOne({ where: { id: p.userId }, select: ['id', 'sellerType'] });
+      if (owner?.sellerType === 'business') {
+        paused = (await this.listings.update({ userId: p.userId, status: 'active' }, { status: 'paused' })).affected ?? 0;
+      }
+    }
     await this.notifications.save(this.notifications.create({
       userId: Number(p.userId),
       topic: 'jobs',
       title: decision === 'approved' ? 'Your company is verified' : 'Company verification not approved',
       body: decision === 'approved'
         ? `${p.companyName} now shows a "Verified employer" badge on your job ads, and has a company page on Suqly.`
-        : `We could not verify ${p.companyName}. Reason: ${reason}. You can update the details and upload the licence again.`,
+        : `We could not verify ${p.companyName}. Reason: ${reason}.${paused ? ` ${paused} ad${paused === 1 ? ' was' : 's were'} paused.` : ''} You can update the details and upload the licence again.`,
     }));
     await this.audit.save(this.audit.create({
       userId: actor.id, action: decision === 'approved' ? 'employer.approve' : 'employer.reject', tableName: 'employer_profiles', recordId: id,
-      oldValues: { status: old }, newValues: { status: decision, companyName: p.companyName, licenceNumber: p.licenceNumber, note: reason },
+      oldValues: { status: old }, newValues: { status: decision, companyName: p.companyName, licenceNumber: p.licenceNumber, note: reason, pausedAds: paused },
     }));
-    return { id, status: decision };
+    return { id, status: decision, pausedAds: paused };
   }
 }

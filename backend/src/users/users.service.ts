@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './user.entity';
+import { asSellerType } from '../listings/trade-licence';
 
 @Injectable()
 export class UsersService {
@@ -36,8 +37,13 @@ export class UsersService {
     id: number,
     updateData: Partial<User>,
   ): Promise<User> {
-    const { displayName, bio, avatarUrl, language, showPhoneContact } = updateData;
+    const { displayName, bio, avatarUrl, language, showPhoneContact, sellerType } = updateData;
     const allowed: Partial<User> = {};
+    if (sellerType !== undefined) {
+      const t = asSellerType(sellerType);
+      if (!t) throw new BadRequestException('Choose Individual or Business.');
+      allowed.sellerType = t;
+    }
     if (showPhoneContact !== undefined) {
       if (typeof showPhoneContact !== 'boolean') throw new BadRequestException('showPhoneContact must be true or false');
       if (showPhoneContact && !(await this.findById(id))?.phoneVerified) {

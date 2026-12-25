@@ -75,7 +75,7 @@ export default function EmployersPage() {
                         )}
                       </td>
                       <td className="px-4 py-4 text-slate-600">
-                        {r.user ? <><AdminLink href={`/users/${r.user.id}`} className="font-medium text-indigo-600 hover:underline">{r.user.name || r.user.email}</AdminLink><span className="block text-xs text-slate-500">{[r.user.email, r.user.phone].filter(Boolean).join(' · ')}</span></> : '—'}
+                        {r.user ? <><AdminLink href={`/users/${r.user.id}`} className="font-medium text-indigo-600 hover:underline">{r.user.name || r.user.email}</AdminLink><span className="block text-xs text-slate-500">{[r.user.email, r.user.phone].filter(Boolean).join(' · ')}</span>{(r.user as { sellerType?: string }).sellerType === 'business' && <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Business seller: rejecting pauses their ads</span>}</> : '—'}
                       </td>
                       <td className="whitespace-nowrap px-4 py-4 text-slate-500">{ago(r.updatedAt)}</td>
                       <td className="px-4 py-4 text-right">

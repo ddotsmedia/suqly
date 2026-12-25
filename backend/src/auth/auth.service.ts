@@ -150,6 +150,7 @@ export class AuthService {
     phone: string,
     code: string,
     termsAccepted = false,
+    sellerType: 'individual' | 'business' | 'employer' = 'individual',
   ): Promise<{ token: string; user: Partial<User>; created?: boolean }> {
     const otpData = otpStore.get(phone);
 
@@ -190,6 +191,7 @@ export class AuthService {
           passwordHash: NO_PASSWORD_HASH,
           phoneVerified: true,
           role: 'buyer',
+          sellerType,
           termsAccepted: true,
           privacyAccepted: true,
         }),
@@ -209,6 +211,7 @@ export class AuthService {
     email: string;
     phone: string;
     password: string;
+    sellerType?: 'individual' | 'business' | 'employer';
   }): Promise<{ success: boolean; message: string; token: string; user: Partial<User> }> {
     // Say exactly which detail is taken, so the user knows what to change.
     const weak = passwordProblem(data.password, { email: data.email, phone: data.phone, name: data.name });
@@ -243,6 +246,7 @@ export class AuthService {
           role: 'buyer',
           phoneVerified: false,
           emailVerified: false,
+          sellerType: data.sellerType ?? 'individual',
           termsAccepted: true,
           privacyAccepted: true,
         }),

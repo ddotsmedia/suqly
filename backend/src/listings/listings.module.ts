@@ -42,6 +42,8 @@ import { FeaturedListingsExpiryProcessor } from '../jobs/featured-listings-expir
 import { PriceGuideController } from './price-guide.controller';
 import { PhotoHash } from './photo-hash.entity';
 import { ContactReveal } from './contact-reveal.entity';
+import { EmployerProfile } from '../applications/employer.entity';
+import { TradeLicenceService } from './trade-licence.service';
 import { ContactService } from './contact.service';
 import { ListingContactController } from './contact.controller';
 import { PhotoCheckService } from './photo-check.service';
@@ -54,6 +56,7 @@ import { PriceGuideService } from './price-guide.service';
       ListingImage,
       PhotoHash,
       ContactReveal,
+      EmployerProfile,
       ListingPriceHistory,
       SavedSearch,
       WishlistItem,
@@ -80,6 +83,7 @@ import { PriceGuideService } from './price-guide.service';
   ],
   providers: [
     ContactService,
+    TradeLicenceService,
     PhotoCheckService,
     ListingExpiryService,
     ListingVideoService,
