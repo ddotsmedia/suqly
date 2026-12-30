@@ -17,7 +17,7 @@ export class AdminApprovalsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'New ads waiting for approval, oldest first' })
+  @ApiOperation({ summary: 'New ads waiting for approval, newest first' })
   async queue(@Query() q: any) {
     return { success: true, ...(await this.approvals.queue(q)) };
   }

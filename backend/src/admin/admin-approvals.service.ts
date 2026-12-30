@@ -14,7 +14,7 @@ type Actor = { id: number; role: string };
 const AD_LIFETIME_MS = 90 * 24 * 60 * 60 * 1000;
 export const MAX_BULK_APPROVE = 50;
 
-// The queue of new ads waiting for approval (status pending_review), oldest first.
+// The queue of new ads waiting for approval (status pending_review), newest first.
 // Approving puts the ad live; rejecting returns it to the seller's drafts with the reason.
 @Injectable()
 export class AdminApprovalsService {
@@ -50,7 +50,7 @@ export class AdminApprovalsService {
         'u.id', 'u.displayName', 'u.email', 'u.createdAt',
       ])
       .where('l.status = :s', { s: 'pending_review' })
-      .orderBy('l.updatedAt', 'ASC')
+      .orderBy('l.updatedAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit)
       .getManyAndCount();
