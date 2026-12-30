@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Listing } from '../listings/listing.entity';
@@ -7,6 +7,8 @@ import { ModerationQueue } from '../moderation/moderation-queue.entity';
 import { Notification } from '../notifications/notification.entity';
 import { AuditLog } from '../subscriptions/subscription.entity';
 import { clampPage } from './admin-panel.service';
+import { ListingsService } from '../listings/listings.service';
+import { StorageService } from '../storage/storage.service';
 
 type Actor = { id: number; role: string };
 const AD_LIFETIME_MS = 90 * 24 * 60 * 60 * 1000;
@@ -22,6 +24,8 @@ export class AdminApprovalsService {
     @InjectRepository(ModerationQueue) private reports: Repository<ModerationQueue>,
     @InjectRepository(Notification) private notifications: Repository<Notification>,
     @InjectRepository(AuditLog) private audit: Repository<AuditLog>,
+    private listingsService: ListingsService,
+    private storage: StorageService,
   ) {}
 
   private log(actor: Actor, action: string, id: number, oldValues: unknown, newValues: unknown) {
@@ -106,6 +110,20 @@ export class AdminApprovalsService {
       }
     }
     return { done, failed };
+  }
+
+  /** Permanently deletes a waiting ad. Admins only; the reason is optional. */
+  async remove(actor: Actor, id: number, reason?: unknown) {
+    if (actor.role !== 'admin') throw new ForbiddenException('Only admins can delete ads');
+    const why = typeof reason === 'string' ? reason.trim().slice(0, 500) : '';
+    const ad = await this.listings.findOne({ where: { id }, select: ['id', 'userId', 'title', 'status', 'category', 'price'] });
+    if (!ad) throw new NotFoundException('Listing not found');
+    if (ad.status !== 'pending_review') throw new BadRequestException('This ad is not waiting for approval');
+    const photos = await this.listingsService.delete(id, actor.id, { asAdmin: true });
+    void Promise.all(photos.map((url) => this.storage.remove(url)));
+    await this.log(actor, 'listing.delete', id, { title: ad.title, userId: ad.userId, status: ad.status, category: ad.category, price: ad.price }, { deleted: true, reason: why || null });
+    await this.notify(ad.userId, 'Your ad was removed', `Your ad "${ad.title}" was removed by Suqly.${why ? ` Reason: ${why}` : ''}`);
+    return { id, deleted: true };
   }
 
   async reject(actor: Actor, id: number, reason: unknown) {

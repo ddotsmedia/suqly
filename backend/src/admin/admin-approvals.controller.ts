@@ -40,4 +40,10 @@ export class AdminApprovalsController {
   async reject(@Param('id', ParseIntPipe) id: number, @Body() body: { reason?: unknown }, @Request() req: any) {
     return { success: true, data: await this.approvals.reject(this.actor(req), id, body?.reason) };
   }
+
+  @Post(':id/delete')
+  @ApiOperation({ summary: 'Permanently delete a waiting ad (admins only; reason optional)' })
+  async remove(@Param('id', ParseIntPipe) id: number, @Body() body: { reason?: unknown }, @Request() req: any) {
+    return { success: true, data: await this.approvals.remove(this.actor(req), id, body?.reason) };
+  }
 }
