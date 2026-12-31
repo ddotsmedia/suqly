@@ -30,6 +30,7 @@ export default function ApprovalsPage() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number[]>([]);
   const [rejecting, setRejecting] = useState<Pending | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [reason, setReason] = useState('');
   const [toast, setToast] = useState<{ m: string; tone?: 'error' } | null>(null);
 
@@ -71,6 +72,16 @@ export default function ApprovalsPage() {
       setRejecting(null);
       setReason('');
       done('Ad sent back to the seller');
+    },
+    onError: fail,
+  });
+
+  const remove = useMutation({
+    mutationFn: ({ id, why }: { id: number; why: string }) => adminFetch(`/admin/approvals/${id}/delete`, { method: 'POST', body: JSON.stringify({ reason: why }) }),
+    onSuccess: () => {
+      setRejecting(null);
+      setReason('');
+      done('Ad deleted');
     },
     onError: fail,
   });
@@ -152,7 +163,7 @@ export default function ApprovalsPage() {
                         <Btn size="sm" tone="success" busy={approve.isPending && approve.variables?.length === 1 && approve.variables[0] === ad.id} onClick={() => approve.mutate([ad.id])}>
                           <CheckCircle2 className="h-4 w-4" /> Approve
                         </Btn>
-                        <Btn size="sm" tone="outline" onClick={() => { setRejecting(ad); setReason(''); }}>
+                        <Btn size="sm" tone="outline" onClick={() => { setRejecting(ad); setReason(''); setConfirmDelete(false); }}>
                           <Undo2 className="h-4 w-4" /> Send back
                         </Btn>
                       </div>
@@ -208,10 +219,18 @@ export default function ApprovalsPage() {
           ))}
         </div>
         <label className="mt-4 block">
-          <span className="text-sm font-medium text-slate-700">Reason shown to the seller</span>
+          <span className="text-sm font-medium text-slate-700">Reason shown to the seller{isAdmin && ' (optional when deleting)'}</span>
           <textarea value={reason} onChange={(e) => setReason(e.target.value.slice(0, 500))} rows={3} className="mt-1.5 w-full rounded-lg border-0 text-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-indigo-500" />
         </label>
-        <div className="mt-5 flex justify-end gap-2">
+        {confirmDelete && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 ring-1 ring-rose-200">This permanently deletes the ad and its photos. It cannot be undone.</p>}
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          {isAdmin && (
+            <div className="mr-auto">
+              <Btn tone={confirmDelete ? 'danger' : 'outline'} busy={remove.isPending} onClick={() => (confirmDelete ? rejecting && remove.mutate({ id: rejecting.id, why: reason.trim() }) : setConfirmDelete(true))}>
+                {confirmDelete ? 'Yes, delete permanently' : 'Delete ad'}
+              </Btn>
+            </div>
+          )}
           <Btn tone="ghost" onClick={() => setRejecting(null)}>Cancel</Btn>
           <Btn tone="danger" busy={reject.isPending} disabled={!reason.trim()} onClick={() => rejecting && reject.mutate({ id: rejecting.id, why: reason.trim() })}>Send back</Btn>
         </div>

@@ -8,8 +8,10 @@ describe('AdminApprovalsService', () => {
     const listings = { findOne: jest.fn(async () => ad), update: jest.fn(async () => ({ affected })), count: jest.fn() };
     const notifications = { create: jest.fn((x) => x), save: jest.fn(async (x) => x) };
     const audit = { create: jest.fn((x) => x), save: jest.fn(async (x) => x) };
-    const service = new AdminApprovalsService(listings as any, {} as any, {} as any, notifications as any, audit as any);
-    return { service, listings, notifications, audit };
+    const listingsService = { delete: jest.fn(async () => ['https://x/p.jpg']) };
+    const storage = { remove: jest.fn(async () => undefined) };
+    const service = new AdminApprovalsService(listings as any, {} as any, {} as any, notifications as any, audit as any, listingsService as any, storage as any);
+    return { service, listings, notifications, audit, listingsService, storage };
   };
   const pending = { id: 5, userId: 9, title: 'iPhone 15', status: 'pending_review' };
 
@@ -36,6 +38,22 @@ describe('AdminApprovalsService', () => {
     await expect(service.reject(actor, 5, 'Add real photos of the phone')).resolves.toEqual({ id: 5, status: 'draft' });
     expect(listings.update).toHaveBeenCalledWith({ id: 5, status: 'pending_review' }, { status: 'draft' });
     expect(notifications.save).toHaveBeenCalledWith(expect.objectContaining({ title: 'Your ad needs changes', body: expect.stringContaining('Add real photos of the phone') }));
+  });
+
+  it('admin deletes a waiting ad without a reason: ad and photos removed, seller told, logged', async () => {
+    const { service, listingsService, storage, notifications, audit } = make(pending);
+    await expect(service.remove({ id: 1, role: 'admin' }, 5)).resolves.toEqual({ id: 5, deleted: true });
+    expect(listingsService.delete).toHaveBeenCalledWith(5, 1, { asAdmin: true });
+    expect(storage.remove).toHaveBeenCalledWith('https://x/p.jpg');
+    expect(notifications.save).toHaveBeenCalledWith(expect.objectContaining({ userId: 9, body: 'Your ad "iPhone 15" was removed by Suqly.' }));
+    expect(audit.save).toHaveBeenCalledWith(expect.objectContaining({ action: 'listing.delete', recordId: 5 }));
+  });
+
+  it('delete is for admins and waiting ads only', async () => {
+    const mod = make(pending);
+    await expect(mod.service.remove(actor, 5)).rejects.toThrow('Only admins');
+    await expect(make({ ...pending, status: 'active' }).service.remove({ id: 1, role: 'admin' }, 5)).rejects.toBeInstanceOf(BadRequestException);
+    expect(mod.listingsService.delete).not.toHaveBeenCalled();
   });
 
   it('bulk approve reports each result and caps the batch', async () => {
