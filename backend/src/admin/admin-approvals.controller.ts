@@ -17,7 +17,7 @@ export class AdminApprovalsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'New ads waiting for approval, oldest first' })
+  @ApiOperation({ summary: 'New ads waiting for approval, newest first' })
   async queue(@Query() q: any) {
     return { success: true, ...(await this.approvals.queue(q)) };
   }
@@ -39,5 +39,11 @@ export class AdminApprovalsController {
   @ApiOperation({ summary: 'Send an ad back to the seller with a reason (it returns to their drafts)' })
   async reject(@Param('id', ParseIntPipe) id: number, @Body() body: { reason?: unknown }, @Request() req: any) {
     return { success: true, data: await this.approvals.reject(this.actor(req), id, body?.reason) };
+  }
+
+  @Post(':id/delete')
+  @ApiOperation({ summary: 'Permanently delete a waiting ad (admins only; reason optional)' })
+  async remove(@Param('id', ParseIntPipe) id: number, @Body() body: { reason?: unknown }, @Request() req: any) {
+    return { success: true, data: await this.approvals.remove(this.actor(req), id, body?.reason) };
   }
 }
