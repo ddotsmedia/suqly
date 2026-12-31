@@ -43,16 +43,16 @@
       "minimatch": "11.0.10"
     },
     "engine.io": {
-      "ws": "8.23.1"
+      "ws": "8.23.4"
     },
     "engine.io-client": {
-      "ws": "8.23.1"
+      "ws": "8.23.4"
     },
     "socket.io": {
       "socket.io-adapter": "2.5.9"
     },
     "socket.io-adapter": {
-      "ws": "8.23.1"
+      "ws": "8.23.4"
     },
     "faye-websocket": {
       "websocket-driver": "0.8.3"
