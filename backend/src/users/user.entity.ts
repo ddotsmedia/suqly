@@ -15,6 +15,8 @@ export class User {
   @PrimaryGeneratedColumn('increment')
   id: number;
 
+  // Built from the phone number or email at sign-up (user_<digits>), so it is as private as they are.
+  @Exclude({ toPlainOnly: true })
   @Column({ type: 'varchar', length: 50, unique: true })
   username: string;
 
