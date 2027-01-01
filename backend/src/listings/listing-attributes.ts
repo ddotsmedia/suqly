@@ -13,7 +13,11 @@ export const PROPERTY_PURPOSES = ['rent', 'sale'] as const;
 export const RENT_PERIODS = ['yearly', 'monthly'] as const;
 // Who is advertising. Agents and developers can add their broker number (BRN).
 export const ADVERTISER_TYPES = ['owner', 'agent', 'developer'] as const;
-export const PROPERTY_TYPES = ['apartment', 'villa', 'townhouse', 'penthouse', 'office', 'shop', 'land', 'other'] as const;
+export const PROPERTY_TYPES = ['apartment', 'villa', 'townhouse', 'penthouse', 'office', 'shop', 'land', 'room', 'bed_space', 'partition', 'other'] as const;
+// Rooms and bed spaces only.
+export const SHARED_PROPERTY_TYPES = ['room', 'bed_space', 'partition'] as const;
+export const TENANT_TYPES = ['male', 'female', 'family', 'couple', 'any'] as const;
+export const FOOD_PREFERENCES = ['any', 'vegetarian'] as const;
 export const JOB_TYPES = ['full_time', 'part_time', 'contract', 'temporary', 'internship', 'freelance'] as const;
 export const WORK_MODES = ['onsite', 'remote', 'hybrid'] as const;
 export const EXPERIENCE_LEVELS = ['entry', 'junior', 'mid', 'senior', 'lead'] as const;
@@ -62,6 +66,11 @@ const RULES: Record<string, Record<string, Rule>> = {
     // Advertising permit (Dubai DLD/Trakheesi, Abu Dhabi Madhmoun or the local authority).
     permitNumber: { kind: 'text', max: 40 },
     brn: { kind: 'text', max: 20 },
+    // Shared housing: who can move in, kitchen preference, nearest metro, bills.
+    tenant: { kind: 'enum', values: TENANT_TYPES },
+    food: { kind: 'enum', values: FOOD_PREFERENCES },
+    metro: { kind: 'text', max: 60 },
+    billsIncluded: { kind: 'bool' },
   },
   // The ad's price is the monthly salary (AED); salaryMax is the optional top of the range.
   jobs: {
@@ -183,6 +192,22 @@ export function attributeFilterClauses(filters: Record<string, unknown>): Attrib
   enumFilter('bodyType', MOTORS_BODY_TYPES, 'attrBodyType');
   enumFilter('purpose', PROPERTY_PURPOSES, 'attrPurpose');
   enumFilter('propertyType', PROPERTY_TYPES, 'attrPropertyType');
+  // shared=true means any room, bed space or partition.
+  if (filters.shared === 'true') {
+    out.push({ sql: "listing.attributes->>'propertyType' IN (:...attrShared)", params: { attrShared: [...SHARED_PROPERTY_TYPES] } });
+  }
+  // A "male" search also matches ads open to anyone.
+  const tenant = typeof filters.tenant === 'string' ? filters.tenant.toLowerCase() : '';
+  if (tenant !== 'any' && (TENANT_TYPES as readonly string[]).includes(tenant)) {
+    out.push({ sql: "listing.attributes->>'tenant' IN (:...attrTenant)", params: { attrTenant: [tenant, 'any'] } });
+  }
+  enumFilter('food', FOOD_PREFERENCES, 'attrFood');
+  const metro = text(filters.metro, 60);
+  if (metro) {
+    const like = `%${metro.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    out.push({ sql: "listing.attributes->>'metro' ILIKE :attrMetro", params: { attrMetro: like } });
+  }
+  if (filters.billsIncluded === 'true') out.push({ sql: "listing.attributes->>'billsIncluded' = 'true'", params: {} });
   enumFilter('jobType', JOB_TYPES, 'attrJobType');
   enumFilter('workMode', WORK_MODES, 'attrWorkMode');
   enumFilter('experience', EXPERIENCE_LEVELS, 'attrExperience');
@@ -233,4 +258,5 @@ export const ATTRIBUTE_FILTER_KEYS = [
   'purpose', 'propertyType', 'bedrooms', 'furnished',
   'jobType', 'workMode', 'experience', 'sector', 'salaryFrom', 'visa', 'verifiedEmployer', 'nationals', 'walkIn',
   'serviceType', 'licensed', 'sameDay', 'itemType',
+  'shared', 'tenant', 'food', 'metro', 'billsIncluded',
 ] as const;

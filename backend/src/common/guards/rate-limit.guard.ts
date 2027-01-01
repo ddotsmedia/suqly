@@ -32,6 +32,9 @@ export class RateLimitGuard implements CanActivate {
     '/respond': 10,
     '/wanted': 10,
     '/referrals/claim': 5,
+    // Many phones share one address on UAE mobile networks, so link opens get more room.
+    '/track/open': 60,
+    '/track/claim': 10,
     '/video/start': 10,
     '/ai/draft': 5,
     '/profile/cv': 5,
@@ -49,6 +52,9 @@ export class RateLimitGuard implements CanActivate {
     }
 
     // Per-route limits guard writes (sign-in, posting, reporting); reads use the general limit.
+    // Meta delivers all sellers' messages from a few addresses; each delivery is signature-checked.
+    if (path === '/webhooks/whatsapp') return true;
+
     const authLimit = request.method === 'GET' ? undefined : Object.entries(this.AUTH_LIMITS).find(([p]) => path.endsWith(p))?.[1];
     const base = request.user?.id ? `user:${request.user.id}` : `ip:${ip}`;
     const key = authLimit ? `${base}:${path}` : base;

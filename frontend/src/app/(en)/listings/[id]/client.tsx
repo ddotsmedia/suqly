@@ -33,6 +33,7 @@ import TranslateAdButton from '@/components/TranslateAdButton';
 import { langAttrs } from '@/lib/text-lang';
 import ContactButtons from '@/components/ContactButtons';
 import ContactStats from '@/components/ContactStats';
+import ShareCard from '@/components/ShareCard';
 
 export default function ListingDetailContent() {
   const params = useParams();
@@ -351,6 +352,18 @@ export default function ListingDetailContent() {
                   More share options
                 </button>
               )}
+            </div>
+          )}
+
+          {listing.status === 'active' && (
+            <div className="mb-6">
+              <ShareCard
+                id={listing.id}
+                title={listing.title}
+                price={priceText}
+                place={[listing.community, emirateName].filter(Boolean).join(', ')}
+                photo={listing.images?.[0]?.fullUrl || listing.images?.[0]?.imageUrl || listing.images?.[0]?.thumbnailUrl || null}
+              />
             </div>
           )}
 

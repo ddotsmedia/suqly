@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { BadgeCheck, Bell, Bookmark, BriefcaseBusiness, Building2, CalendarDays, ChevronDown, ClipboardList, FileUser, HandCoins, Heart, LineChart, LogOut, Megaphone, MessageCircle, Search, Settings, Store, UserRound } from 'lucide-react';
+import { BadgeCheck, Bell, Bookmark, BriefcaseBusiness, Building2, CalendarDays, ChevronDown, ClipboardList, FileUser, HandCoins, Heart, LineChart, LogOut, Megaphone, MessageCircle, Search, Settings, Store, UserRound, PlaneTakeoff } from 'lucide-react';
 import { apiCall } from '@/lib/api';
 import { currentUserId } from '@/lib/messagesSocket';
 
@@ -31,6 +31,7 @@ export function accountLinks(userId: number | null): Item[][] {
       { href: '/account/job-profile', label: 'My job profile', icon: FileUser },
       { href: '/account/employer', label: 'Company profile', icon: Building2 },
       { href: '/account/bookings', label: 'My bookings', icon: CalendarDays },
+      { href: '/account/leaving-sale', label: 'Leaving UAE sale', icon: PlaneTakeoff },
     ],
     [
       { href: '/seller/performance', label: 'Ad performance', icon: ClipboardList },

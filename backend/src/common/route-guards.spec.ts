@@ -14,6 +14,10 @@ const PUBLIC_ROUTES = new Set([
   'POST /auth/verify-email', 'POST /auth/resend-verification', 'POST /auth/forgot-password',
   'POST /auth/reset-password', 'POST /auth/logout', 'POST /auth/login-admin',
   'POST /listings/:id/view', 'POST /listings/geocode', 'POST /payments/webhook',
+  // Anonymous visitors open group tracking links; it only counts and returns a site path.
+  'POST /track/open',
+  // Meta's webhook: checked by its verify token and an HMAC signature of the body.
+  'POST /webhooks/whatsapp',
 ]);
 
 type Route = { key: string; guards: string[]; source: string };

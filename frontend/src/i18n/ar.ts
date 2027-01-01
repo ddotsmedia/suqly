@@ -115,7 +115,9 @@ const AR_VALUES: Record<string, Record<string, string>> = {
   purpose: { rent: 'للإيجار', sale: 'للبيع' },
   rentPeriod: { yearly: 'سنوي', monthly: 'شهري' },
   advertiserType: { owner: 'المالك', agent: 'وسيط عقاري', developer: 'مطوّر' },
-  propertyType: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', penthouse: 'بنتهاوس', office: 'مكتب', shop: 'محل', land: 'أرض', other: 'أخرى' },
+  propertyType: { apartment: 'شقة', villa: 'فيلا', townhouse: 'تاون هاوس', penthouse: 'بنتهاوس', office: 'مكتب', shop: 'محل', land: 'أرض', room: 'غرفة خاصة', bed_space: 'سرير في سكن مشترك', partition: 'غرفة بفاصل', other: 'أخرى' },
+  tenant: { male: 'رجال', female: 'نساء', family: 'عائلة', couple: 'زوجان', any: 'الجميع' },
+  food: { any: 'أي طعام', vegetarian: 'مطبخ نباتي' },
   sector: {
     sales: 'مبيعات', admin: 'إدارة وسكرتارية', accounting: 'محاسبة', it: 'تقنية المعلومات', engineering: 'هندسة', construction: 'بناء ومقاولات',
     hospitality: 'ضيافة وفنادق', retail: 'تجزئة', driving: 'قيادة وتوصيل', healthcare: 'رعاية صحية', education: 'تعليم', marketing: 'تسويق',
@@ -162,6 +164,10 @@ export function attributeRowsAr(category: string | undefined, a?: Record<string,
     add('الأثاث', a.furnished === true ? 'مفروشة' : a.furnished === false ? 'غير مفروشة' : undefined);
     if (a.purpose === 'rent') add('الإيجار', a.rentPeriod === 'monthly' ? 'شهري' : 'سنوي');
     add('المعلن', v('advertiserType'));
+    add('مناسب لـ', v('tenant'));
+    add('المطبخ', v('food'));
+    add('أقرب محطة مترو', v('metro'));
+    add('شامل الفواتير', a.billsIncluded === true ? 'نعم' : undefined);
     add('رقم تصريح الإعلان', v('permitNumber'));
     add('رقم الوسيط (BRN)', v('brn'));
   } else if (category === 'jobs') {

@@ -1,4 +1,4 @@
-import { BadgeCheck, BadgeDollarSign, Building2, ClipboardList, CreditCard, Flag, House, LayoutDashboard, Lightbulb, ListChecks, Megaphone, Radio, Repeat, Scale, Server, Share2, ShieldAlert, Sparkles, Star, TrendingUp, Users, UserX } from 'lucide-react';
+import { BadgeCheck, BadgeDollarSign, Building2, ClipboardList, CreditCard, Flag, House, LayoutDashboard, Lightbulb, ListChecks, Megaphone, Radio, Repeat, Scale, Server, Share2, ShieldAlert, Sparkles, Star, TrendingUp, Users, UserX, Link2 } from 'lucide-react';
 
 export type NavItem = {
   href: string;
@@ -28,6 +28,7 @@ export const NAV: NavItem[] = [
   { href: '/users', label: 'Users', icon: Users, section: 'Manage' },
   { href: '/homepage', label: 'Homepage', icon: House, adminOnly: true, section: 'Manage' },
   { href: '/digest', label: 'WhatsApp digest', icon: Share2, section: 'Manage' },
+  { href: '/links', label: 'Group links', icon: Link2, section: 'Manage' },
   { href: '/announcements', label: 'Announcements', icon: Megaphone, adminOnly: true, section: 'Manage' },
   { href: '/payments', label: 'Payments', icon: CreditCard, adminOnly: true, section: 'Manage' },
   { href: '/audit', label: 'Audit log', icon: ClipboardList, section: 'System' },

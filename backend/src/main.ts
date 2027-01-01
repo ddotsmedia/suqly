@@ -14,7 +14,7 @@ import compression from 'compression';
 import { jwtSecretProblem } from './auth/session';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true }); // WhatsApp signatures need the raw bytes
 
   // A weak or missing signing secret lets anyone forge a session. Warn loudly for now; refusing to
   // start is the next step once the production value is confirmed (audit SQ-006).

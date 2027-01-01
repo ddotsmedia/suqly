@@ -24,6 +24,7 @@ import { EmployerProfile } from '../applications/employer.entity';
 import { Booking } from '../bookings/booking.entity';
 import { ListingViewDay, TrafficDay, TrafficPage } from '../analytics/traffic.entities';
 import { AiUsage } from '../ai/ai-usage.entity';
+import { MovingSale, TrackLink, TrackSignup } from '../growth/growth.entities';
 import { ContactReveal } from '../listings/contact-reveal.entity';
 
 export const databaseConfig: TypeOrmModuleOptions = {
@@ -34,6 +35,10 @@ export const databaseConfig: TypeOrmModuleOptions = {
   password: process.env.DB_PASSWORD || 'password',
   database: process.env.DB_NAME || 'suqly_dev',
   entities: [
+    // Added 1 Jan 2027 (owner request): tracking links and Leaving UAE sales (new tables only).
+    TrackLink,
+    TrackSignup,
+    MovingSale,
     // Added 24 Dec 2026 (owner-approved): Call / WhatsApp taps on ads.
     ContactReveal,
     // Added 26 Nov 2026 (owner-approved): daily traffic summaries.
