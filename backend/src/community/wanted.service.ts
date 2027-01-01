@@ -29,7 +29,7 @@ export class WantedService {
     const qb = this.wanted
       .createQueryBuilder('w')
       .leftJoin(User, 'u', 'u.id = w.userId')
-      .addSelect(['u.displayName', 'u.username'])
+      .addSelect(['u.displayName'])
       .where("w.status = 'open'")
       .andWhere('w.expiresAt > now()');
     if (q.category && LISTING_CATEGORIES.includes(q.category)) qb.andWhere('w.category = :c', { c: q.category });
@@ -43,15 +43,15 @@ export class WantedService {
       qb.clone().orderBy('w.createdAt', 'DESC').offset((page - 1) * 20).limit(20).getRawAndEntities(),
       qb.getCount(),
     ]);
-    const data = rows.entities.map((w, i) => ({ ...w, poster: rows.raw[i]?.u_display_name || rows.raw[i]?.u_displayName || rows.raw[i]?.u_username || 'Member' }));
+    const data = rows.entities.map((w, i) => ({ ...w, poster: rows.raw[i]?.u_display_name || rows.raw[i]?.u_displayName || 'Member' }));
     return { data, total, page, pages: Math.ceil(total / 20) };
   }
 
   async get(id: number) {
     const w = await this.wanted.findOne({ where: { id } });
     if (!w) throw new NotFoundException('This request was not found');
-    const u = await this.users.findOne({ where: { id: w.userId }, select: ['id', 'displayName', 'username', 'createdAt'] });
-    return { ...w, poster: u?.displayName || u?.username || 'Member', posterSince: u?.createdAt ?? null };
+    const u = await this.users.findOne({ where: { id: w.userId }, select: ['id', 'displayName', 'createdAt'] });
+    return { ...w, poster: u?.displayName || 'Member', posterSince: u?.createdAt ?? null };
   }
 
   async create(userId: number, body: Record<string, unknown>) {

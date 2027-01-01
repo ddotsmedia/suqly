@@ -25,8 +25,8 @@ export class QuestionsService {
     const isOwner = viewerId !== null && listing.userId === viewerId;
     const rows = await this.questions.find({ where: { listingId, hidden: false }, order: { createdAt: 'DESC' }, take: 100 });
     const visible = rows.filter((q) => q.answer || isOwner || q.askerId === viewerId);
-    const askers = await this.users.find({ where: visible.map((q) => ({ id: q.askerId })), select: ['id', 'displayName', 'username'] });
-    const name = new Map(askers.map((u) => [u.id, u.displayName || u.username || 'Member']));
+    const askers = await this.users.find({ where: visible.map((q) => ({ id: q.askerId })), select: ['id', 'displayName'] });
+    const name = new Map(askers.map((u) => [u.id, u.displayName || 'Member']));
     return {
       isOwner,
       data: visible.map((q) => ({ id: q.id, question: q.question, answer: q.answer, answeredAt: q.answeredAt, createdAt: q.createdAt, asker: name.get(q.askerId) ?? 'Member', mine: q.askerId === viewerId })),
