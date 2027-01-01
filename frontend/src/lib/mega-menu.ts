@@ -65,6 +65,7 @@ export const MEGA_MENUS: MegaMenu[] = [
           { label: 'Find agents & agencies', href: '/stores' },
           { label: 'List a property', href: '/sell/new?category=property' },
           { label: 'Area guides', href: '/communities' },
+          { label: 'Bed space & rooms', href: '/property/rooms' },
           { label: 'Price guide', href: '/price-guide' },
         ],
       },
@@ -90,6 +91,7 @@ export const MEGA_MENUS: MegaMenu[] = [
         group: 'Recruiters',
         links: [
           { label: 'Post a job', href: '/sell/new?category=jobs' },
+          { label: 'Walk-in interviews', href: '/jobs/walk-ins' },
           { label: 'View applicants', href: '/account/applications?tab=received' },
           { label: 'How Suqly works', href: '/how-it-works' },
         ],

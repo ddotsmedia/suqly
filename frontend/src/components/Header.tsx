@@ -147,6 +147,7 @@ export default function Header() {
                 ['/services', 'Services'],
                 ['/deals', 'Price drops'],
                 ['/free', 'Free stuff'],
+                ['/leaving', 'Leaving UAE'],
                 ['/wanted', 'Wanted'],
                 ['/tools', 'Free tools'],
                 ['/stores', 'Stores'],

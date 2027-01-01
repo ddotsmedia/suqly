@@ -58,8 +58,11 @@ export const PURPOSES = { rent: 'For rent', sale: 'For sale' } as const;
 export const RENT_PERIODS = { yearly: 'Per year', monthly: 'Per month' } as const;
 export const ADVERTISER_TYPES = { owner: 'Owner', agent: 'Agent', developer: 'Developer' } as const;
 export const PROPERTY_TYPES = {
-  apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', penthouse: 'Penthouse', office: 'Office', shop: 'Shop', land: 'Land', other: 'Other',
+  apartment: 'Apartment', villa: 'Villa', townhouse: 'Townhouse', penthouse: 'Penthouse', office: 'Office', shop: 'Shop', land: 'Land', room: 'Private room', bed_space: 'Bed space', partition: 'Partition', other: 'Other',
 } as const;
+export const SHARED_PROPERTY_TYPES = ['room', 'bed_space', 'partition'];
+export const TENANT_TYPES = { male: 'Men', female: 'Women', family: 'Family', couple: 'Couple', any: 'Anyone' } as const;
+export const FOOD_PREFERENCES = { any: 'Any food', vegetarian: 'Vegetarian kitchen' } as const;
 export const JOB_TYPES = {
   full_time: 'Full time', part_time: 'Part time', contract: 'Contract', temporary: 'Temporary', internship: 'Internship', freelance: 'Freelance',
 } as const;
@@ -183,6 +186,10 @@ export function attributeRows(category: string | undefined, a: Attributes | unde
     add('Furnished', a.furnished === true ? 'Yes' : a.furnished === false ? 'No' : undefined);
     if (a.purpose === 'rent') add('Rent', a.rentPeriod === 'monthly' ? 'Per month' : 'Per year');
     add('Listed by', a.advertiserType ? ADVERTISER_TYPES[a.advertiserType as keyof typeof ADVERTISER_TYPES] : undefined);
+    add('Suitable for', a.tenant ? TENANT_TYPES[a.tenant as keyof typeof TENANT_TYPES] : undefined);
+    add('Kitchen', a.food ? FOOD_PREFERENCES[a.food as keyof typeof FOOD_PREFERENCES] : undefined);
+    add('Nearest metro', a.metro ? String(a.metro) : undefined);
+    add('Bills included', a.billsIncluded === true ? 'Yes' : undefined);
     add('Permit number', a.permitNumber ? String(a.permitNumber) : undefined);
     add('Broker number (BRN)', a.brn ? String(a.brn) : undefined);
   } else if (category === 'jobs') {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Attributes, EXPERIENCE_LEVELS, PRICE_UNITS, SERVICE_TYPES, JOB_SECTORS, JOB_TYPES, WORK_MODES, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CAR_YEARS, FUELS, OTHER_MODEL, PROPERTY_TYPES, PURPOSES, RENT_PERIODS, ADVERTISER_TYPES, TRANSMISSIONS } from '@/lib/verticals';
+import { Attributes, EXPERIENCE_LEVELS, PRICE_UNITS, SERVICE_TYPES, JOB_SECTORS, JOB_TYPES, WORK_MODES, BEDROOM_OPTIONS, BODY_TYPES, CAR_MAKES, CAR_MODELS, CAR_YEARS, FUELS, OTHER_MODEL, PROPERTY_TYPES, PURPOSES, RENT_PERIODS, ADVERTISER_TYPES, TRANSMISSIONS, SHARED_PROPERTY_TYPES, TENANT_TYPES, FOOD_PREFERENCES } from '@/lib/verticals';
 
 const inputClass =
   'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-gray-900 shadow-xs focus:border-blue-500 focus:outline-hidden focus:ring-4 focus:ring-blue-100';
@@ -125,7 +125,27 @@ export default function VerticalDetailsFields({
       <div className="space-y-5 rounded-2xl bg-emerald-50/60 p-5 ring-1 ring-emerald-100">
         <p className="text-sm font-semibold text-emerald-900">Property details <span className="font-normal text-emerald-700">— buyers and tenants filter by these</span></p>
         <Chips label="Purpose" value={value.purpose} options={PURPOSES} onChange={(v) => set('purpose', v)} />
-        <Chips label="Property type" value={value.propertyType} options={PROPERTY_TYPES} onChange={(v) => set('propertyType', v)} />
+        <Chips
+          label="Property type"
+          value={value.propertyType}
+          options={PROPERTY_TYPES}
+          // Rooms and bed spaces are let by the month, so pick that for the seller.
+          onChange={(v) => onChange(v && SHARED_PROPERTY_TYPES.includes(v) ? { ...value, propertyType: v, purpose: 'rent', rentPeriod: 'monthly' } : { ...value, propertyType: v })}
+        />
+        {SHARED_PROPERTY_TYPES.includes(str('propertyType')) && (
+          <>
+            <Chips label="Suitable for" value={value.tenant} options={TENANT_TYPES} onChange={(v) => set('tenant', v)} />
+            <Chips label="Kitchen" value={value.food} options={FOOD_PREFERENCES} onChange={(v) => set('food', v)} />
+            <label className="block">
+              <span className="text-sm font-semibold text-gray-700">Nearest metro or landmark</span>
+              <input type="text" maxLength={60} value={str('metro')} placeholder="e.g. Al Nahda" onChange={(e) => set('metro', e.target.value || undefined)} className={inputClass} />
+            </label>
+            <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+              <input type="checkbox" checked={value.billsIncluded === true} onChange={(e) => set('billsIncluded', e.target.checked || undefined)} /> Water, electricity and internet included
+            </label>
+            <p className="text-xs text-emerald-800">Sharing or partitioning a home needs the landlord's permission and must follow the emirate's rules on how many people may live there.</p>
+          </>
+        )}
         <fieldset>
           <legend className="text-sm font-semibold text-gray-700">Bedrooms</legend>
           <div className="mt-2 flex flex-wrap gap-2">

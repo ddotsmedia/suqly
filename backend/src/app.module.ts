@@ -1,6 +1,8 @@
 import { AiModule } from './ai/ai.module';
 import { TrafficModule } from './analytics/traffic.module';
 import { CommunityModule } from './community/community.module';
+import { GrowthModule } from './growth/growth.module';
+import { WhatsAppModule } from './whatsapp/whatsapp.module';
 import { SettingsModule } from './settings/settings.module';
 import { StorageModule } from './storage/storage.module';
 import { Module } from '@nestjs/common';
@@ -53,6 +55,8 @@ import { JWT_SECRET } from './auth/session';
     StorageModule,
     SettingsModule,
     CommunityModule,
+    GrowthModule,
+    WhatsAppModule,
     TypeOrmModule.forFeature([
       User,
       Listing,

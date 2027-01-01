@@ -47,6 +47,22 @@ async function claimInvite() {
   try { localStorage.removeItem('suqly_ref'); } catch { /* ignore */ }
 }
 
+// Same for a group tracking link (?g=<code>), remembered by TrackLinkBeacon.
+async function claimTrackLink() {
+  let code: string | null = null;
+  try { code = localStorage.getItem('suqly_track'); } catch { return; }
+  const token = localStorage.getItem('auth_token');
+  if (!code || !token) return;
+  try {
+    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/track/claim`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ code }),
+    });
+  } catch { /* not worth blocking sign-in for */ }
+  try { localStorage.removeItem('suqly_track'); } catch { /* ignore */ }
+}
+
 const lower409 = (raw: { error?: unknown; message?: unknown } | null) => {
   const text = raw?.error ?? raw?.message;
   const m = typeof text === 'string' ? text.toLowerCase() : '';
@@ -54,7 +70,7 @@ const lower409 = (raw: { error?: unknown; message?: unknown } | null) => {
 };
 
 const goNext = async () => {
-  await claimInvite();
+  await Promise.all([claimInvite(), claimTrackLink()]);
   window.location.href = safeNextPath(new URLSearchParams(window.location.search).get('next'));
 };
 
@@ -62,7 +78,7 @@ const goNext = async () => {
 // offered it (optional, for the verified badge). Both then continue to where they were going.
 const goAfterSignUp = async (type: SellerType) => {
   if (type === 'individual') return goNext();
-  await claimInvite();
+  await Promise.all([claimInvite(), claimTrackLink()]);
   const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
   window.location.href = `/account/employer?type=${type}&next=${encodeURIComponent(next)}`;
 };

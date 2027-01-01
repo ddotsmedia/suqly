@@ -78,6 +78,11 @@ services:
       R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
       # AI "Start from photos": off unless ANTHROPIC_API_KEY is set; spending capped per month.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Post an ad by WhatsApp: off unless all four keys are set.
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_MONTHLY_CAP_USD: ${AI_MONTHLY_CAP_USD:-}
       AI_DRAFTS_PER_DAY: ${AI_DRAFTS_PER_DAY:-}

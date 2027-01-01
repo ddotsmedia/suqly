@@ -1,5 +1,6 @@
 import Analytics from '@/components/Analytics';
 import PageViewBeacon from '@/components/PageViewBeacon';
+import TrackLinkBeacon from '@/components/TrackLinkBeacon';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import { jsonLdHtml } from '@/lib/seo';
 import { baseMetadata, baseViewport, organizationJsonLd, websiteJsonLd } from '@/lib/site-shell';
@@ -29,6 +30,7 @@ export default function RootLayout({
         </div>
         <Analytics />
         <PageViewBeacon />
+        <TrackLinkBeacon />
         <ServiceWorkerRegister />
       </body>
     </html>

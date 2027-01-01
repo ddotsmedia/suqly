@@ -104,6 +104,7 @@ import { PriceGuideService } from './price-guide.service';
   ],
   exports: [
     ListingsService,
+    PhotoCheckService,
     PriceDropService,
     ImageCompressionService,
     ImageUploadService,

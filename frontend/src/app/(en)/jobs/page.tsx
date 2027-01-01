@@ -237,7 +237,7 @@ export default async function JobsHub() {
               <h2 id="walkin-heading" className="text-2xl font-bold text-gray-900">Walk-in interviews</h2>
               <p className="mt-1 text-sm text-gray-600">Go in person on the day. No booking needed.</p>
             </div>
-            <Link href="/jobs?walkIn=true#all-jobs" className="text-sm font-semibold text-sky-700 hover:underline">See all {n(o.totals.walkIns)}</Link>
+            <Link href="/jobs/walk-ins" className="text-sm font-semibold text-sky-700 hover:underline">See all {n(o.totals.walkIns)}</Link>
           </div>
           <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {o.walkIns.map((l) => {
